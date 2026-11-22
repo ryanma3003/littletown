@@ -1,0 +1,367 @@
+//! The whole game state and scene management.
+
+use crate::activities::cooking::Kitchen;
+use crate::activities::interactions::Interaction;
+use crate::activities::puzzles::PuzzleSession;
+use crate::activities::serving::Cafe;
+use crate::character::movement::Dir;
+use crate::character::player::{Player, Target};
+use crate::character::wardrobe::{Outfit, Slot};
+use crate::core::event_system::EventQueue;
+use crate::core::math::{Vec2, TILE};
+use crate::core::rng::Rng;
+use crate::core::time_manager::TimeManager;
+use crate::data::{DataKind, GameData};
+use crate::education::difficulty::Level;
+use crate::education::progression::{Progress, RewardKind};
+use crate::emit;
+use crate::npc::npc::Npc;
+use crate::persistence::save::{self, SaveData, SaveError};
+use crate::persistence::settings::{Quality, Settings};
+use crate::rendering::animation::{Effects, MAX_EFFECTS};
+use crate::rendering::sprites::{RenderEntry, HEADER_LEN};
+use crate::world::camera::Camera;
+use crate::world::map::SceneRuntime;
+use crate::world::navigation::Navigator;
+
+/// Input block layout (JS writes it every frame; see docs/ARCHITECTURE.md).
+pub const INPUT_LEN: usize = 16;
+pub const IN_MOVE_X: usize = 0;
+pub const IN_MOVE_Y: usize = 1;
+pub const IN_TAP: usize = 2;
+pub const IN_TAP_X: usize = 3;
+pub const IN_TAP_Y: usize = 4;
+pub const IN_INTERACT: usize = 5;
+pub const IN_UI: usize = 6;
+pub const IN_VIEW_W: usize = 7;
+pub const IN_VIEW_H: usize = 8;
+
+/// Fade duration for scene changes (each half).
+pub const FADE: f32 = 0.28;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Fade {
+    None,
+    Out,
+    In,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Transition {
+    pub fade: Fade,
+    pub t: f32,
+    pub scene: usize,
+    pub pos: Vec2,
+    pub dir: Dir,
+    /// Event to announce at the darkest point (e.g. good night → good morning).
+    pub sleep: bool,
+}
+
+impl Transition {
+    pub fn active(&self) -> bool {
+        self.fade != Fade::None
+    }
+
+    pub fn alpha(&self) -> f32 {
+        match self.fade {
+            Fade::None => 0.0,
+            Fade::Out => (self.t / FADE).min(1.0),
+            Fade::In => 1.0 - (self.t / FADE).min(1.0),
+        }
+    }
+}
+
+/// Interaction hint shown on the HUD button. Numbering is part of the render header ABI.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Hint {
+    None = 0,
+    Talk = 1,
+    Use = 2,
+    Door = 3,
+    Collect = 4,
+    Serve = 5,
+}
+
+pub struct Game {
+    pub data: GameData,
+    pub ready: bool,
+    pub time: TimeManager,
+    pub rng: Rng,
+    pub events: EventQueue,
+    pub settings: Settings,
+    pub progress: Progress,
+    pub outfit: Outfit,
+    pub scene: SceneRuntime,
+    pub nav: Navigator,
+    pub camera: Camera,
+    pub player: Player,
+    pub npcs: Vec<Npc>,
+    pub cafe: Cafe,
+    pub kitchen: Kitchen,
+    pub puzzle: Option<PuzzleSession>,
+    pub effects: Effects,
+    pub transition: Transition,
+    pub hint: (Hint, Option<Target>),
+    /// Raw input block written by JS.
+    pub input: [f32; INPUT_LEN],
+    pub header: [f32; HEADER_LEN],
+    pub entries: Vec<RenderEntry>,
+    pub overlay: Vec<RenderEntry>,
+    /// Progress or settings changed since the last save export.
+    pub dirty: bool,
+    /// Clinic pets cared for (bit per pet, reset by sleeping).
+    pub healed: u8,
+    pub talking_to: Option<usize>,
+    pub pending_goto: Option<Vec2>,
+    /// Whether the player moved during the last simulation step.
+    pub moved: bool,
+}
+
+impl Default for Game {
+    fn default() -> Self {
+        Game::new(1)
+    }
+}
+
+impl Game {
+    pub fn new(seed: u32) -> Game {
+        Game {
+            data: GameData::default(),
+            ready: false,
+            time: TimeManager::default(),
+            rng: Rng::new(seed),
+            events: EventQueue::default(),
+            settings: Settings::default(),
+            progress: Progress::default(),
+            outfit: Outfit { items: [None; crate::character::wardrobe::SLOT_COUNT] },
+            scene: SceneRuntime::empty(),
+            nav: Navigator::default(),
+            camera: Camera { view: Vec2::new(800.0, 600.0), ..Default::default() },
+            player: Player::new(Vec2::ZERO),
+            npcs: Vec::new(),
+            cafe: Cafe::default(),
+            kitchen: Kitchen::default(),
+            puzzle: None,
+            effects: Effects::default(),
+            transition: Transition { fade: Fade::None, t: 0.0, scene: 0, pos: Vec2::ZERO, dir: Dir::Down, sleep: false },
+            hint: (Hint::None, None),
+            input: [0.0; INPUT_LEN],
+            header: [0.0; HEADER_LEN],
+            entries: Vec::with_capacity(512),
+            overlay: Vec::with_capacity(MAX_EFFECTS + 16),
+            dirty: false,
+            healed: 0,
+            talking_to: None,
+            pending_goto: None,
+            moved: false,
+        }
+    }
+
+    pub fn load_data(&mut self, kind: DataKind, text: &str) -> Result<(), String> {
+        self.data.load(kind, text)
+    }
+
+    /// Called once every data file is loaded: validates and builds the starting world.
+    pub fn finish_load(&mut self) -> Result<(), String> {
+        self.data.validate()?;
+        self.outfit = Outfit::defaults(&self.data.wardrobe);
+        self.npcs.clear();
+        for (i, def) in self.data.npcs.iter().enumerate() {
+            let scene = def.scene.as_ref().and_then(|s| self.data.scene_index(s));
+            self.npcs.push(Npc::new(i, scene, Vec2::tile_center(def.spot.0, def.spot.1)));
+        }
+        let bakery = self.data.scene_index("bakery").ok_or("no bakery")?;
+        let bakery_rt = SceneRuntime::build(&self.data, bakery, |_| true, |_| false);
+        self.cafe = Cafe::setup(&self.data, &bakery_rt);
+        self.ready = true;
+        self.start_at_home();
+        Ok(())
+    }
+
+    pub fn start_at_home(&mut self) {
+        let home = self.data.scene_index("home").unwrap_or(0);
+        let spawn = self.data.scenes[home].spawn.unwrap_or((self.data.scenes[home].w / 2, self.data.scenes[home].h / 2));
+        self.enter_scene(home, Vec2::tile_center(spawn.0, spawn.1), Dir::Down);
+    }
+
+    pub fn scene_name(&self) -> &str {
+        &self.data.scenes[self.scene.index].name
+    }
+
+    pub fn level(&self) -> Level {
+        self.settings.difficulty
+    }
+
+    pub fn recipe_unlocked(&self, r: usize) -> bool {
+        let rec = &self.data.recipes.recipes[r];
+        rec.starts_unlocked || self.progress.has(RewardKind::Recipe, &rec.id)
+    }
+
+    pub(crate) fn build_scene(&self, index: usize) -> SceneRuntime {
+        let progress = &self.progress;
+        SceneRuntime::build(
+            &self.data,
+            index,
+            |kind| !kind.starts_with("deco_") || progress.has(RewardKind::Decoration, kind),
+            |item| progress.found.iter().any(|f| f == item),
+        )
+    }
+
+    /// Switch scene immediately (the fade is handled by [`Game::begin_transition`]).
+    pub fn enter_scene(&mut self, index: usize, pos: Vec2, dir: Dir) {
+        self.scene = self.build_scene(index);
+        self.apply_scene_states();
+        self.player.mover.teleport(pos);
+        self.player.mover.dir = dir;
+        self.player.target = None;
+        self.player.cancel_pose();
+        self.effects.clear();
+        self.talking_to = None;
+        let top = self.data.scenes[index].backdrop * TILE;
+        self.camera.snap(pos, self.scene.bounds(), top);
+        emit!(self.events, "scene {}", self.data.scenes[index].name);
+        // Arriving in town after choosing a place on the map: walk there.
+        if let Some(goal) = self.pending_goto.take() {
+            if self.scene_name() == "town" {
+                self.player.mover.clear_path();
+                self.nav.find(&self.scene, pos, goal, &mut self.player.mover.path);
+            }
+        }
+    }
+
+    /// Prop states that depend on progress (happy clinic pets).
+    pub(crate) fn apply_scene_states(&mut self) {
+        let basket = self.data.prop_kind("pet_basket");
+        let def = &self.data.scenes[self.scene.index];
+        for (i, p) in self.scene.props.iter_mut().enumerate() {
+            if Some(p.kind) == basket {
+                let pet = &def.props[i].variant;
+                if let Some(bit) = crate::activities::puzzles::pet_bit(pet) {
+                    p.state = u8::from(self.healed & bit != 0);
+                }
+            }
+        }
+    }
+
+    pub fn begin_transition(&mut self, scene: usize, pos: Vec2, dir: Dir) {
+        if self.transition.active() {
+            return;
+        }
+        self.player.mover.clear_path();
+        self.transition = Transition { fade: Fade::Out, t: 0.0, scene, pos, dir, sleep: false };
+        emit!(self.events, "sfx door");
+    }
+
+    /// Door tile in town for the building leading into `scene`.
+    pub fn door_of(&self, scene: &str) -> Option<(i32, i32)> {
+        let town = self.data.scene_index("town")?;
+        self.data.scenes[town].props.iter().find_map(|p| {
+            let k = &self.data.props[p.kind];
+            match &k.interact {
+                Interaction::Enter(s) if s == scene => Some((p.tx + k.fw / 2, p.ty + k.fh)),
+                _ => None,
+            }
+        })
+    }
+
+    /// Spawn point just inside an interior (one tile above its doormat).
+    pub fn interior_spawn(&self, scene: usize) -> Vec2 {
+        let def = &self.data.scenes[scene];
+        for y in 0..def.h {
+            for x in 0..def.w {
+                if def.ground_at(x, y) == crate::data::GROUND_DOORMAT {
+                    return Vec2::tile_center(x, y - 1);
+                }
+            }
+        }
+        Vec2::tile_center(def.w / 2, def.h / 2)
+    }
+
+    /// Leave the current interior to the town, in front of its door.
+    pub fn exit_to_town(&mut self) {
+        let Some(town) = self.data.scene_index("town") else { return };
+        let name = self.scene_name().to_string();
+        let door = self.door_of(&name).unwrap_or((5, 7));
+        self.begin_transition(town, Vec2::tile_center(door.0, door.1) + Vec2::new(0.0, TILE * 0.3), Dir::Down);
+    }
+
+    pub fn mark_dirty(&mut self) {
+        self.dirty = true;
+    }
+
+    /// Effects budget follows the graphics quality setting.
+    pub fn apply_quality(&mut self) {
+        self.effects.budget = if self.settings.quality == Quality::Low { MAX_EFFECTS / 2 } else { MAX_EFFECTS };
+    }
+
+    pub fn export_save(&self, out: &mut String) {
+        let outfit = Slot::ALL
+            .iter()
+            .map(|&s| (s.name().to_string(), self.outfit.id(&self.data.wardrobe, s).to_string()))
+            .collect();
+        let data = SaveData { outfit, progress: self.progress.clone(), settings: self.settings.clone() };
+        save::write(&data, out);
+    }
+
+    /// Load a save. On error nothing changes (JS then tries the backup, then defaults).
+    pub fn import_save(&mut self, text: &str) -> Result<(), SaveError> {
+        let d = save::read(text)?;
+        self.progress = d.progress;
+        self.settings = d.settings;
+        let mut outfit = Outfit::defaults(&self.data.wardrobe);
+        for (slot, id) in &d.outfit {
+            if let Some(slot) = Slot::parse(slot) {
+                if id == "none" {
+                    if slot.optional() {
+                        outfit.items[slot as usize] = None;
+                    }
+                } else if let Some(i) = self.data.wardrobe.find(slot, id) {
+                    outfit.items[slot as usize] = Some(i);
+                }
+            }
+        }
+        let progress = &self.progress;
+        outfit.sanitize(&self.data.wardrobe, |id| progress.has(RewardKind::Clothing, id));
+        self.outfit = outfit;
+        // Rewards added by a game update are granted quietly on load.
+        let mut quiet = EventQueue::default();
+        self.progress.check(&self.data.rewards, &mut quiet);
+        self.apply_quality();
+        // Rebuild the current scene so unlocked decorations / found items show correctly.
+        let idx = self.scene.index;
+        self.scene = self.build_scene(idx);
+        self.apply_scene_states();
+        self.dirty = false;
+        Ok(())
+    }
+}
+
+impl SceneRuntime {
+    /// Placeholder before data is loaded.
+    pub fn empty() -> SceneRuntime {
+        let mut d = GameData::default();
+        d.scenes.push(crate::data::SceneDef {
+            name: String::new(),
+            w: 1,
+            h: 1,
+            ground: vec![crate::data::GROUND_VOID],
+            props: Vec::new(),
+            items: Vec::new(),
+            places: Vec::new(),
+            spawn: None,
+            backdrop: 0.0,
+        });
+        SceneRuntime::build(&d, 0, |_| false, |_| false)
+    }
+}
+
+#[cfg(test)]
+pub fn test_game() -> Game {
+    let mut g = Game::new(1234);
+    let d = GameData::for_tests();
+    g.data = d;
+    g.finish_load().unwrap();
+    g.input[IN_VIEW_W] = 900.0;
+    g.input[IN_VIEW_H] = 600.0;
+    g
+}

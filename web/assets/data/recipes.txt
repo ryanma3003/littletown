@@ -1,0 +1,25 @@
+# Cooking data. Parsed by the Rust core; new recipes need only a line here,
+# a name in the localisation files (recipe.<id>) and existing ingredient art.
+# ingredient <id>
+# recipe <id> <container board|bowl|pan|pot> <ingredients,comma,separated> <steps cut,mix,cook|-> <start|reward>
+ingredient bread
+ingredient strawberry
+ingredient banana
+ingredient apple
+ingredient grapes
+ingredient blueberry
+ingredient lettuce
+ingredient tomato
+ingredient cucumber
+ingredient cheese
+ingredient egg
+ingredient flour
+ingredient milk
+ingredient honey
+ingredient carrot
+ingredient potato
+recipe fruit_sandwich  board bread,strawberry,banana        cut      start
+recipe veggie_sandwich board bread,lettuce,tomato,cucumber  cut      start
+recipe fruit_salad     bowl  apple,grapes,banana,strawberry cut,mix  start
+recipe pancakes        pan   flour,egg,milk,honey           mix,cook reward
+recipe veggie_soup     pot   carrot,potato,tomato           cut,cook reward

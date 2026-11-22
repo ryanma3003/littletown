@@ -1,0 +1,4 @@
+game/target/
+dist/
+web/game.wasm
+.DS_Store

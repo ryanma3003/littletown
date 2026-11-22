@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Town — audio test bench</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 16px; background: #fdf6ee; color: #4a3550; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  h2 { font-size: 15px; margin: 16px 0 6px; }
+  button { font: inherit; margin: 2px; padding: 6px 10px; border-radius: 10px; border: 2px solid #b89bc4; background: #fff; color: #4a3550; cursor: pointer; }
+  button:active { background: #f3e6f7; }
+  #unlock { font-size: 18px; padding: 10px 20px; background: #ffe2a8; }
+  #status { font-family: ui-monospace, monospace; margin: 8px 0; }
+  .sliders label { display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; }
+  #meter { width: 320px; height: 14px; background: #eee; border-radius: 7px; overflow: hidden; display: inline-block; vertical-align: middle; }
+  #meterFill { height: 100%; width: 0; background: linear-gradient(90deg, #9fd9a6, #ffd37a, #f58a8a); }
+  #log { font-family: ui-monospace, monospace; white-space: pre-wrap; background: #fff; border: 1px solid #ddd; padding: 6px; max-height: 180px; overflow: auto; }
+  .err { color: #c0392b; }
+</style>
+</head>
+<body>
+<h1>Little Town — audio test bench</h1>
+<button id="unlock">🔓 Unlock audio</button>
+<button id="smoke">Run smoke test</button>
+<div id="status">not unlocked</div>
+<div>Level <span id="meter"><span id="meterFill"></span></span> <span id="peak"></span></div>
+<div class="sliders">
+  <label>master <input type="range" min="0" max="100" value="80" data-k="master"></label>
+  <label>music <input type="range" min="0" max="100" value="60" data-k="music"></label>
+  <label>sfx <input type="range" min="0" max="100" value="80" data-k="sfx"></label>
+  <label>voice <input type="range" min="0" max="100" value="100" data-k="voice"></label>
+  <label><input type="checkbox" id="muted"> muted</label>
+</div>
+<h2>Music</h2><div id="music"></div>
+<h2>Ambience</h2><div id="amb"></div>
+<h2>SFX</h2><div id="sfx"></div>
+<h2>Animals</h2><div id="animals"></div>
+<h2>Babble</h2><div id="babble"></div>
+<h2>Speech</h2><div id="speech"></div>
+<h2>Lifecycle</h2><div id="life"></div>
+<h2>Log</h2><div id="log"></div>
+
+<script type="module">
+import { AudioSystem, MUSIC_TRACKS, SFX_NAMES, ANIMAL_IDS } from '../scripts/audio.js';
+
+const audio = new AudioSystem();
+window.audio = audio;
+const $ = (id) => document.getElementById(id);
+const logEl = $('log');
+let errors = 0;
+function log(msg, err = false) {
+  const line = document.createElement('div');
+  line.textContent = msg;
+  if (err) { line.className = 'err'; errors++; }
+  logEl.prepend(line);
+}
+window.addEventListener('error', (e) => log('ERROR ' + e.message, true));
+window.addEventListener('unhandledrejection', (e) => log('REJECTION ' + e.reason, true));
+
+function guard(label, fn) {
+  return () => {
+    try {
+      const r = fn();
+      log(label + (r !== undefined ? ' -> ' + r : ''));
+      return r;
+    } catch (e) {
+      log('THREW ' + label + ': ' + e, true);
+    }
+  };
+}
+function buttons(parent, items) {
+  for (const [label, fn] of items) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.onclick = guard(label, fn);
+    $(parent).append(b);
+  }
+}
+
+// Pre-unlock calls must be silent no-ops (music/ambience are remembered).
+for (const fn of [
+  () => audio.sfx('pop'), () => audio.animal('cow'), () => audio.babble(1, 4), () => audio.speak('hi', 'en'),
+  () => audio.setVolumes({ master: 80 }), () => audio.suspend(), () => audio.resume(), () => audio.stopSpeech(),
+]) guard('pre-unlock', fn)();
+audio.playClip('nope.ogg').then((r) => log('pre-unlock playClip -> ' + r));
+
+buttons('music', [...MUSIC_TRACKS.map((t) => [t, () => audio.playMusic(t)]), ['stop (null)', () => audio.playMusic(null)]]);
+buttons('amb', [['town', () => audio.setAmbience('town')], ['indoor', () => audio.setAmbience('indoor')], ['off (null)', () => audio.setAmbience(null)]]);
+buttons('sfx', SFX_NAMES.map((n) => [n, () => audio.sfx(n)]));
+buttons('animals', ANIMAL_IDS.map((n) => [n, () => audio.animal(n)]));
+buttons('babble', [0.6, 0.8, 1, 1.2, 1.6].flatMap((p) => [[`p${p} ×4`, () => audio.babble(p, 4)], [`p${p} ×14`, () => audio.babble(p, 14)]]));
+buttons('speech', [
+  ['en', () => audio.speak('Hello friend! Shall we bake a yummy cake today?', 'en')],
+  ['id', () => audio.speak('Halo teman! Ayo kita membuat kue yang enak hari ini!', 'id')],
+  ['fr (likely none)', () => audio.speak('Bonjour', 'fr')],
+  ['stopSpeech', () => audio.stopSpeech()],
+  ['playClip (missing → false)', () => { audio.playClip('missing.ogg').then((r) => log('playClip missing -> ' + r)); }],
+]);
+buttons('life', [['suspend', () => audio.suspend()], ['resume', () => audio.resume()], ['ready?', () => audio.ready]]);
+
+document.querySelectorAll('input[type=range]').forEach((el) => {
+  el.oninput = () => audio.setVolumes({ [el.dataset.k]: +el.value });
+});
+$('muted').onchange = (e) => audio.setVolumes({ muted: e.target.checked });
+
+let analyser = null;
+let buf = null;
+let peakHold = 0;
+$('unlock').onclick = guard('unlock', () => {
+  audio.unlock();
+  audio.unlock(); // idempotent
+  if (audio.ctx && !analyser) {
+    analyser = audio.ctx.createAnalyser();
+    analyser.fftSize = 2048;
+    buf = new Float32Array(analyser.fftSize);
+    audio._bus.out.connect(analyser); // test-only tap on the private output node
+  }
+});
+
+function sample() {
+  if (!analyser) return 0;
+  analyser.getFloatTimeDomainData(buf);
+  let p = 0;
+  for (let i = 0; i < buf.length; i++) p = Math.max(p, Math.abs(buf[i]));
+  return p;
+}
+/** Plays `fn` and reports peak output (dBFS) over `ms` — used to balance loudness without ears. */
+window.__measure = (fn, ms = 1200) => new Promise((resolve) => {
+  let p = 0;
+  fn();
+  const id = setInterval(() => { p = Math.max(p, sample()); }, 15);
+  setTimeout(() => { clearInterval(id); resolve(p > 0 ? +(20 * Math.log10(p)).toFixed(1) : -Infinity); }, ms);
+});
+
+setInterval(() => {
+  const c = audio.ctx;
+  $('status').textContent = c
+    ? `state=${c.state} ready=${audio.ready} currentTime=${c.currentTime.toFixed(2)} sampleRate=${c.sampleRate} errors=${errors}`
+    : `not unlocked (ready=${audio.ready}) errors=${errors}`;
+  const p = sample();
+  peakHold = Math.max(p, peakHold * 0.9);
+  $('meterFill').style.width = Math.min(100, peakHold * 100) + '%';
+  $('peak').textContent = peakHold > 0 ? (20 * Math.log10(peakHold)).toFixed(1) + ' dBFS' : '';
+}, 100);
+
+$('smoke').onclick = async () => {
+  const before = audio.ctx ? audio.ctx.currentTime : 0;
+  const n0 = errors;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  for (const t of MUSIC_TRACKS) { guard('music ' + t, () => audio.playMusic(t))(); await wait(150); }
+  guard('amb town', () => audio.setAmbience('town'))();
+  guard('amb indoor', () => audio.setAmbience('indoor'))();
+  for (const n of SFX_NAMES) { guard('sfx ' + n, () => audio.sfx(n))(); await wait(30); }
+  for (const n of ANIMAL_IDS) { guard('animal ' + n, () => audio.animal(n))(); await wait(30); }
+  for (const p of [0.6, 1, 1.6]) guard('babble ' + p, () => audio.babble(p, 8))();
+  guard('bad input', () => { audio.sfx('nope'); audio.animal(42); audio.playMusic('nope'); audio.setVolumes(null); audio.setVolumes({ master: 'x', music: -5, sfx: 500 }); audio.babble('x', -3); })();
+  guard('suspend', () => audio.suspend())();
+  await wait(200);
+  guard('resume', () => audio.resume())();
+  await wait(400);
+  guard('music null', () => audio.playMusic(null))();
+  guard('amb null', () => audio.setAmbience(null))();
+  const after = audio.ctx ? audio.ctx.currentTime : 0;
+  log(`SMOKE DONE: currentTime ${before.toFixed(2)} -> ${after.toFixed(2)} (advanced=${after > before}), new errors=${errors - n0}`);
+};
+</script>
+</body>
+</html>

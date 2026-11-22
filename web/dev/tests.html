@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Little Town — browser tests</title>
+  <style>
+    body { font: 15px/1.4 system-ui, sans-serif; margin: 20px; color: #333; }
+    li.pass::marker { content: "✔ "; color: #2a8a3a; }
+    li.fail::marker { content: "✘ "; color: #c0392b; }
+    li.skip::marker { content: "– "; color: #999; }
+    li small { color: #666; display: block; white-space: pre-wrap; }
+    #summary { font-weight: 700; font-size: 18px; }
+    canvas { border: 1px solid #ccc; width: 480px; height: 300px; }
+  </style>
+</head>
+<body>
+  <h1>Little Town — browser tests</h1>
+  <p>Runs against the real game core and modules. Run <code>tools/build.sh</code> once (it copies <code>game.wasm</code> into <code>web/</code>), serve <code>web/</code>, and open <code>/dev/tests.html</code>.</p>
+  <p id="summary">running…</p>
+  <ol id="results"></ol>
+  <button id="audio-btn">Run audio test (needs a click)</button>
+  <canvas id="world"></canvas>
+  <div id="joystick" hidden><div class="knob"></div></div>
+  <script type="module" src="dev/tests.js"></script>
+</body>
+</html>

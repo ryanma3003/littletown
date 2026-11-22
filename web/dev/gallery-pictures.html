@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gallery — learning pictures</title>
+<style>
+  body { margin: 16px; font: 13px system-ui, sans-serif; background: #f7f1ea; color: #6b5770; }
+  h2 { margin: 24px 0 8px; font-size: 15px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 10px; }
+  figure { margin: 0; padding: 6px; background: #fff; border-radius: 14px; box-shadow: 0 1px 3px rgba(107,87,112,.2); text-align: center; }
+  figcaption { font-size: 11px; margin-top: 2px; }
+  canvas { display: block; }
+  #errors { color: #c0392b; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>Learning pictures</h1>
+<div id="errors"></div>
+<div id="root"></div>
+<script type="module">
+import { paintLearningPicture, paintGroup, PICTURE_IDS } from '../scripts/art/pictures.js';
+import { LEARN_COLORS } from '../scripts/art/palette.js';
+
+const SIZE = 160;
+const root = document.getElementById('root');
+const errors = document.getElementById('errors');
+
+function card(grid, label, paint) {
+  const fig = document.createElement('figure');
+  const cv = document.createElement('canvas');
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = SIZE * dpr; cv.height = SIZE * dpr;
+  cv.style.width = cv.style.height = SIZE + 'px';
+  const ctx = cv.getContext('2d');
+  ctx.scale(dpr, dpr);
+  try { paint(ctx); } catch (e) { errors.textContent += `${label}: ${e.stack}\n`; }
+  const cap = document.createElement('figcaption');
+  cap.textContent = label;
+  fig.append(cv, cap);
+  grid.append(fig);
+}
+function section(title) {
+  const h = document.createElement('h2');
+  h.textContent = title;
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+  root.append(h, grid);
+  return grid;
+}
+
+const groups = new Map();
+for (const id of PICTURE_IDS) {
+  const prefix = id.split('.')[0];
+  if (!groups.has(prefix)) groups.set(prefix, section(prefix));
+  card(groups.get(prefix), id, ctx => paintLearningPicture(ctx, id, SIZE));
+}
+const shapes = section('shape.<kind>.<color> variants');
+for (const k of ['circle', 'square', 'triangle', 'rectangle']) {
+  for (const c of LEARN_COLORS) card(shapes, `shape.${k}.${c}`, ctx => paintLearningPicture(ctx, `shape.${k}.${c}`, SIZE));
+}
+for (const obj of ['obj.apple', 'obj.duck']) {
+  const g = section(`paintGroup ${obj}`);
+  for (let n = 1; n <= 10; n++) card(g, `${obj} × ${n}`, ctx => paintGroup(ctx, obj, n, SIZE));
+}
+const misc = section('unknown id');
+card(misc, 'nope.unknown', ctx => paintLearningPicture(ctx, 'nope.unknown', SIZE));
+document.title += ` (${PICTURE_IDS.length} ids)`;
+</script>
+</body>
+</html>

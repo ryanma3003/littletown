@@ -1,0 +1,39 @@
+# Reward milestones. Parsed by the Rust core (education/progression.rs).
+# reward <counter> <threshold> <sticker|clothing|decoration|recipe|illustration> <id>
+# Counters: meals colors shapes numbers animals letters life collect stickers play met_<npc>
+# There is no failure, no score and nothing time-limited: counters only ever go up.
+reward met_benny 1 sticker bear
+reward met_mimi 1 sticker bunny
+reward met_oliver 1 sticker fox
+reward met_luna 1 sticker cat
+reward met_emma 1 sticker apple_teacher
+reward met_max 1 sticker puppy
+reward meals 1 sticker cupcake
+reward meals 2 recipe pancakes
+reward meals 3 clothing shirt_star
+reward meals 4 recipe veggie_soup
+reward meals 6 sticker chef_hat
+reward meals 8 decoration deco_teddy
+reward meals 12 sticker rainbow
+reward colors 1 sticker colors
+reward colors 3 clothing skirt_tutu
+reward colors 5 decoration deco_painting
+reward shapes 1 sticker shapes
+reward shapes 3 clothing sunglasses_star
+reward numbers 1 sticker numbers
+reward numbers 3 decoration deco_starlamp
+reward animals 1 sticker animals
+reward animals 3 clothing bag_star
+reward animals 5 decoration deco_fishbowl
+reward letters 1 sticker letters
+reward letters 3 clothing beanie_purple
+reward life 1 sticker kindness
+reward life 3 clothing crown_flower
+reward life 5 decoration deco_plant
+reward collect 3 clothing sandals
+reward collect 6 clothing dress_dots
+reward collect 10 clothing cape_hero
+reward stickers 5 illustration town_morning
+reward stickers 10 illustration bakery_party
+reward stickers 15 illustration rainbow_school
+reward stickers 20 illustration picnic_friends

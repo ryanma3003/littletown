@@ -1,0 +1,31 @@
+# Scene "school". Ground chars: see docs/ARCHITECTURE.md (Ground codes).
+# prop <kind> <tx> <ty> [variant]   - tx,ty = top-left tile of the footprint
+# item <collectible> <tx> <ty>       - one-time collectible
+scene school
+size 15 11
+ground
+|XXXXXXXXXXXXXXX|
+|XXXXXXXXXXXXXXX|
+|XwwwwwwwwwwwwwX|
+|XwwwwwwwwwwwwwX|
+|XwwwwwwwwwwwwwX|
+|XwwwwcccccwwwwX|
+|XwwwwcccccwwwwX|
+|XwwwwwwwwwwwwwX|
+|XwwwwwwwwwwwwwX|
+|XwwwwwwwwwwwwwX|
+|XXXXXXXmXXXXXXX|
+end
+prop bookshelf 1 2
+prop window 3 1
+prop blackboard 6 1
+prop window 11 1
+prop color_easel 4 3
+prop teacher_desk 6 3
+prop shape_table 10 3
+prop abacus 13 3
+prop kid_desk 3 7
+prop kid_desk 6 7
+prop kid_desk 9 7
+prop letter_board 13 7
+prop plant_pot 1 9

@@ -1,0 +1,30 @@
+# Scene "bakery". Ground chars: see docs/ARCHITECTURE.md (Ground codes).
+# prop <kind> <tx> <ty> [variant]   - tx,ty = top-left tile of the footprint
+# item <collectible> <tx> <ty>       - one-time collectible
+scene bakery
+size 15 11
+ground
+|XXXXXXXXXXXXXXX|
+|XXXXXXXXXXXXXXX|
+|XtttttttttttttX|
+|XtttttttttttttX|
+|XwwwwwwwwwwwwwX|
+|XwwwwwwwwwwwwwX|
+|XwwwwwwwwwwwwwX|
+|XwwwwwwwwwwwwwX|
+|XwwwwwwwwwwwwwX|
+|XwwwwwwwwwwwwwX|
+|XXXXXXXmXXXXXXX|
+end
+prop oven 1 2
+prop flour_shelf 5 2
+prop window 9 1
+prop window 11 1
+prop plant_pot 13 2
+prop counter 1 4
+prop display_case 9 4
+prop cafe_table 3 7
+prop cafe_table 7 7
+prop cafe_table 11 7
+prop plant_pot 1 9
+prop plant_pot 13 9

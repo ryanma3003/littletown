@@ -1,0 +1,170 @@
+// Cooking at Benny's counter. The order card shows what the visitor would like; the child
+// drags (or simply taps) ingredients into the bowl/board/pan/pot, uses the tools, and plates
+// the food to carry it to the table. Any combination is accepted and celebrated.
+
+import { h, icon, iconButton, pic, repaint } from './dom.js';
+import { t } from '../i18n.js';
+import { paintPicture, dishId } from '../art/index.js';
+import { paintDish } from '../art/food.js';
+
+const TOOL_SFX = { cut: 'chop', mix: 'mix', cook: 'sizzle' };
+
+function parseState(lines) {
+  const s = { order: null, dish: null, shelf: [], hints: false, looksLike: null };
+  for (const tk of lines) {
+    if (tk[0] === 'order' && tk[1] !== '-') s.order = { id: tk[1], container: tk[2], ingredients: tk[3].split(','), steps: tk[4] === '-' ? [] : tk[4].split(',') };
+    if (tk[0] === 'dish') s.dish = { container: tk[1], items: tk[2] === '-' ? [] : tk[2].split(','), steps: tk[3] === '-' ? [] : tk[3].split(',') };
+    if (tk[0] === 'shelf') s.shelf = tk[1] ? tk[1].split(',') : [];
+    if (tk[0] === 'hints') s.hints = tk[1] === '1';
+    if (tk[0] === 'looks_like') s.looksLike = tk[1];
+  }
+  return s;
+}
+
+export function openCooking(app) {
+  let state = parseState(app.core.cmdLines('cook state'));
+  const WS = 340;
+  const work = pic(WS, () => {});
+  const workspace = h('div', { class: 'workspace', role: 'img' }, work);
+  const shelf = h('div', { class: 'shelf' });
+  const tools = h('div', { class: 'tools' });
+  const containers = h('div', { class: 'containers', role: 'group', 'aria-label': t('cook.containers') });
+  const top = h('div', { class: 'cook-top' });
+
+  const run = (c) => {
+    const lines = app.core.cmdLines(c);
+    app.flushEvents();
+    if (lines.length && lines[0][0] !== 'err') state = parseState(lines);
+    return lines;
+  };
+
+  const render = () => {
+    const d = state.dish;
+    repaint(work, WS, (c) => paintDish(c, d.container, d.items, d.steps, WS, { plate: false }));
+    workspace.setAttribute('aria-label', t('cook.workspace', [state.looksLike ? `recipe.${state.looksLike}` : 'cook.something']));
+    // Order card (what the visitor would like) with ingredient hints for younger children.
+    top.replaceChildren();
+    if (state.order) {
+      const o = state.order;
+      top.append(h('div', { class: 'order-card' },
+        pic(110, (c) => paintPicture(c, `dish.${o.container}.${o.ingredients.join('+')}.${o.steps.join('+') || '-'}`, 110)),
+        h('div', {},
+          h('div', {}, t(`recipe.${o.id}`)),
+          state.hints ? h('div', { class: 'needs' }, ...o.ingredients.map((i) => pic(50, (c) => paintPicture(c, `ingredient.${i}`, 50)))) : null)));
+    }
+    top.append(containers);
+    containers.replaceChildren(...['board', 'bowl', 'pan', 'pot'].map((c) => h('button', {
+      class: d.container === c ? 'on' : '',
+      'aria-label': t(`container.${c}`),
+      'aria-pressed': String(d.container === c),
+      onclick: () => { run(`cook container ${c}`); app.audio.sfx('tap'); render(); },
+    }, pic(64, (ctx) => paintPicture(ctx, `container.${c}`, 64)))));
+
+    const need = state.order && state.hints ? state.order : null;
+    shelf.replaceChildren(...state.shelf.map((ing) => {
+      const b = h('button', {
+        class: need && need.ingredients.includes(ing) && !d.items.includes(ing) ? 'hint' : '',
+        'aria-label': t(`ingredient.${ing}`),
+      }, pic(92, (c) => paintPicture(c, `ingredient.${ing}`, 92)));
+      dragSource(b, ing);
+      return b;
+    }));
+
+    tools.replaceChildren(
+      ...['cut', 'mix', 'cook'].map((tool) => h('button', {
+        class: need && need.steps.includes(tool) && !d.steps.includes(tool) && d.items.length ? 'hint' : '',
+        'aria-label': t(`tool.${tool}`),
+        disabled: d.items.length === 0,
+        onclick: () => useTool(tool),
+      }, pic(88, (c) => paintPicture(c, `cooktool.${tool}`, 88)))),
+    );
+  };
+
+  const add = (ing) => {
+    const r = run(`cook add ${ing}`);
+    if (r.length && r[0][0] === 'err') {
+      app.say(t('cook.full'));
+      return;
+    }
+    app.audio.sfx('pop');
+    render();
+    if (state.looksLike && state.order && state.looksLike === state.order.id && state.dish.items.length) app.audio.sfx('sparkle');
+  };
+
+  const useTool = (tool) => {
+    run(`cook step ${tool}`);
+    app.audio.sfx(TOOL_SFX[tool]);
+    workspace.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-3deg)' }, { transform: 'rotate(3deg)' }, { transform: 'rotate(0)' }], { duration: 450 });
+    render();
+  };
+
+  // Drag-and-drop with mouse or touch; a simple tap adds the ingredient too.
+  function dragSource(btn, ing) {
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const start = { x: e.clientX, y: e.clientY };
+      let ghost = null;
+      btn.setPointerCapture(e.pointerId);
+      const over = (ev) => {
+        const r = workspace.getBoundingClientRect();
+        return ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+      };
+      const move = (ev) => {
+        if (!ghost && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > 12) {
+          ghost = pic(110, (c) => paintPicture(c, `ingredient.${ing}`, 110), 'drag-ghost');
+          document.body.append(ghost);
+        }
+        if (ghost) {
+          ghost.style.left = ev.clientX + 'px';
+          ghost.style.top = ev.clientY + 'px';
+          workspace.classList.toggle('drop', over(ev));
+        }
+      };
+      const up = (ev) => {
+        btn.removeEventListener('pointermove', move);
+        btn.removeEventListener('pointerup', up);
+        btn.removeEventListener('pointercancel', up);
+        workspace.classList.remove('drop');
+        if (ghost) {
+          ghost.remove();
+          if (ev.type === 'pointerup' && over(ev)) add(ing);
+        } else if (ev.type === 'pointerup') {
+          add(ing);
+        }
+      };
+      btn.addEventListener('pointermove', move);
+      btn.addEventListener('pointerup', up);
+      btn.addEventListener('pointercancel', up);
+    });
+    btn.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); add(ing); } });
+  }
+
+  let close;
+  const plate = () => {
+    if (!state.dish.items.length) {
+      app.say(t('cook.empty'));
+      return;
+    }
+    const r = app.core.cmdLines('cook plate');
+    app.flushEvents();
+    close();
+    const looks = r[0] && r[0][1];
+    app.say(looks && looks !== '-' ? t('cook.done', [`recipe.${looks}`]) : t('cook.done_new'));
+  };
+
+  const panel = h('div', { class: 'panel cook' },
+    top,
+    h('div', { class: 'cook-mid' },
+      workspace,
+      h('div', { class: 'cook-side' }, tools,
+        iconButton('undo', 'cook.undo', () => { run('cook undo'); app.audio.sfx('tap'); render(); }),
+        iconButton('trash', 'cook.clear', () => { run('cook clear'); app.audio.sfx('whoosh'); render(); }),
+        h('button', { class: 'plate-btn', 'aria-label': t('cook.plate'), onclick: plate }, icon('plate')))),
+    shelf,
+  );
+  panel.prepend(iconButton('close', 'ui.close', () => close(), 'close-btn'));
+  render();
+  close = app.overlays.push(panel, { label: t('cook.title') });
+  if (state.order) app.say(t('cook.order', [`recipe.${state.order.id}`]), { picture: dishId(`${state.order.container} ${state.order.ingredients.join(',')} ${state.order.steps.join(',') || '-'}`) });
+  else app.say(t('cook.free'));
+}

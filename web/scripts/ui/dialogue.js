@@ -1,0 +1,96 @@
+// Dialogue: portrait, speech bubble with subtitles, character "voice" babble, optional spoken
+// narration, and illustrated answer choices with simple branching. Lines are predefined in
+// assets/data/dialogue.json (structure) and the localisation files (words).
+//
+// dialogue.json: { "<npc>.<topic>": [ variant, … ] }, variant = [ node, … ],
+// node = { "t": textKey, "c": [ { "i": icon, "t": textKey, "a": action, "n": nextNode } ] }
+// Without choices a node continues to the next one. Actions: react:<happy|wave|surprised>,
+// activity:<category>, open:<map|book>, say:<textKey> (one reply line, then end).
+
+import { h, icon, iconButton, pic } from './dom.js';
+import { t } from '../i18n.js';
+import { paintPicture } from '../art/index.js';
+import { openPuzzle } from './puzzle.js';
+import { openMap } from './map.js';
+import { openBook } from './book.js';
+
+export function openDialogue(app, npcId, topic, variant) {
+  const npc = app.npcByName(npcId);
+  if (!npc) return;
+  const data = app.dialogueData;
+  const list = data[`${npcId}.${topic}`] || data[`${npcId}.chat`] || data[`visitor.${topic}`] || data['visitor.visitor'];
+  if (!list || !list.length) return;
+  const nodes = list[variant % list.length];
+  const visitor = topic === 'visitor';
+  let index = 0;
+  let react = 'happy';
+  let after = null;
+
+  const line = h('p', { class: 'line' });
+  const opts = h('div', { class: 'opts' });
+  const next = iconButton('arrow-right', 'ui.next', () => advance(), 'next');
+  const bubble = h('div', { class: 'bubble' }, h('div', { class: 'name' }, t(`npc.${npcId}`)), line, opts, next);
+  const panel = h('div', { class: 'dialogue' }, pic(150, (c) => paintPicture(c, `npc.${npcId}`, 150), 'portrait'), bubble);
+
+  const show = () => {
+    const node = nodes[index];
+    const text = t(node.t, [`npc.${npcId}`]);
+    line.textContent = text;
+    app.audio.babble(npc.voice, Math.min(14, 3 + Math.round(text.length / 10)));
+    app.narrate(text, node.t);
+    const choices = node.c || [];
+    opts.replaceChildren(...choices.map((ch) => h('button', { onclick: () => pick(ch) }, ch.i ? icon(ch.i) : null, t(ch.t))));
+    next.hidden = choices.length > 0;
+    (choices.length ? opts.querySelector('button') : next).focus({ preventScroll: true });
+  };
+
+  const pick = (ch) => {
+    app.audio.sfx('tap');
+    const [verb, arg] = (ch.a || '').split(':');
+    if (verb === 'react') react = arg;
+    if (verb === 'activity' || verb === 'open') after = { verb, arg };
+    if (verb === 'say') {
+      line.textContent = t(arg, [`npc.${npcId}`]);
+      app.audio.babble(npc.voice, 6);
+      app.narrate(line.textContent, arg);
+      opts.replaceChildren();
+      next.hidden = false;
+      index = Infinity;
+      next.focus({ preventScroll: true });
+      return;
+    }
+    if (typeof ch.n === 'number') {
+      index = ch.n;
+      show();
+    } else {
+      end();
+    }
+  };
+
+  const advance = () => {
+    app.audio.sfx('tap');
+    if (index + 1 < nodes.length) {
+      index++;
+      show();
+    } else {
+      end();
+    }
+  };
+
+  let close;
+  const end = () => close();
+  close = app.overlays.push(panel, {
+    clear: true,
+    label: t(`npc.${npcId}`),
+    onClose: () => {
+      app.audio.stopSpeech();
+      if (!visitor) app.cmd(`dialogue end ${npc.index} ${react || '-'}`);
+      if (after && after.verb === 'activity') {
+        const lines = app.core.cmdLines(`puzzle start ${after.arg}`);
+        if (lines.length && lines[0][0] !== 'err') openPuzzle(app, after.arg, lines);
+      } else if (after && after.arg === 'map') openMap(app);
+      else if (after && after.arg === 'book') openBook(app);
+    },
+  });
+  show();
+}

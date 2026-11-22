@@ -1,0 +1,37 @@
+# Scene "home". Ground chars: see docs/ARCHITECTURE.md (Ground codes).
+# prop <kind> <tx> <ty> [variant]   - tx,ty = top-left tile of the footprint
+# item <collectible> <tx> <ty>       - one-time collectible
+scene home
+size 17 12
+spawn 8 8
+ground
+|XXXXXXXXXXXXXXXXX|
+|XXXXXXXXXXXXXXXXX|
+|XwwwwwwwwwwtttttX|
+|XwwwwwwwwwwtttttX|
+|XwwwwwwwwwwtttttX|
+|XwcccwwwwwwtttttX|
+|XwcccwwwwwwtttttX|
+|XwwwwwccccctttttX|
+|XwwwwwccccctttttX|
+|XwwwwwccccctttttX|
+|XwwwwwwwwwwtttttX|
+|XXXXXXXXmXXXXXXXX|
+end
+prop bed 1 2
+prop wardrobe 4 2
+prop toybox 1 7
+prop bookshelf 7 2
+prop window 1 1
+prop deco_painting 9 1
+prop window 13 1
+prop deco_starlamp 10 2
+prop stove 12 2
+prop kitchen_sink 13 2
+prop fridge 15 2
+prop dining_table 12 6
+prop sofa 7 6
+prop plant_pot 15 10
+prop deco_fishbowl 15 8
+prop deco_plant 6 10
+prop deco_teddy 1 9

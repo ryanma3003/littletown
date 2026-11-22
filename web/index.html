@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#cdeccf">
+  <meta name="description" content="Little Town Adventures — a cosy, offline learning game for young children.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <title>Little Town Adventures</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+  <main id="app">
+    <canvas id="world" role="img" aria-label="Little Town"></canvas>
+
+    <div id="hud" hidden>
+      <button class="hud-btn" id="btn-menu" data-i18n-aria="hud.menu"><svg class="ico"><use href="assets/sprites/ui.svg#menu"/></svg></button>
+      <div id="location" aria-live="polite"><svg class="ico"><use href="assets/sprites/ui.svg#map"/></svg><span></span></div>
+      <div class="hud-right">
+        <button class="hud-btn" id="btn-map" data-i18n-aria="hud.map"><svg class="ico"><use href="assets/sprites/ui.svg#map"/></svg></button>
+        <button class="hud-btn" id="btn-book" data-i18n-aria="hud.book"><svg class="ico"><use href="assets/sprites/ui.svg#book"/></svg></button>
+      </div>
+      <div id="carry" hidden><canvas width="96" height="96"></canvas></div>
+      <button id="btn-act" data-i18n-aria="hud.interact"><svg class="ico"><use href="assets/sprites/ui.svg#hand"/></svg></button>
+    </div>
+
+    <div id="joystick" hidden aria-hidden="true"><div class="knob"></div></div>
+    <div id="subtitle" role="status" aria-live="polite" hidden><canvas width="64" height="64"></canvas><p></p></div>
+    <div id="overlays"></div>
+    <div id="perf" hidden aria-hidden="true"></div>
+
+    <section id="boot" aria-live="polite">
+      <canvas class="boot-logo" width="200" height="200" aria-hidden="true"></canvas>
+      <h1>Little Town</h1>
+      <div class="boot-bar"><div></div></div>
+      <p class="boot-msg"></p>
+    </section>
+  </main>
+  <noscript><p class="noscript">Little Town Adventures needs JavaScript to play.</p></noscript>
+  <script type="module" src="scripts/main.js"></script>
+</body>
+</html>

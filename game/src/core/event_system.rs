@@ -1,0 +1,43 @@
+//! Outgoing event queue (Rust → JS).
+//!
+//! Events are rare (a door opened, a sticker earned), so they are encoded as short text
+//! lines `verb arg arg…` into one reusable buffer. JS drains the buffer after each frame
+//! or command. No allocation happens once the buffer has grown to its working size.
+use std::fmt::Write;
+
+#[derive(Default, Debug)]
+pub struct EventQueue {
+    buf: String,
+}
+
+impl EventQueue {
+    pub fn push(&mut self, args: std::fmt::Arguments) {
+        let _ = self.buf.write_fmt(args);
+        self.buf.push('\n');
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.buf.is_empty()
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.buf
+    }
+
+    pub fn clear(&mut self) {
+        self.buf.clear();
+    }
+
+    /// Take the pending events, leaving the queue empty (keeps capacity in `self`).
+    pub fn drain_into(&mut self, out: &mut String) {
+        out.clear();
+        out.push_str(&self.buf);
+        self.buf.clear();
+    }
+}
+
+/// `emit!(queue, "sfx {}", name)`
+#[macro_export]
+macro_rules! emit {
+    ($q:expr, $($arg:tt)*) => { $q.push(format_args!($($arg)*)) };
+}

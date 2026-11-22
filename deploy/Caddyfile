@@ -1,0 +1,38 @@
+# Little Town Adventures — static staging server (Caddy 2). Automatic HTTPS via Let's Encrypt.
+#   caddy run --config deploy/Caddyfile        (after tools/build.sh; serves ./dist)
+# Replace staging.example.org with your private staging domain.
+
+staging.example.org {
+	root * dist
+	encode zstd br gzip
+	# Use the pre-compressed .br / .gz files produced by tools/build.sh.
+	file_server {
+		precompressed br gzip
+	}
+
+	# Single-page app: unknown routes without a file extension load the shell.
+	@spa {
+		not file
+		not path_regexp \.[a-zA-Z0-9]+$
+	}
+	rewrite @spa /index.html
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		X-Frame-Options DENY
+		Permissions-Policy "geolocation=(), camera=(), microphone=(), payment=(), usb=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'"
+		Strict-Transport-Security "max-age=31536000"
+	}
+
+	# Shell, manifest and service worker must always revalidate so updates are found.
+	@revalidate path / /index.html /service-worker.js /manifest.webmanifest
+	header @revalidate Cache-Control "no-cache"
+	# Everything else is versioned by the service worker cache; allow short HTTP caching.
+	@assets not path / /index.html /service-worker.js /manifest.webmanifest
+	header @assets Cache-Control "public, max-age=3600"
+
+	@wasm path *.wasm
+	header @wasm Content-Type application/wasm
+}

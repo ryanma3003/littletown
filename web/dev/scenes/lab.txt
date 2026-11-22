@@ -1,0 +1,33 @@
+# Scene "lab": collision / scale / depth test yard (dev only, not shipped).
+# Loaded by web/dev/lab.html and by the Rust tests in game/src/world/lab_tests.rs.
+# One of each reference object with open space on every side, so the child can walk
+# around, behind and in front of each and approach it from four directions.
+scene lab
+size 16 13
+spawn 8 11
+ground
+|hhhhhhhhhhhhhhhh|
+|h..............h|
+|h..............h|
+|h..............h|
+|h...##########.h|
+|h...##########.h|
+|h...##########.h|
+|h...##########.h|
+|h...##########.h|
+|h...##########.h|
+|h..............h|
+|h..............h|
+|hhhhhhhhhhhhhhhh|
+end
+prop tree_round 3 3
+prop bench 7 3
+prop lamp 12 3
+prop signpost 3 7
+prop dining_table 7 6
+prop easel 12 7
+prop mailbox 2 10
+prop bush 13 10
+prop rock 5 10
+prop flowerbed 9 10
+prop plant_pot 11 10

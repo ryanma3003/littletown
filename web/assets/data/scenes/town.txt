@@ -1,0 +1,137 @@
+# Scene "town". Ground chars: see docs/ARCHITECTURE.md (Ground codes).
+# prop <kind> <tx> <ty> [variant]   - tx,ty = top-left tile of the footprint
+# item <collectible> <tx> <ty>       - one-time collectible
+# place <name> <tx> <ty>             - map destination (walkable tile)
+scene town
+size 40 30
+spawn 5 7
+backdrop 4
+ground
+|hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh|
+|h......................................h|
+|h....,........,,..........,...........,h|
+|h...,...........,..........,..,........h|
+|h....,......,......................,.,.h|
+|h....................,,....,...........h|
+|h....=.............=............=......h|
+|h.====================================.h|
+|h.====================================.h|
+|h.....,.==.........==..................h|
+|h.......==....############...,.....~~~~h|
+|h.......==....############.........~~~~h|
+|h.......==...,############.........~~~~h|
+|h.......==....############========.~~~~h|
+|h.....,.======############========.~~~~h|
+|h.......======############.==.......~~,h|
+|h.......==....############.==.....,....h|
+|h...,...==....############.==..........h|
+|h......,==....############.==..........h|
+|h.:::::::::::......==...,..==...,...,,,h|
+|h.:::::::::::......==..,...=======.....h|
+|h.:::::::::::..,...==.....,=======.....h|
+|h.:::::::::::..==========............,.h|
+|h.:::::::::::..%%%%%%%%%%......,.......h|
+|h.:::::::::::.........,................h|
+|h.:::::::::::..%%%%%%%%%%..............h|
+|h.:::::::::::...,......................h|
+|h.:::::::::::..%%%%%%%%%%...........,..h|
+|h...................................,..h|
+|hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh|
+end
+prop house_home 3 3
+prop house_bakery 16 3
+prop house_school 29 3
+prop house_clinic 29 17
+prop tree_pine 1 1
+prop tree_round 10 2 apple
+prop tree_blossom 12 4
+prop tree_round 24 2
+prop tree_pine 26 4
+prop tree_pine 37 2
+prop tree_round 1 10
+prop tree_blossom 2 15
+prop tree_round 11 11
+prop tree_pine 13 20
+prop tree_round 26 24
+prop tree_pine 30 26
+prop tree_round 35 27
+prop tree_blossom 37 20
+prop tree_round 34 24 apple
+prop tree_blossom 26 10
+prop bush 3 28 berry
+prop bush 15 6
+prop bush 23 6 berry
+prop bush 28 6
+prop bush 36 6
+prop bush 36 18 berry
+prop bush 12 17
+prop mailbox 7 6
+prop fountain 18 13
+prop bench 15 11
+prop bench 23 11
+prop bench 15 17
+prop bench 22 17
+prop lamp 14 10
+prop lamp 25 10
+prop lamp 14 18
+prop lamp 25 18
+prop lamp 12 9
+prop lamp 27 9
+prop signpost 21 9
+prop easel 23 13
+prop flowerbed 15 15
+prop flowerbed 23 15
+prop flowerbed 3 6
+prop flowerbed 34 6
+prop rock 34 10
+prop rock 34 16
+prop duck 36 11
+prop duck 37 13
+prop lilypad 35 12
+prop lilypad 38 10
+prop slide 3 20
+prop swings 8 20
+prop seesaw 3 25
+prop sandbox_toys 9 25
+prop picnic_blanket 10 22
+prop fence 2 18
+prop fence 3 18
+prop fence 4 18
+prop fence 5 18
+prop fence 6 18
+prop fence 7 18
+prop fence 10 18
+prop fence 11 18
+prop fence 12 18
+prop veg_carrot 15 23
+prop veg_carrot 17 23
+prop veg_carrot 19 23
+prop veg_carrot 21 23
+prop veg_carrot 23 23
+prop veg_tomato 16 25
+prop veg_tomato 18 25
+prop veg_tomato 21 25
+prop veg_tomato 23 25
+prop veg_cabbage 15 27
+prop veg_cabbage 17 27
+prop veg_cabbage 20 27
+prop veg_cabbage 22 27
+prop veg_cabbage 24 27
+item shell 36 16
+item leaf 11 4
+item feather 25 3
+item pinecone 38 3
+item ladybug 24 24
+item acorn 2 13
+item snail 13 26
+item butterfly 30 11
+item starstone 6 27
+item bluebell 21 28
+place home 5 7
+place bakery 19 7
+place school 32 7
+place square 20 17
+place playground 7 22
+place garden 20 24
+place pond 33 12
+place clinic 32 21

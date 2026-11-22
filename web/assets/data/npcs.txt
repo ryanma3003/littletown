@@ -1,0 +1,13 @@
+# NPCs. Parsed by the Rust core.
+# npc <id> <species> <scene|visitor> <spot_tx> <spot_ty> <wander_radius_tiles> <notice_radius_tiles> <voice_pitch> <work_dir down|up|right|left>
+npc benny  bear   bakery  4 3   2 3 0.7 down
+npc mimi   rabbit town    19 24 3 3 1.4 down
+npc oliver fox    town    33 16 4 3 1.1 right
+npc luna   cat    town    22 13 1 3 1.3 right
+npc emma   human  school  8 3   2 3 1.0 down
+npc max    puppy  town    7 23  4 4 1.6 down
+# Cafe visitors (no fixed home; they arrive at the bakery as customers)
+npc pip    pig    visitor 0 0   0 0 1.2 down
+npc coco   mouse  visitor 0 0   0 0 1.5 down
+npc kiki   cat    visitor 0 0   0 0 1.4 down
+npc bun    rabbit visitor 0 0   0 0 1.3 down

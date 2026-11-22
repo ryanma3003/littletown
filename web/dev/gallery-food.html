@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gallery — food, stickers, UI icons</title>
+<style>
+  body { margin: 0; padding: 16px 20px 40px; background: #fbf5ec; font: 13px/1.3 system-ui, sans-serif; color: #6b5770; }
+  h2 { margin: 26px 0 8px; font-size: 17px; }
+  h3 { margin: 14px 0 6px; font-size: 13px; opacity: .8; }
+  .grid { display: flex; flex-wrap: wrap; gap: 10px; }
+  .cell { background: #fff; border-radius: 12px; padding: 6px; text-align: center; box-shadow: 0 1px 3px rgba(107,87,112,.15); }
+  .cell.paper { background: #fdf0e0; }
+  .cell canvas, .cell svg { display: block; margin: 0 auto 4px; }
+  .cell small { display: block; max-width: 150px; font-size: 11px; word-break: break-word; }
+  .icons .cell { width: 74px; }
+  .icons svg { width: 48px; height: 48px; }
+  .c1 { color: #6b5770; } .c2 { color: #ef6f6c; background: #fff7d6; border-radius: 8px; }
+  #err { color: #c0392b; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>Food · Stickers · UI icons</h1>
+<div id="err"></div>
+<div id="root"></div>
+<script type="module">
+import { INGREDIENTS, CONTAINERS, TOOLS, paintIngredient, paintContainer, paintTool, paintDish } from '../scripts/art/food.js';
+import { STICKERS, ILLUSTRATIONS, paintSticker, paintStickerSlot, paintIllustration } from '../scripts/art/stickers.js';
+
+const root = document.getElementById('root');
+window.addEventListener('error', (e) => { document.getElementById('err').textContent += e.message + '\n'; });
+const dpr = window.devicePixelRatio || 1;
+function section(title) { const h = document.createElement('h2'); h.textContent = title; root.append(h); }
+function sub(title) { const h = document.createElement('h3'); h.textContent = title; root.append(h); }
+function grid(cls = '') { const g = document.createElement('div'); g.className = 'grid ' + cls; root.append(g); return g; }
+function cell(g, label, w, h, paint, cls = '') {
+  const c = document.createElement('div'); c.className = 'cell ' + cls;
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+  try { paint(ctx); } catch (e) { console.error(label, e); document.getElementById('err').textContent += label + ': ' + e.message + '\n'; }
+  const s = document.createElement('small'); s.textContent = label;
+  c.append(cv, s); g.append(c);
+}
+
+section('Ingredients (96px, plus 48px row)');
+let g = grid();
+for (const id of INGREDIENTS) cell(g, id, 96, 96, (ctx) => paintIngredient(ctx, id, 96));
+g = grid();
+for (const id of INGREDIENTS) cell(g, id, 48, 48, (ctx) => paintIngredient(ctx, id, 48));
+
+section('Containers & tools (96px)');
+g = grid();
+for (const id of CONTAINERS) cell(g, id, 96, 96, (ctx) => paintContainer(ctx, id, 96));
+for (const id of TOOLS) cell(g, 'tool: ' + id, 96, 96, (ctx) => paintTool(ctx, id, 96));
+
+const RECIPES = [
+  ['fruit_sandwich', 'board', ['bread', 'strawberry', 'banana'], ['cut']],
+  ['veggie_sandwich', 'board', ['bread', 'lettuce', 'tomato', 'cucumber'], ['cut']],
+  ['fruit_salad', 'bowl', ['apple', 'grapes', 'banana', 'strawberry'], ['cut', 'mix']],
+  ['pancakes', 'pan', ['flour', 'egg', 'milk', 'honey'], ['mix', 'cook']],
+  ['veggie_soup', 'pot', ['carrot', 'potato', 'tomato'], ['cut', 'cook']],
+];
+section('Dishes — recipes by stage (120px)');
+for (const [name, cont, ing, steps] of RECIPES) {
+  sub(name);
+  g = grid();
+  const stages = [];
+  for (let n = 1; n <= ing.length; n++) stages.push([ing.slice(0, n), []]);
+  for (let n = 1; n <= steps.length; n++) stages.push([ing, steps.slice(0, n)]);
+  cell(g, 'empty', 120, 120, (ctx) => paintDish(ctx, cont, [], [], 120));
+  for (const [i, s] of stages) cell(g, i.join(',') + ' | ' + (s.join(',') || '—'), 120, 120, (ctx) => paintDish(ctx, cont, i, s, 120));
+  for (const [i, s] of [[ing, []], [ing, steps.slice(0, 1)], [ing, steps]]) cell(g, 'PLATE ' + (s.join(',') || '—'), 120, 120, (ctx) => paintDish(ctx, cont, i, s, 120, { plate: true }));
+}
+section('Creative combos (120px)');
+g = grid();
+const ODD = [
+  ['board', ['carrot', 'apple', 'cheese'], []],
+  ['board', ['carrot', 'apple', 'cheese'], ['cut']],
+  ['board', ['bread'], ['cut']],
+  ['board', ['bread', 'cheese', 'honey', 'egg'], []],
+  ['board', ['milk', 'flour', 'honey'], ['mix']],
+  ['bowl', ['lettuce', 'tomato', 'cucumber', 'cheese'], ['cut', 'mix']],
+  ['bowl', ['strawberry', 'blueberry', 'milk', 'honey'], ['mix']],
+  ['bowl', ['flour', 'egg', 'milk'], ['mix']],
+  ['bowl', ['flour'], []],
+  ['bowl', ['carrot', 'potato'], ['cook']],
+  ['pan', ['egg'], ['cook']],
+  ['pan', ['flour', 'egg', 'milk', 'blueberry', 'strawberry'], ['mix', 'cook']],
+  ['pan', ['flour', 'milk', 'banana'], ['cut', 'mix']],
+  ['pan', ['potato', 'carrot', 'tomato'], ['cut', 'cook']],
+  ['pan', ['banana', 'apple'], []],
+  ['pot', ['strawberry', 'apple', 'honey'], ['cook']],
+  ['pot', ['milk', 'egg', 'bread'], ['cook']],
+  ['pot', ['grapes', 'cheese', 'cucumber', 'lettuce', 'potato', 'egg'], ['cut']],
+  ['pot', ['tomato', 'tomato', 'tomato'], ['cook']],
+  ['board', ['grapes', 'banana', 'blueberry', 'strawberry', 'apple', 'egg'], ['cut', 'cook'], true],
+  ['pot', ['carrot', 'lettuce'], [], true],
+  ['pan', ['flour', 'egg'], [], true],
+];
+for (const [cont, ing, steps, plate] of ODD) cell(g, (plate ? 'PLATE ' : '') + cont + ': ' + ing.join(',') + ' | ' + (steps.join(',') || '—'), 120, 120, (ctx) => paintDish(ctx, cont, ing, steps, 120, { plate: !!plate }));
+
+section('Stickers (110px) + slot');
+g = grid();
+for (const id of STICKERS) cell(g, id, 110, 110, (ctx) => paintSticker(ctx, id, 110), 'paper');
+cell(g, 'slot', 110, 110, (ctx) => paintStickerSlot(ctx, 110), 'paper');
+g = grid();
+for (const id of STICKERS) cell(g, id, 56, 56, (ctx) => paintSticker(ctx, id, 56), 'paper');
+cell(g, 'slot', 56, 56, (ctx) => paintStickerSlot(ctx, 56), 'paper');
+
+section('Illustrations (480×360)');
+g = grid();
+for (const id of ILLUSTRATIONS) cell(g, id, 480, 360, (ctx) => paintIllustration(ctx, id, 480, 360));
+g = grid();
+for (const id of ILLUSTRATIONS) cell(g, id + ' 240×150', 240, 150, (ctx) => paintIllustration(ctx, id, 240, 150));
+
+section('UI icons (48px, two colours)');
+const ICONS = ['play', 'back', 'close', 'menu', 'map', 'book', 'settings', 'hand', 'music', 'sound', 'voice', 'mute', 'lock', 'gift', 'check', 'star', 'globe', 'parent', 'person', 'plate', 'undo', 'trash', 'replay', 'heart', 'refresh', 'arrow-up', 'arrow-down', 'arrow-left', 'arrow-right', 'sparkle', 'pause', 'plus', 'minus', 'door', 'cook', 'puzzle'];
+for (const cls of ['c1', 'c2']) {
+  g = grid('icons');
+  for (const id of ICONS) {
+    const c = document.createElement('div'); c.className = 'cell ' + cls;
+    c.innerHTML = `<svg viewBox="0 0 48 48"><use href="../assets/sprites/ui.svg#${id}"/></svg><small>${id}</small>`;
+    g.append(c);
+  }
+}
+document.title += ' ✓';
+</script>
+</body>
+</html>

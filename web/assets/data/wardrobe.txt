@@ -1,0 +1,87 @@
+# Wardrobe catalogue. Parsed by the Rust core; art lives in web/scripts/art/characters.js.
+# item <slot> <id> <start|reward>
+# default <slot> <id|none>
+# preset <body> <slot> <id|none>   starting look when that body is chosen (all items fit every body)
+item body boy start
+item body girl start
+item skin skin1 start
+item skin skin2 start
+item skin skin3 start
+item skin skin4 start
+item skin skin5 start
+item skin skin6 start
+item hairstyle short start
+item hairstyle bob start
+item hairstyle pigtails start
+item hairstyle curly start
+item hairstyle ponytail start
+item hairstyle bun start
+item haircolor brown start
+item haircolor dark start
+item haircolor blonde start
+item haircolor ginger start
+item haircolor lavender start
+item haircolor mint start
+item eyes round start
+item eyes sparkle start
+item eyes sleepy start
+item expression smile start
+item expression grin start
+item expression calm start
+item top tee_sun start
+item top tee_stripe start
+item top hoodie_mint start
+item top shirt_star reward
+item bottom jeans_blue start
+item bottom shorts_red start
+item bottom skirt_pink start
+item bottom skirt_tutu reward
+item dress dress_sun start
+item dress dress_dots reward
+item shoes sneakers_white start
+item shoes boots_yellow start
+item shoes sandals reward
+item hat hat_sun start
+item hat cap_red start
+item hat beanie_purple reward
+item hat crown_flower reward
+item glasses glasses_round start
+item glasses sunglasses_star reward
+item backpack bag_bear start
+item backpack bag_star reward
+item accessory scarf_teal start
+item accessory bow_pink start
+item accessory cape_hero reward
+default skin skin2
+default hairstyle short
+default haircolor brown
+default eyes round
+default expression smile
+default top tee_sun
+default bottom jeans_blue
+default dress none
+default shoes sneakers_white
+default hat none
+default glasses none
+default backpack none
+default accessory none
+default body boy
+# Starting looks. Nothing here is locked to a body: the child can change all of it.
+preset boy hairstyle short
+preset boy haircolor brown
+preset boy eyes round
+preset boy top tee_sun
+preset boy bottom shorts_red
+preset boy dress none
+preset boy shoes sneakers_white
+preset boy hat none
+preset boy accessory none
+preset girl hairstyle pigtails
+preset girl haircolor dark
+preset girl eyes sparkle
+preset girl top tee_stripe
+preset girl bottom skirt_pink
+preset girl dress none
+preset girl shoes sneakers_white
+preset girl hat none
+preset girl accessory bow_pink

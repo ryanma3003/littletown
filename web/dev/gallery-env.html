@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Environment art gallery</title>
+<style>
+  body { margin: 16px; background: #f4eef6; font: 13px/1.3 system-ui, sans-serif; color: #6b5770; }
+  h2 { margin: 22px 0 8px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+  figure { margin: 0; background: #fff; border-radius: 8px; padding: 6px; text-align: center; }
+  figcaption { font-size: 11px; margin-top: 3px; }
+  canvas { display: block; }
+  #errors { color: #c0392b; white-space: pre-wrap; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>environment.js gallery</h1>
+<div id="errors"></div>
+<script type="module">
+import { TILE, GROUND, paintGround, PROP_ART, paintProp, COLLECTIBLES, COLLECT_ART, paintCollectible, paintBackdrop } from '../scripts/art/environment.js';
+import { paintPlayer, DEFAULT_OUTFIT } from '../scripts/art/characters.js';
+const CHILD_TOP = 84, CHILD_GAP = 20; // room above the ground line for the reference child; gap right of the box
+
+const errors = document.getElementById('errors');
+const report = (m) => { errors.textContent += m + '\n'; };
+window.addEventListener('error', (e) => report(e.message));
+window.addEventListener('unhandledrejection', (e) => report(String(e.reason)));
+
+const CODE = { '.': 0, ',': 1, '=': 2, '#': 3, '~': 4, ':': 5, '%': 6, w: 7, t: 8, c: 9, X: 10, m: 11, h: 12, ' ': 13 };
+const grid = (rows) => (x, y) => (y < 0 || y >= rows.length || x < 0 || x >= rows[0].length) ? 13 : CODE[rows[y][x]];
+const dpr = Math.min(2, window.devicePixelRatio || 1);
+
+function section(title) {
+  const h = document.createElement('h2'); h.textContent = title; document.body.append(h);
+  const g = document.createElement('div'); g.className = 'grid'; document.body.append(g); return g;
+}
+function cell(parent, w, h, scale, label) {
+  const fig = document.createElement('figure');
+  const c = document.createElement('canvas');
+  c.width = Math.ceil(w * scale * dpr); c.height = Math.ceil(h * scale * dpr);
+  c.style.width = w * scale + 'px'; c.style.height = h * scale + 'px';
+  const cap = document.createElement('figcaption'); cap.textContent = label;
+  fig.append(c, cap); parent.append(fig);
+  const ctx = c.getContext('2d'); ctx.scale(scale * dpr, scale * dpr);
+  return ctx;
+}
+function cross(ctx, x, y) {
+  ctx.save(); ctx.strokeStyle = '#ff2d55'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(x - 5, y); ctx.lineTo(x + 5, y); ctx.moveTo(x, y - 5); ctx.lineTo(x, y + 5); ctx.stroke(); ctx.restore();
+}
+function box(ctx, x, y, w, h) {
+  ctx.save(); ctx.strokeStyle = 'rgba(255,45,85,0.45)'; ctx.setLineDash([4, 3]); ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); ctx.restore();
+}
+
+// ── town map ──
+const town = [
+  'hhhhhhhhhhhhhhhhhhhhhh',
+  'h......,,.......~~~..h',
+  'h.=====....,,..~~~~~:h',
+  'h.=...=........~~~~::h',
+  'h.=...=====####:~~:::h',
+  'h.=...=,,..####......h',
+  'h.=====....####..%%%.h',
+  'h..,,.=.........,%%%.h',
+  'h::...=..,,......,,..h',
+  'hhhhhh=hhhhhhhhhhhhhhh',
+];
+{
+  const g = section('Town map (ground + a few props, backdrop above)');
+  const W = town[0].length * TILE, BH = 220, H = town.length * TILE + BH;
+  const ctx = cell(g, W, H, 1, 'town 22×10');
+  paintBackdrop(ctx, W, BH);
+  ctx.save(); ctx.translate(0, BH);
+  // paint in 4×4 chunks with 1-tile margin + clip, like the renderer
+  const get = grid(town);
+  for (let cy = 0; cy < town.length; cy += 4) for (let cx = 0; cx < town[0].length; cx += 4) {
+    ctx.save(); ctx.beginPath(); ctx.rect(cx * TILE, cy * TILE, 4 * TILE, 4 * TILE); ctx.clip();
+    paintGround(ctx, 'town', get, cx - 1, cy - 1, cx + 5, cy + 5);
+    ctx.restore();
+  }
+  const props = [
+    ['tree_pine', 1.5, 2], ['flowerbed', 4.5, 4], ['fountain', 12.5, 7], ['duck', 17.5, 2.6, 1], ['lilypad', 16.5, 3],
+    ['bench', 9.5, 4], ['lamp', 8.5, 6], ['tree_round', 3.5, 8.6, 0, 'apple'], ['house_home', 4.5, 6], ['bush', 1.5, 8, 0, 'berry'],
+    ['veg_carrot', 17.5, 7], ['veg_tomato', 18.5, 7], ['veg_cabbage', 19.5, 7], ['tree_blossom', 20.5, 9], ['signpost', 7.5, 9], ['fence', 9.5, 9], ['fence', 10.5, 9], ['fence', 11.5, 9],
+    ['picnic_blanket', 10, 9], ['rock', 14.5, 9],
+  ].sort((a, b) => a[2] - b[2]);
+  for (const [k, x, y, f = 0, v = ''] of props) { ctx.save(); ctx.translate(x * TILE, y * TILE); paintProp(ctx, k, v, 0, f); ctx.restore(); }
+  ctx.restore();
+}
+
+// ── all ground codes as single samples ──
+{
+  const g = section('Ground codes (3×3 patch of each, grass around)');
+  GROUND.forEach((name, code) => {
+    const ctx = cell(g, 5 * TILE, 5 * TILE, 0.6, `${code} ${name}`);
+    const get = (x, y) => (x >= 1 && x <= 3 && y >= 1 && y <= 3) ? code : (code >= 7 && code <= 11 ? 7 : 0);
+    paintGround(ctx, 'home', get, -1, -1, 6, 6);
+  });
+}
+
+// ── interiors ──
+const room = (f) => [
+  '            ',
+  ' XXXXXXXXXX ',
+  ' XXXXXXXXXX ',
+  ` X${f}${f}${f}${f}${f}${f}${f}${f}X `,
+  ` X${f}${f}cccc${f}${f}X `,
+  ` X${f}${f}cccc${f}${f}X `,
+  ` X${f}${f}${f}${f}${f}${f}${f}${f}X `,
+  ' XXXXmXXXXX ',
+];
+{
+  const g = section('Interiors (home, bakery, school, clinic)');
+  for (const [scene, f, items] of [
+    ['home', 'w', [['window', 3, 3], ['bed', 9, 6], ['wardrobe', 6, 4, 1], ['deco_painting', 8, 3], ['sofa', 4.5, 7], ['deco_teddy', 2.5, 4]]],
+    ['bakery', 't', [['oven', 3, 4, 0, 1], ['flour_shelf', 5, 4], ['display_case', 8, 4], ['cafe_table', 6.5, 7]]],
+    ['school', 'w', [['blackboard', 5.5, 3], ['letter_board', 2.5, 4], ['abacus', 9.5, 4], ['kid_desk', 5, 6], ['teacher_desk', 8, 7]]],
+    ['clinic', 't', [['animal_poster', 4, 3], ['med_shelf', 7, 4], ['clinic_sink', 9.5, 4], ['pet_basket', 3.5, 6, 1, 0, 'bunny'], ['exam_table', 7, 7]]],
+  ]) {
+    const rows = room(f);
+    const ctx = cell(g, 12 * TILE, 8 * TILE, 0.75, scene);
+    paintGround(ctx, scene, grid(rows), 0, 0, 12, 8);
+    for (const [k, x, y, s = 0, fr = 0, v = ''] of items) { ctx.save(); ctx.translate(x * TILE, y * TILE); paintProp(ctx, k, v, s, fr); ctx.restore(); }
+  }
+}
+
+// ── every prop ──
+const WALL = new Set(['window', 'deco_painting', 'blackboard', 'animal_poster']);
+const VARIANTS = { tree_round: ['', 'apple'], bush: ['', 'berry'], pet_basket: ['kitten', 'puppy', 'bunny', 'chick'] };
+const STATES = { bed: [0, 1], wardrobe: [0, 1], swings: [0, 1], seesaw: [0, 1], pet_basket: [0, 1] };
+const INTERIOR = new Set(['bed','wardrobe','toybox','bookshelf','fridge','stove','kitchen_sink','dining_table','sofa','plant_pot','window','deco_plant','deco_fishbowl','deco_starlamp','deco_teddy','deco_painting','counter','oven','flour_shelf','display_case','cafe_table','blackboard','teacher_desk','kid_desk','color_easel','shape_table','abacus','letter_board','reception_desk','waiting_chairs','exam_table','pet_basket','clinic_sink','med_shelf','animal_poster']);
+{
+  const g = section('Props (dashed = PROP_ART box, red cross = anchor)');
+  for (const [kind, a] of Object.entries(PROP_ART)) {
+    for (const v of VARIANTS[kind] || ['']) for (const s of STATES[kind] || [0]) {
+      const frames = (kind === 'swings' || kind === 'seesaw') && !s ? 1 : a.frames;
+      for (let f = 0; f < frames; f++) {
+        const pad = 12, W = pad + a.w + CHILD_GAP + 24 + pad, H = pad + Math.max(a.ay, CHILD_TOP) + (a.h - a.ay) + pad;
+        const ctx = cell(g, W, H, 0.85, `${kind}${v ? ' ' + v : ''}${STATES[kind] ? ' s' + s : ''}${a.frames > 1 ? ' f' + f : ''}${a.flat ? ' (flat)' : ''}`);
+        const ox = pad + a.ax, oy = pad + Math.max(a.ay, CHILD_TOP);
+        // background: grass outdoors, floor indoors, wall above anchor for wall-mounted
+        ctx.save(); ctx.translate(ox, oy);
+        const scene = kind === 'counter' || kind === 'oven' ? 'bakery' : kind === 'blackboard' ? 'school' : kind === 'animal_poster' ? 'clinic' : 'home';
+        const get = (x, y) => WALL.has(kind) ? (y < 0 ? 10 : 7) : kind === 'duck' || kind === 'lilypad' ? 4 : INTERIOR.has(kind) ? 7 : 0;
+        const tx0 = Math.floor(-ox / TILE) - 1, ty0 = Math.floor(-oy / TILE) - 1;
+        paintGround(ctx, scene, get, tx0, ty0, tx0 + Math.ceil(W / TILE) + 3, ty0 + Math.ceil(H / TILE) + 3);
+        // child-height guides: hip, shoulder, eye, head top
+        ctx.save(); ctx.strokeStyle = 'rgba(80,120,255,0.35)'; ctx.lineWidth = 0.8; ctx.setLineDash([2, 3]);
+        for (const y of [-18, -37, -52, -72]) { ctx.beginPath(); ctx.moveTo(-ox, y); ctx.lineTo(W - ox, y); ctx.stroke(); }
+        ctx.restore();
+        // ghost of the full painting, then the painting clipped to its box exactly as when baked
+        ctx.save(); ctx.globalAlpha = 0.3; paintProp(ctx, kind, v, s, f); ctx.restore();
+        ctx.save(); ctx.beginPath(); ctx.rect(-a.ax, -a.ay, a.w, a.h); ctx.clip(); paintProp(ctx, kind, v, s, f); ctx.restore();
+        // the real player child for scale, feet on the prop's ground line just right of the box
+        ctx.save(); ctx.translate(a.w - a.ax + CHILD_GAP, 0); paintPlayer(ctx, DEFAULT_OUTFIT, 0, 0, 0); ctx.restore();
+        ctx.restore();
+        box(ctx, ox - a.ax, oy - a.ay, a.w, a.h); cross(ctx, ox, oy);
+      }
+    }
+  }
+}
+
+// ── collectibles ──
+{
+  const g = section('Collectibles (frame 0 / 1)');
+  for (const k of COLLECTIBLES) for (let f = 0; f < COLLECT_ART.frames; f++) {
+    const s = 2;
+    const ctx = cell(g, COLLECT_ART.w, COLLECT_ART.h, s, `${k} f${f}`);
+    paintGround(ctx, 'town', () => 0, -1, -1, 2, 2);
+    ctx.save(); ctx.translate(COLLECT_ART.ax, COLLECT_ART.ay); paintCollectible(ctx, k, f); ctx.restore();
+    box(ctx, 0, 0, COLLECT_ART.w, COLLECT_ART.h); cross(ctx, COLLECT_ART.ax, COLLECT_ART.ay);
+  }
+}
+
+// ── backdrop ──
+{
+  const g = section('Backdrop 1200×300');
+  const ctx = cell(g, 1200, 300, 0.8, 'paintBackdrop');
+  paintBackdrop(ctx, 1200, 300);
+}
+document.title += ' ✓';
+</script>
+</body>
+</html>

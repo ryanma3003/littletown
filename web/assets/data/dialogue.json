@@ -1,0 +1,414 @@
+{
+ "benny.greet": [
+  [
+   {
+    "t": "dlg.benny.greet.1"
+   },
+   {
+    "t": "dlg.benny.greet.2",
+    "c": [
+     {
+      "i": "cook",
+      "t": "choice.yes_help",
+      "a": "say:dlg.benny.greet.yes"
+     },
+     {
+      "i": "heart",
+      "t": "choice.later",
+      "a": "react:wave"
+     }
+    ]
+   }
+  ]
+ ],
+ "benny.chat": [
+  [
+   {
+    "t": "dlg.benny.chat.1"
+   }
+  ],
+  [
+   {
+    "t": "dlg.benny.chat.2"
+   }
+  ],
+  [
+   {
+    "t": "dlg.benny.chat.3",
+    "c": [
+     {
+      "i": "heart",
+      "t": "choice.thanks",
+      "a": "react:happy"
+     }
+    ]
+   }
+  ]
+ ],
+ "benny.order_help": [
+  [
+   {
+    "t": "dlg.benny.order.1"
+   }
+  ]
+ ],
+ "benny.serve_help": [
+  [
+   {
+    "t": "dlg.benny.serve.1"
+   }
+  ]
+ ],
+ "mimi.greet": [
+  [
+   {
+    "t": "dlg.mimi.greet.1"
+   },
+   {
+    "t": "dlg.mimi.greet.2",
+    "c": [
+     {
+      "i": "puzzle",
+      "t": "choice.play_game",
+      "a": "activity:numbers"
+     },
+     {
+      "i": "heart",
+      "t": "choice.later",
+      "a": "react:wave"
+     }
+    ]
+   }
+  ]
+ ],
+ "mimi.chat": [
+  [
+   {
+    "t": "dlg.mimi.chat.1",
+    "c": [
+     {
+      "i": "puzzle",
+      "t": "choice.play_game",
+      "a": "activity:colors"
+     },
+     {
+      "i": "heart",
+      "t": "choice.later",
+      "a": "react:wave"
+     }
+    ]
+   }
+  ],
+  [
+   {
+    "t": "dlg.mimi.chat.2"
+   }
+  ],
+  [
+   {
+    "t": "dlg.mimi.chat.3",
+    "c": [
+     {
+      "i": "puzzle",
+      "t": "choice.play_game",
+      "a": "activity:numbers"
+     },
+     {
+      "i": "heart",
+      "t": "choice.later",
+      "a": "react:wave"
+     }
+    ]
+   }
+  ]
+ ],
+ "oliver.greet": [
+  [
+   {
+    "t": "dlg.oliver.greet.1"
+   },
+   {
+    "t": "dlg.oliver.greet.2",
+    "c": [
+     {
+      "i": "puzzle",
+      "t": "choice.play_game",
+      "a": "activity:animals"
+     },
+     {
+      "i": "heart",
+      "t": "choice.later",
+      "a": "react:wave"
+     }
+    ]
+   }
+  ]
+ ],
+ "oliver.chat": [
+  [
+   {
+    "t": "dlg.oliver.chat.1",
+    "c": [
+     {
+      "i": "sound",
+      "t": "choice.play_game",
+      "a": "activity:animals"
+     },
+     {
+      "i": "heart",
+      "t": "choice.later",
+      "a": "react:wave"
+     }
+    ]
+   }
+  ],
+  [
+   {
+    "t": "dlg.oliver.chat.2",
+    "c": [
+     {
+      "i": "map",
+      "t": "choice.map",
+      "a": "open:map"
+     },
+     {
+      "i": "heart",
+      "t": "choice.thanks",
+      "a": "react:happy"
+     }
+    ]
+   }
+  ],
+  [
+   {
+    "t": "dlg.oliver.chat.3"
+   }
+  ]
+ ],
+ "luna.greet": [
+  [
+   {
+    "t": "dlg.luna.greet.1"
+   },
+   {
+    "t": "dlg.luna.greet.2",
+    "c": [
+     {
+      "i": "puzzle",
+      "t": "choice.play_game",
+      "a": "activity:colors"
+     },
+     {
+      "i": "heart",
+      "t": "choice.later",
+      "a": "react:wave"
+     }
+    ]
+   }
+  ]
+ ],
+ "luna.chat": [
+  [
+   {
+    "t": "dlg.luna.chat.1"
+   }
+  ],
+  [
+   {
+    "t": "dlg.luna.chat.2",
+    "c": [
+     {
+      "i": "puzzle",
+      "t": "choice.play_game",
+      "a": "activity:colors"
+     },
+     {
+      "i": "heart",
+      "t": "choice.later",
+      "a": "react:wave"
+     }
+    ]
+   }
+  ],
+  [
+   {
+    "t": "dlg.luna.chat.3",
+    "c": [
+     {
+      "i": "heart",
+      "t": "choice.thanks",
+      "a": "react:happy"
+     }
+    ]
+   }
+  ]
+ ],
+ "emma.greet": [
+  [
+   {
+    "t": "dlg.emma.greet.1"
+   },
+   {
+    "t": "dlg.emma.greet.2",
+    "c": [
+     {
+      "i": "sparkle",
+      "t": "choice.colors",
+      "a": "activity:colors"
+     },
+     {
+      "i": "star",
+      "t": "choice.shapes",
+      "a": "activity:shapes"
+     },
+     {
+      "i": "puzzle",
+      "t": "choice.numbers",
+      "a": "activity:numbers"
+     },
+     {
+      "i": "book",
+      "t": "choice.letters",
+      "a": "activity:letters"
+     }
+    ]
+   }
+  ]
+ ],
+ "emma.chat": [
+  [
+   {
+    "t": "dlg.emma.chat.1",
+    "c": [
+     {
+      "i": "sparkle",
+      "t": "choice.colors",
+      "a": "activity:colors"
+     },
+     {
+      "i": "star",
+      "t": "choice.shapes",
+      "a": "activity:shapes"
+     },
+     {
+      "i": "puzzle",
+      "t": "choice.numbers",
+      "a": "activity:numbers"
+     },
+     {
+      "i": "book",
+      "t": "choice.letters",
+      "a": "activity:letters"
+     }
+    ]
+   }
+  ],
+  [
+   {
+    "t": "dlg.emma.chat.2"
+   },
+   {
+    "t": "dlg.emma.chat.1",
+    "c": [
+     {
+      "i": "sparkle",
+      "t": "choice.colors",
+      "a": "activity:colors"
+     },
+     {
+      "i": "star",
+      "t": "choice.shapes",
+      "a": "activity:shapes"
+     },
+     {
+      "i": "puzzle",
+      "t": "choice.numbers",
+      "a": "activity:numbers"
+     },
+     {
+      "i": "book",
+      "t": "choice.letters",
+      "a": "activity:letters"
+     }
+    ]
+   }
+  ]
+ ],
+ "max.greet": [
+  [
+   {
+    "t": "dlg.max.greet.1",
+    "c": [
+     {
+      "i": "heart",
+      "t": "choice.yes_friend",
+      "a": "say:dlg.max.greet.yes"
+     },
+     {
+      "i": "hand",
+      "t": "choice.hello",
+      "a": "react:wave"
+     }
+    ]
+   }
+  ]
+ ],
+ "max.chat": [
+  [
+   {
+    "t": "dlg.max.chat.1",
+    "c": [
+     {
+      "i": "hand",
+      "t": "choice.help",
+      "a": "activity:life"
+     },
+     {
+      "i": "heart",
+      "t": "choice.hug",
+      "a": "say:dlg.max.hug"
+     }
+    ]
+   }
+  ],
+  [
+   {
+    "t": "dlg.max.chat.2"
+   }
+  ],
+  [
+   {
+    "t": "dlg.max.chat.3",
+    "c": [
+     {
+      "i": "puzzle",
+      "t": "choice.play_game",
+      "a": "activity:life"
+     },
+     {
+      "i": "heart",
+      "t": "choice.hug",
+      "a": "say:dlg.max.hug"
+     }
+    ]
+   }
+  ]
+ ],
+ "visitor.visitor": [
+  [
+   {
+    "t": "dlg.visitor.1"
+   }
+  ],
+  [
+   {
+    "t": "dlg.visitor.2"
+   }
+  ],
+  [
+   {
+    "t": "dlg.visitor.3"
+   }
+  ]
+ ]
+}

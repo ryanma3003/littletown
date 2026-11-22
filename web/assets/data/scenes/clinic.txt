@@ -1,0 +1,30 @@
+# Scene "clinic". Ground chars: see docs/ARCHITECTURE.md (Ground codes).
+# prop <kind> <tx> <ty> [variant]   - tx,ty = top-left tile of the footprint
+# item <collectible> <tx> <ty>       - one-time collectible
+scene clinic
+size 15 11
+ground
+|XXXXXXXXXXXXXXX|
+|XXXXXXXXXXXXXXX|
+|XtttttttttttttX|
+|XtttttttttttttX|
+|XtttttttttttttX|
+|XtttttttttttttX|
+|XtttttccccttttX|
+|XtttttccccttttX|
+|XtttttccccttttX|
+|XtttttttttttttX|
+|XXXXXXXmXXXXXXX|
+end
+prop window 2 1
+prop animal_poster 5 1
+prop med_shelf 9 2
+prop clinic_sink 13 2
+prop reception_desk 2 3
+prop exam_table 8 4
+prop pet_basket 11 5 kitten
+prop pet_basket 13 5 puppy
+prop pet_basket 11 8 bunny
+prop pet_basket 13 8 chick
+prop waiting_chairs 2 7
+prop plant_pot 1 9

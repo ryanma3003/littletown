@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Character art gallery</title>
+<style>
+  body { margin: 16px; background: #f4eef6; font: 13px/1.3 system-ui, sans-serif; color: #6b5770; }
+  h2 { margin: 22px 0 8px; } h3 { margin: 12px 0 6px; font-size: 13px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; }
+  figure { margin: 0; background: #fff; border-radius: 8px; padding: 4px; text-align: center; }
+  figcaption { font-size: 10px; margin-top: 2px; }
+  canvas { display: block; }
+  #errors { color: #c0392b; white-space: pre-wrap; font-weight: bold; }
+  nav a { margin-right: 10px; }
+</style>
+</head>
+<body>
+<h1>characters.js gallery</h1>
+<nav>?sec= <a href="?sec=turn">turnaround</a><a href="?sec=player">player</a><a href="?sec=npc">npc</a><a href="?sec=icons">icons</a><a href="?sec=portraits">portraits</a><a href="?sec=bounds">bounds</a><a href="?">all</a> · &amp;s=scale · &amp;only=npcId</nav>
+<div id="errors"></div>
+<script type="module">
+import { CHAR_BOUNDS, NPC_BOUNDS, ANIMS, PLAYER_OPTIONS, CLOTHING, DEFAULT_OUTFIT, NPC_IDS, DIRS as DIR_NAMES, paintPlayer, paintNpc, carryPoint, headTop, paintOutfitIcon, paintPortrait } from '../scripts/art/characters.js';
+
+const errors = document.getElementById('errors');
+const report = (m) => { errors.textContent += m + '\n'; };
+window.addEventListener('error', (e) => report(e.message));
+window.addEventListener('unhandledrejection', (e) => report(String(e.reason)));
+
+const q = new URLSearchParams(location.search);
+const sec = q.get('sec') || 'all', scale = +(q.get('s') || 1.25), only = q.get('only');
+const dpr = Math.min(2, window.devicePixelRatio || 1);
+const ALL4 = [0, 1, 2, 3];
+const DIRS = { idle: ALL4, walk: ALL4, interact: ALL4, happy: [0], surprised: [0], eat: [0], wave: [0], carry_idle: ALL4, carry_walk: ALL4, work: ALL4, sit: [0, 2, 3] };
+const NPC_DIRS = { ...DIRS, eat: [0, 2, 3] };
+
+function section(title, tag = 'h2') {
+  const h = document.createElement(tag); h.textContent = title; document.body.append(h);
+  const g = document.createElement('div'); g.className = 'grid'; document.body.append(g); return g;
+}
+function cell(parent, w, h, sc, label) {
+  const fig = document.createElement('figure');
+  const c = document.createElement('canvas');
+  c.width = Math.ceil(w * sc * dpr); c.height = Math.ceil(h * sc * dpr);
+  c.style.width = w * sc + 'px'; c.style.height = h * sc + 'px';
+  const cap = document.createElement('figcaption'); cap.textContent = label;
+  fig.append(c, cap); parent.append(fig);
+  const ctx = c.getContext('2d'); ctx.scale(sc * dpr, sc * dpr); return ctx;
+}
+/** One sprite in its bake frame (CHARACTER_SPEC), anchor cross at the feet. */
+function sprite(parent, label, paint, extra, B = CHAR_BOUNDS) {
+  const ctx = cell(parent, B.w, B.h, scale, label);
+  ctx.strokeStyle = 'rgba(107,87,112,0.25)'; ctx.lineWidth = 1; ctx.strokeRect(0.5, 0.5, B.w - 1, B.h - 1);
+  ctx.save(); ctx.translate(B.ax, B.ay);
+  try { paint(ctx); } catch (e) { report(label + ': ' + e.stack); }
+  ctx.restore();
+  ctx.save(); ctx.translate(B.ax, B.ay);
+  ctx.strokeStyle = '#e0457b'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(4, 0); ctx.moveTo(0, -4); ctx.lineTo(0, 4); ctx.stroke();
+  if (extra) extra(ctx);
+  ctx.restore();
+}
+function animGrid(title, paint, dirsTable, headId) {
+  const B = headId === 'player' ? CHAR_BOUNDS : NPC_BOUNDS;
+  const g = section(title, 'h3');
+  ANIMS.forEach((A, ai) => {
+    for (const d of dirsTable[A.name]) for (let f = 0; f < A.frames; f++) {
+      sprite(g, `${A.name} ${DIR_NAMES[d]} f${f}`, (ctx) => paint(ctx, d, ai, f), (ctx) => {
+        ctx.strokeStyle = 'rgba(80,160,220,0.6)'; ctx.beginPath(); ctx.moveTo(-10, headTop(headId)); ctx.lineTo(10, headTop(headId)); ctx.stroke();
+        if (headId === 'player' && A.name.startsWith('carry')) { const p = carryPoint(d, f); ctx.strokeStyle = '#2a9d8f'; ctx.beginPath(); ctx.ellipse(p.x, p.y, 11, 5, 0, 0, Math.PI * 2); ctx.stroke(); }
+      }, B);
+    }
+  });
+}
+
+const OUTFITS = [
+  ['boy default', DEFAULT_OUTFIT],
+  ['girl bob / sundress / hat / bear bag / bow', { ...DEFAULT_OUTFIT, body: 'girl', skin: 'skin4', hairstyle: 'bob', haircolor: 'dark', eyes: 'sparkle', expression: 'grin', dress: 'dress_sun', shoes: 'sandals', hat: 'hat_sun', backpack: 'bag_bear', accessory: 'bow_pink' }],
+  ['girl pigtails / hoodie / tutu / cape', { ...DEFAULT_OUTFIT, body: 'girl', skin: 'skin1', hairstyle: 'pigtails', haircolor: 'ginger', eyes: 'round', top: 'hoodie_mint', bottom: 'skirt_tutu', shoes: 'boots_yellow', glasses: 'glasses_round', accessory: 'cape_hero', backpack: 'bag_star' }],
+  ['boy curly / stripes / shorts / beanie', { ...DEFAULT_OUTFIT, skin: 'skin6', hairstyle: 'curly', haircolor: 'lavender', eyes: 'sleepy', expression: 'calm', top: 'tee_stripe', bottom: 'shorts_red', hat: 'beanie_purple', glasses: 'sunglasses_star', accessory: 'scarf_teal' }],
+  ['girl ponytail / bow', { ...DEFAULT_OUTFIT, body: 'girl', hairstyle: 'ponytail', haircolor: 'blonde', top: 'shirt_star', bottom: 'jeans_blue', accessory: 'bow_pink' }],
+];
+
+if (sec === 'all' || sec === 'turn') {
+  // Every outfit in front / back / right / left, idle and the four walk frames: proportions,
+  // ground contact (lower blue line) and height (upper blue line, 72) must match across views.
+  section('Turnaround (front, back, right, left)');
+  for (const [name, o] of OUTFITS) {
+    const g = section(name, 'h3');
+    for (const d of ALL4) for (const [a, f] of [[0, 0], [1, 0], [1, 1], [1, 2], [1, 3]]) sprite(g, `${DIR_NAMES[d]} ${ANIMS[a].name}${f}`, (ctx) => paintPlayer(ctx, o, d, a, f), (ctx) => {
+      ctx.strokeStyle = 'rgba(80,160,220,0.6)'; ctx.beginPath(); ctx.moveTo(-30, -72); ctx.lineTo(30, -72); ctx.moveTo(-30, 0); ctx.lineTo(30, 0); ctx.stroke();
+    });
+  }
+}
+if (sec === 'all' || sec === 'player') {
+  section('Player');
+  for (const [name, o] of OUTFITS) animGrid('Outfit: ' + name, (ctx, d, a, f) => paintPlayer(ctx, o, d, a, f), DIRS, 'player');
+  const g = section('Hairstyles × dirs (and under cap)', 'h3');
+  for (const h of PLAYER_OPTIONS.hairstyle) for (const hat of ['none', 'cap_red']) for (const d of ALL4)
+    sprite(g, `${h} ${hat} ${DIR_NAMES[d]}`, (ctx) => paintPlayer(ctx, { ...DEFAULT_OUTFIT, hairstyle: h, hat, haircolor: PLAYER_OPTIONS.haircolor[PLAYER_OPTIONS.hairstyle.indexOf(h)] }, d, 0, 0));
+  const g2 = section('Items × dirs', 'h3');
+  const items = [['top', 'shirt_star'], ['bottom', 'skirt_pink'], ['dress', 'dress_dots'], ['hat', 'crown_flower'], ['hat', 'hat_sun'], ['shoes', 'boots_yellow'], ['backpack', 'bag_star'], ['accessory', 'cape_hero'], ['accessory', 'scarf_teal'], ['accessory', 'bow_pink']];
+  for (const [slot, id] of items) for (const d of ALL4) sprite(g2, `${id} ${DIR_NAMES[d]}`, (ctx) => paintPlayer(ctx, { ...DEFAULT_OUTFIT, [slot]: id, hairstyle: 'ponytail' }, d, 1, 0));
+}
+if (sec === 'all' || sec === 'npc') {
+  section('NPCs');
+  for (const id of NPC_IDS) if (!only || only === id) animGrid('NPC: ' + id, (ctx, d, a, f) => paintNpc(ctx, id, d, a, f), NPC_DIRS, id);
+}
+if (sec === 'all' || sec === 'icons') {
+  section('Outfit icons (64px)');
+  const all = { ...PLAYER_OPTIONS, ...CLOTHING };
+  for (const slot of Object.keys(all)) {
+    const g = section(slot, 'h3');
+    const ids = [...all[slot]]; if (['dress', 'hat', 'glasses', 'backpack', 'accessory'].includes(slot)) ids.push('none');
+    for (const id of ids) { const ctx = cell(g, 64, 64, 1, id); try { paintOutfitIcon(ctx, slot, id, 64); } catch (e) { report(slot + '/' + id + ': ' + e.stack); } }
+  }
+}
+if (sec === 'all' || sec === 'portraits') {
+  const g = section('Portraits (96px) + OffscreenCanvas check');
+  for (const id of ['player', ...NPC_IDS]) { const ctx = cell(g, 96, 96, 1, id); ctx.fillStyle = '#fdf6ee'; ctx.fillRect(0, 0, 96, 96); try { paintPortrait(ctx, id, 96, OUTFITS[1][1]); } catch (e) { report(id + ': ' + e.stack); } }
+  try {
+    const oc = new OffscreenCanvas(96, 144); const o = oc.getContext('2d'); o.translate(48, 132); paintNpc(o, 'benny', 0, 9, 1); paintPlayer(o, OUTFITS[2][1], 2, 1, 1);
+    const ctx = cell(g, 96, 144, 1, 'offscreen'); ctx.drawImage(oc, 0, 0, 96, 144);
+  } catch (e) { report('offscreen: ' + e.stack); }
+}
+if (sec === 'bounds') {
+  // Measures painted pixels over every view × animation × frame × item for both bodies and every
+  // NPC, and checks them against CHARACTER_SPEC (nothing clipped, ≤ 4 units of padding).
+  const S = 2, W = 400, H = 400, OX = 200, OY = 300;
+  const c = new OffscreenCanvas(W, H), ctx = c.getContext('2d', { willReadFrequently: true });
+  const measure = (box, paint) => {
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); ctx.setTransform(S, 0, 0, S, OX, OY); paint(ctx);
+    const d = ctx.getImageData(0, 0, W, H).data;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 8) {
+      box.x0 = Math.min(box.x0, (x - OX) / S); box.x1 = Math.max(box.x1, (x + 1 - OX) / S);
+      box.y0 = Math.min(box.y0, (y - OY) / S); box.y1 = Math.max(box.y1, (y + 1 - OY) / S);
+    }
+  };
+  const fresh = () => ({ x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
+  const pl = fresh(), np = fresh();
+  for (const body of PLAYER_OPTIONS.body) {
+    const outfits = [{ ...DEFAULT_OUTFIT, body }, { ...DEFAULT_OUTFIT, body, hairstyle: 'pigtails', hat: 'hat_sun', accessory: 'cape_hero', backpack: 'bag_bear' }];
+    for (const [slot, list] of Object.entries({ ...PLAYER_OPTIONS, ...CLOTHING })) for (const id of list) outfits.push({ ...DEFAULT_OUTFIT, body, [slot]: id });
+    for (const o of outfits) for (const d of ALL4) ANIMS.forEach((A, a) => { for (let f = 0; f < A.frames; f++) measure(pl, (x) => paintPlayer(x, o, d, a, f)); });
+  }
+  for (const id of NPC_IDS) for (const d of ALL4) ANIMS.forEach((A, a) => { for (let f = 0; f < A.frames; f++) measure(np, (x) => paintNpc(x, id, d, a, f)); });
+  const check = (name, b, B) => {
+    const fr = { x0: -B.ax, y0: -B.ay, x1: B.w - B.ax, y1: B.h - B.ay };
+    const clipped = b.x0 < fr.x0 || b.y0 < fr.y0 || b.x1 > fr.x1 || b.y1 > fr.y1;
+    const pad = Math.max(b.x0 - fr.x0, b.y0 - fr.y0, fr.x1 - b.x1, fr.y1 - b.y1);
+    const p = document.createElement('p'); p.id = `bounds-${name}`;
+    p.textContent = `${name}: painted ${JSON.stringify(b)} frame ${JSON.stringify(fr)} → ${clipped ? 'CLIPPED' : 'ok'}, max padding ${pad.toFixed(1)}`;
+    p.dataset.ok = String(!clipped && pad <= 4);
+    document.body.append(p);
+  };
+  check('player', pl, CHAR_BOUNDS);
+  check('npc', np, NPC_BOUNDS);
+}
+document.title += ' — done';
+</script>
+</body>
+</html>
