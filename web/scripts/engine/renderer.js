@@ -1,3 +1,6 @@
+import { rideSeat, seesawAngle } from '../art/object-motion.js';
+import { LAYOUT } from '../art/atlas.js';
+import { bitmap, decodedBytes, releaseSceneArt, trackArt } from '../art/raster.js';
 // Canvas 2D renderer for the 2.5D town.
 //
 // Layers, back to front:
@@ -11,7 +14,7 @@
 // The camera transform snaps to whole device pixels so cached sprites never shimmer.
 
 import { TILE, PROP_ART, paintGround, paintProp, COLLECT_ART, paintCollectible, paintBackdrop } from '../art/environment.js';
-import { CHAR_BOUNDS, NPC_BOUNDS, paintPlayer, paintNpc, carryPoint, headTop } from '../art/characters.js';
+import { CHAR_BOUNDS, NPC_BOUNDS, paintSeatedPlayer, paintRidePose, paintPlayer, usesPlayerSheet, paintNpc, carryPoint, headTop } from '../art/characters.js';
 import { paintDish } from '../art/food.js';
 import { SpriteCache, makeCanvas } from './sprites.js';
 import { ENTRY } from './wasm.js';
@@ -92,6 +95,7 @@ export class Renderer {
         case 'scene': s.name = t[1]; s.w = +t[2]; s.h = +t[3]; s.backdrop = +t[4]; break;
         case 'row': s.ground.push([...t[1]].map((c) => GROUND_CODES.indexOf(c))); break;
         case 'prop': s.props[+t[1]] = { kind: t[2], x: +t[3], y: +t[4], visible: t[5] === '1', variant: t[6] === '-' ? '' : t[6] }; break;
+        case 'surface': s.props[+t[1]].dish = t.slice(2).join(' '); break;
         case 'item': s.items[+t[1]] = { kind: t[2], present: t[3] === '1' }; break;
         case 'place': s.places.push({ name: t[1], tx: +t[2], ty: +t[3] }); break;
       }
@@ -103,6 +107,7 @@ export class Renderer {
       this.backdrop = null;
       // Release the previous scene's props; characters stay cached.
       this.sprites.drop('p|');
+      releaseSceneArt();
     }
   }
 
@@ -149,17 +154,19 @@ export class Renderer {
     g.clip();
     const tx0 = cx * CHUNK, ty0 = cy * CHUNK;
     try {
-      paintGround(g, this.scene.name, (x, y) => this.getTile(x, y), tx0 - 1, ty0 - 1, tx0 + CHUNK + 1, ty0 + CHUNK + 1);
-      // Flat props (rugs of flowers, lily pads, picnic blanket) belong to the ground layer.
-      for (const p of this.scene.props) {
-        const art = p && PROP_ART[p.kind];
-        if (!art || !art.flat || !p.visible) continue;
-        if (p.x + art.w < cx * CHUNK_W || p.x - art.w > (cx + 1) * CHUNK_W || p.y + art.h < cy * CHUNK_W || p.y - art.h > (cy + 1) * CHUNK_W) continue;
-        g.save();
-        g.translate(p.x, p.y);
-        paintProp(g, p.kind, p.variant, 0, 0);
-        g.restore();
-      }
+      trackArt(() => {
+        paintGround(g, this.scene.name, (x, y) => this.getTile(x, y), tx0 - 1, ty0 - 1, tx0 + CHUNK + 1, ty0 + CHUNK + 1);
+        // Flat props (rugs of flowers, lily pads, picnic blanket) belong to the ground layer.
+        for (const p of this.scene.props) {
+          const art = p && PROP_ART[p.kind];
+          if (!art || !art.flat || !p.visible) continue;
+          if (p.x + art.w < cx * CHUNK_W || p.x - art.w > (cx + 1) * CHUNK_W || p.y + art.h < cy * CHUNK_W || p.y - art.h > (cy + 1) * CHUNK_W) continue;
+          g.save();
+          g.translate(p.x, p.y);
+          paintProp(g, p.kind, p.variant, 0, 0);
+          g.restore();
+        }
+      }, () => { if (this.chunks.get(key) === c) this.chunks.delete(key); });
     } catch (err) {
       console.error('ground paint failed', err);
     }
@@ -194,7 +201,7 @@ export class Renderer {
       const canvas = makeCanvas(Math.ceil(w * res), Math.ceil(h * res));
       const g = canvas.getContext('2d');
       g.scale(res, res);
-      paintBackdrop(g, w, h);
+      trackArt(() => paintBackdrop(g,w,h), () => { if (this.backdrop === canvas) this.backdrop=null; });
       this.backdrop = canvas;
     }
     // Distant hills drift more slowly than the town: a gentle parallax.
@@ -271,10 +278,12 @@ export class Renderer {
           if (!p || !p.visible) break;
           const art = PROP_ART[p.kind];
           if (!art || art.flat) break;
-          const sp = this.propSprite(p, anim, frame);
-          if (!sp) break;
+
           if (flags & FLAG_OCCLUDING) ctx.globalAlpha = 0.45;
-          this.blit(ctx, sp, x, y);
+          if (anim && p.kind.startsWith('house_')) {
+            ctx.save();ctx.translate(x,y);paintProp(ctx,p.kind,p.variant,anim,frame);ctx.restore();
+          } else this.blit(ctx,this.propSprite(p,anim,frame),x,y);
+          if (p.dish) this.blit(ctx, this.dishSprite(p.dish, 35), x, y - art.ay * 0.65);
           ctx.globalAlpha = 1;
           if (flags & FLAG_HIGHLIGHT) {
             // Above the prop, but never over the child's face when they stand right behind it.
@@ -286,16 +295,54 @@ export class Renderer {
         }
         case 2: { // player
           if (!this.outfit) break;
-          const sp = this.charSprite(`pl|${this.outfitKey}|${dir}|${anim}|${frame}`, CHAR_BOUNDS, (c) => paintPlayer(c, this.outfit, dir, anim, frame));
+          if (flags & 16) {
+            const prop=s.props[id], box=LAYOUT['prop.'+prop.kind];
+            const [sx,sy]=rideSeat(prop.kind,frame);
+            const seatX=prop.x+box[0]+sx*box[2]/128, seatY=prop.y+box[1]+sy*box[3]/128;
+            if (prop.kind === 'waiting_chairs' || prop.kind === 'sofa' || prop.kind === 'bench') {
+              const pose = frame % 2;
+              const sprite = this.charSprite(`pl|${this.outfitKey}|cushion|${pose}`,
+                { w: 64, h: 94, ax: 32, ay: 72 }, c => paintSeatedPlayer(c, this.outfit, pose));
+              this.blit(ctx, sprite, seatX, seatY);
+            } else if (prop.kind === 'slide' || prop.kind === 'seesaw') {
+              const phase = prop.kind === 'slide' ? Math.min(frame, 21) : frame % 24;
+              const rider = this.charSprite(`pl|${this.outfitKey}|${prop.kind}|${phase}`,
+                { w: 90, h: 100, ax: 40, ay: 70 },
+                c => paintRidePose(c, this.outfit, prop.kind, phase));
+              ctx.save();
+              ctx.translate(seatX, seatY);
+              if (prop.kind === 'seesaw') ctx.rotate(seesawAngle(phase));
+              this.blit(ctx, rider, 0, 0);
+              ctx.restore();
+            } else {
+              const body=this.outfit.body==='girl'?'girl':'boy';
+              const rider=usesPlayerSheet(this.outfit) && bitmap('player.'+body+'.ride');
+              if(rider){
+                const scale=72/603;
+                ctx.drawImage(rider,seatX-152*scale,seatY-411*scale,304*scale,614*scale);
+              }
+              if (!usesPlayerSheet(this.outfit)) {
+                const seated = this.charSprite(`pl|${this.outfitKey}|seat`, CHAR_BOUNDS,
+                  c => paintPlayer(c, this.outfit, 0, 10, 0));
+                this.blit(ctx, seated, seatX, seatY + 21);
+              }
+            }
+            if ((flags & FLAG_CARRY) && this.carry) this.blit(ctx,this.dishSprite(this.carry,35),seatX,seatY-10);
+            break;
+          }
           const carrying = (flags & FLAG_CARRY) && this.carry;
+          const crop = carrying && (this.carry.startsWith('produce ') || this.carry.startsWith('toy ')) && (anim === 7 || anim === 8)
+            ? (this.carry.startsWith('toy ') ? 'obj.' : '') + this.carry.split(' ')[1] : null;
+          const sp = this.charSprite(`pl|${this.outfitKey}|${dir}|${anim}|${frame}|${crop || ''}`, CHAR_BOUNDS,
+            c => paintPlayer(c, this.outfit, dir, anim, frame, crop));
           const drawDish = () => {
             const cp = carryPoint(dir, frame);
             this.blit(ctx, this.dishSprite(this.carry, 44), x + cp.x, y + cp.y);
           };
           // Walking away from the camera, the dish is held in front of the child (hidden side).
-          if (carrying && dir === 1) drawDish();
+          if (carrying && !crop && dir === 1) drawDish();
           this.blit(ctx, sp, x, y);
-          if (carrying && dir !== 1) drawDish();
+          if (carrying && !crop && dir !== 1) drawDish();
           break;
         }
         case 3: { // npc
@@ -409,6 +456,12 @@ export class Renderer {
     } else {
       ctx.translate(0, cy);
       if (type === 1) { ctx.fillStyle = '#ef6f6c'; ctx.font = 'bold 28px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', 0, 1); }
+      else if (type === 5) {
+        ctx.font = '24px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(npc.requestIcon || '', 0, 1);
+      }
       else if (type === 2) { ctx.scale(1.3, 1.3); heart(ctx, '#f59ac0'); }
       else if (type === 3) { ctx.fillStyle = '#9fcbea'; ctx.font = 'bold 18px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('z z', 0, 1); }
       else { ctx.fillStyle = '#6b5770'; for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.arc(i * 9, 0, 3.5, 0, 7); ctx.fill(); } }
@@ -419,7 +472,7 @@ export class Renderer {
   stats() {
     let groundBytes = 0;
     for (const c of this.chunks.values()) groundBytes += c.canvas.width * c.canvas.height * 4;
-    return { sprites: this.sprites.map.size, spriteBytes: this.sprites.bytes, chunks: this.chunks.size, groundBytes, bakes: this.sprites.bakes };
+    return { decodedBytes: decodedBytes(), backdropBytes: this.backdrop ? this.backdrop.width*this.backdrop.height*4 : 0, sprites: this.sprites.map.size, spriteBytes: this.sprites.bytes, chunks: this.chunks.size, groundBytes, bakes: this.sprites.bakes };
   }
 }
 

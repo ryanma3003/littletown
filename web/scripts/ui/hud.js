@@ -2,7 +2,7 @@
 // "hand" button (bottom-right) that glows when something can be used, and the dish being carried.
 
 import { t } from '../i18n.js';
-import { repaint } from './dom.js';
+import { h, pic, repaint } from './dom.js';
 import { paintPicture, dishId } from '../art/index.js';
 import { openMap } from './map.js';
 import { openBook } from './book.js';
@@ -18,11 +18,40 @@ export class Hud {
     this.useEl = this.act.querySelector('use');
     this.loc = document.querySelector('#location span');
     this.carry = document.querySelector('#carry');
+    this.request = document.querySelector('#request-reminder');
+    this.request.onclick = () => this.showRequest();
+    this.refreshRequest();
     this.hint = -1;
     document.querySelector('#btn-menu').onclick = () => app.pauseToMenu();
     document.querySelector('#btn-map').onclick = () => openMap(app);
     document.querySelector('#btn-book').onclick = () => openBook(app);
     this.act.addEventListener('click', () => app.input.pressInteract());
+  }
+
+  refreshRequest() {
+    const id = this.app.core.cmdLines('request state')[0]?.[1];
+    this.owner = this.app.npcByName(id);
+    this.request.hidden = !this.owner;
+    if (this.owner) {
+      this.request.textContent = this.owner.requestIcon;
+      this.request.setAttribute('aria-label', t(`help.${id}`));
+    }
+  }
+
+  showRequest() {
+    if (!this.owner) return;
+    const id = this.owner.id;
+    const prompt = t(`help.${id}`);
+    const speaker = () => this.app.narrate(prompt, `help.${id}`);
+    let close;
+    const panel = h('div', { class: 'panel help-card' },
+      pic(88, (c) => paintPicture(c, `npc.${id}`, 88)),
+      h('p', {}, this.owner.requestIcon, ' ', prompt),
+      h('button', { onclick: speaker }, t('puzzle.replay')),
+      h('button', { onclick: () => { this.app.cmd('request pause'); close(); } }, t('help.pause')),
+      h('button', { onclick: () => close() }, t('ui.close')));
+    close = this.app.overlays.push(panel, { label: prompt, onClose: () => this.app.audio.stopSpeech() });
+    speaker();
   }
 
   setScene(name) {

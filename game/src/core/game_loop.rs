@@ -5,7 +5,7 @@
 //! `use_target`. That keeps desktop and touch behaviour identical.
 
 use super::game_state::*;
-use crate::activities::cooking::Verdict;
+use crate::activities::cooking::{Container, Dish, Verdict};
 use crate::activities::interactions::{Interaction, Routine};
 use crate::activities::puzzles::PuzzleSession;
 use crate::character::animation::Anim;
@@ -58,7 +58,7 @@ impl Game {
         }
         if interact {
             if let Some(t) = self.nearest_target() {
-                self.use_target(t);
+                self.go_to_target(t);
             }
         }
         if tap {
@@ -145,6 +145,13 @@ impl Game {
     fn update_transition(&mut self, dt: f32) {
         match self.transition.fade {
             Fade::None => {}
+            Fade::Sleeping => {
+                self.transition.t += dt;
+                if self.transition.t >= SLEEP_SECONDS {
+                    self.transition.fade = Fade::Out;
+                    self.transition.t = 0.0;
+                }
+            }
             Fade::Out => {
                 self.transition.t += dt;
                 if self.transition.t >= FADE {
@@ -156,7 +163,9 @@ impl Game {
                         self.player.mover.dir = tr.dir;
                         self.apply_scene_states();
                     } else {
+                        let previous = self.scene.index;
                         self.enter_scene(tr.scene, tr.pos, tr.dir);
+                        self.animate_door(previous, 4);
                     }
                     self.transition.fade = Fade::In;
                     self.transition.t = 0.0;
@@ -244,15 +253,18 @@ impl Game {
                 let from = self.player.mover.pos;
                 if self.nav.find(&self.scene, from, p, &mut self.player.mover.path) {
                     self.player.mover.path_i = 0;
-                    self.effects.spawn(EffectKind::Sparkle, p, Vec2::ZERO, 0.4);
+                    let destination = self.player.mover.destination().unwrap_or(from);
+                    self.effects.spawn(EffectKind::Sparkle, destination, Vec2::ZERO, 0.4);
                 }
             }
         }
     }
 
     pub fn go_to_target(&mut self, t: Target) {
+        self.player.target = None;
+        self.player.cancel_pose();
+        self.player.mover.clear_path();
         if self.in_range(t) {
-            self.player.mover.clear_path();
             self.use_target(t);
             return;
         }
@@ -266,7 +278,10 @@ impl Game {
                 } else {
                     match crate::world::navigation::approach_point(&self.scene, &pr.use_zone, pr.sort_y, self.player.mover.pos) {
                         Some(p) => p,
-                        None => return,
+                        None => {
+                            self.effects.spawn(EffectKind::Sparkle, self.player.mover.pos, Vec2::ZERO, 0.5);
+                            return;
+                        }
                     }
                 }
             }
@@ -275,6 +290,11 @@ impl Game {
         if self.nav.find(&self.scene, from, goal, &mut self.player.mover.path) {
             self.player.mover.path_i = 0;
             self.player.target = Some(t);
+            if !self.nav.reached {
+                if let Some(point) = self.player.mover.destination() {
+                    self.effects.spawn(EffectKind::Sparkle, point, Vec2::ZERO, 0.5);
+                }
+            }
         }
     }
 
@@ -327,7 +347,7 @@ impl Game {
         match t {
             Target::Item(_) => Hint::Collect,
             Target::Npc(i) => {
-                if self.player.carrying.is_some() && self.cafe.customer_of(i).is_some() {
+                if self.player.carrying.as_ref().is_some_and(Dish::is_prepared_food) && self.cafe.customer_of(i).is_some() {
                     Hint::Serve
                 } else {
                     Hint::Talk
@@ -354,7 +374,7 @@ impl Game {
     fn talk_or_serve(&mut self, i: usize) {
         self.player.mover.face_point(self.npcs[i].mover.pos);
         // Serving a waiting cafe customer.
-        if let (Some(dish), Some(_)) = (self.player.carrying.as_ref(), self.cafe.customer_of(i)) {
+        if let (Some(dish), Some(_)) = (self.player.carrying.as_ref().filter(|d| d.is_prepared_food()), self.cafe.customer_of(i)) {
             let dish = dish.clone();
             if let Some((verdict, order)) = self.cafe.serve(i, &dish, &self.data.recipes, &mut self.npcs) {
                 self.player.carrying = None;
@@ -386,6 +406,13 @@ impl Game {
             // Cafe visitor: a friendly hello and their order picture again.
             emit!(self.events, "dialogue {} visitor {}", id, self.npcs[i].talks);
             self.npcs[i].talks = self.npcs[i].talks.wrapping_add(1);
+            return;
+        }
+        if self.request_owner == Some(self.npcs[i].def) && def.request.as_deref() == Some("dish")
+            && self.player.carrying.as_ref().is_some_and(Dish::is_prepared_food) {
+            self.player.carrying = None;
+            emit!(self.events, "carry empty");
+            self.finish_request();
             return;
         }
         let first = self.progress.meet(&id);
@@ -432,13 +459,137 @@ impl Game {
         }
     }
 
+    fn finish_request(&mut self) {
+        let Some(owner) = self.request_owner else { return };
+        let id = &self.data.npcs[owner].id;
+        emit!(self.events, "request done {}", id);
+        let npc = &mut self.npcs[owner];
+        npc.react(Anim::Happy, 1.6);
+        npc.say_bubble(crate::npc::npc::Bubble::Heart, 1.6);
+        self.set_request(None);
+    }
+
     fn use_prop(&mut self, i: usize) {
         let pr = self.scene.props[i].clone();
         let interact = self.data.props[pr.kind].interact.clone();
         self.player.mover.face_point(pr.focus());
         let above = pr.anchor - Vec2::new(0.0, TILE);
+        if self.request_owner.is_some_and(|owner| {
+            let npc = &self.data.npcs[owner];
+            npc.scene.as_deref() == Some(self.scene_name())
+                && npc.request.as_deref() == Some(self.data.props[pr.kind].id.as_str())
+        }) {
+            self.finish_request();
+        }
         match interact {
+            Interaction::TidyToy | Interaction::ToyBox => {
+                use crate::activities::interactions::{ALL_TOYS, HOME_TOYS};
+                let packed = self.progress.value("home_toys");
+                let held = self.player.carrying.as_ref().map(|item| item.container);
+                if interact == Interaction::TidyToy {
+                    if held.is_some() {
+                        if matches!(held, Some(Container::Toy(_))) { emit!(self.events, "tidy carry"); }
+                        else { emit!(self.events, "tidy hands"); }
+                        return;
+                    }
+                    let Some((slot, &toy)) = HOME_TOYS.iter().enumerate().find(|(_, toy)| **toy == self.data.scenes[self.scene.index].props[i].variant) else { return };
+                    if packed & (1 << slot) != 0 { return; }
+                    self.player.carrying = Some(Dish::new(Container::Toy(toy)));
+                    emit!(self.events, "carry toy {} - -", toy);
+                    emit!(self.events, "tidy carry");
+                } else if let Some(Container::Toy(toy)) = held {
+                    let Some(slot) = HOME_TOYS.iter().position(|&id| id == toy) else { return };
+                    let mask = packed | (1 << slot);
+                    self.progress.set_value("home_toys", mask);
+                    self.player.carrying = None;
+                    emit!(self.events, "carry empty");
+                    if mask == ALL_TOYS {
+                        emit!(self.events, "tidy complete");
+                        self.player.pose(Anim::Happy, 1.2);
+                        emit!(self.events, "sfx cheer");
+                    } else {
+                        emit!(self.events, "tidy stored {}", mask.count_ones());
+                    }
+                    self.mark_dirty();
+                } else if held.is_some() {
+                    emit!(self.events, "tidy hands");
+                    return;
+                } else {
+                    if packed == ALL_TOYS {
+                        self.progress.set_value("home_toys", 0);
+                        self.mark_dirty();
+                    }
+                    emit!(self.events, "tidy start");
+                }
+                self.apply_scene_states();
+            }
+            Interaction::Basket => {
+                use crate::activities::interactions::BASKET_CROPS;
+                match self.player.carrying.as_ref().map(|dish| dish.container) {
+                    Some(Container::LooseProduce(held)) => {
+                        let Some((_, key)) = BASKET_CROPS.iter().find(|(crop, _)| *crop == held) else { return };
+                        let Some(count) = self.progress.value(key).checked_add(1) else { return };
+                        self.progress.set_value(key, count);
+                        self.player.carrying = None;
+                        emit!(self.events, "carry empty");
+                    }
+                    None => {
+                        let Some((crop, key)) = BASKET_CROPS.into_iter().find(|(_, key)| self.progress.value(key) > 0) else { return };
+                        self.progress.set_value(key, self.progress.value(key) - 1);
+                        self.player.carrying = Some(Dish::new(Container::LooseProduce(crop)));
+                        emit!(self.events, "carry produce {} - -", crop);
+                    }
+                    _ => return,
+                }
+                self.apply_scene_states();
+                self.mark_dirty();
+                emit!(self.events, "sfx collect");
+            }
+            Interaction::Harvest(crop) => {
+                if self.player.carrying.is_none() {
+                    self.player.carrying = Some(Dish::new(Container::LooseProduce(crop)));
+                    self.player.pose(Anim::CarryIdle, 0.25);
+                    emit!(self.events, "carry produce {} - -", crop);
+                    emit!(self.events, "sfx collect");
+                }
+            }
+            Interaction::Inspect => {
+                self.player.pose(Anim::Interact, 0.5);
+                self.effects.spawn(EffectKind::Sparkle, above, Vec2::ZERO, 0.6);
+                emit!(self.events, "sfx collect");
+            }
             Interaction::None => {}
+            Interaction::Surface => {
+                if matches!(self.player.carrying.as_ref().map(|d| d.container), Some(Container::Toy(_))) {
+                    emit!(self.events, "tidy carry");
+                    return;
+                }
+                let key = (self.scene.index, i);
+                match (self.player.carrying.is_some(), self.surfaces.contains_key(&key)) {
+                    (true, false) => {
+                        let dish = self.player.carrying.take().unwrap();
+                        let mut desc = String::new();
+                        dish.describe(&self.data.recipes, &mut desc);
+                        self.surfaces.insert(key, dish);
+                        emit!(self.events, "surface placed {} {}", i, desc);
+                        emit!(self.events, "carry empty");
+                    }
+                    (false, true) => {
+                        let dish = self.surfaces.remove(&key).unwrap();
+                        let mut desc = String::new();
+                        dish.describe(&self.data.recipes, &mut desc);
+                        self.player.carrying = Some(dish);
+                        emit!(self.events, "surface picked {}", i);
+                        emit!(self.events, "carry {} -", desc);
+                    }
+                    _ => {
+                        self.effects.spawn(EffectKind::Sparkle, above, Vec2::ZERO, 0.5);
+                        return;
+                    }
+                }
+                self.player.pose(Anim::Interact, 0.35);
+                emit!(self.events, "sfx plate");
+            }
             Interaction::Enter(scene) => {
                 if let Some(s) = self.data.scene_index(&scene) {
                     let pos = self.interior_spawn(s);
@@ -446,7 +597,8 @@ impl Game {
                 }
             }
             Interaction::Wardrobe => {
-                self.scene.props[i].state = 1;
+                self.scene.props[i].state = 3;
+                self.scene.props[i].timer = 0.35;
                 self.player.pose(Anim::Interact, 0.5);
                 emit!(self.events, "open wardrobe");
             }
@@ -471,13 +623,17 @@ impl Game {
                 emit!(self.events, "routine deco {}", self.data.props[pr.kind].id);
             }
             Interaction::Sound(animal) => {
+                self.scene.props[i].state = 1;
+                self.scene.props[i].timer = 0.55;
                 self.effects.spawn(EffectKind::Note, above, Vec2::new(10.0, -40.0), 1.2);
                 emit!(self.events, "animal {}", animal);
             }
             Interaction::Play(name) => {
                 self.scene.props[i].state = 1;
                 self.scene.props[i].timer = 3.0;
-                self.player.pose(Anim::Happy, 2.5);
+                let ride = matches!(self.data.props[pr.kind].id.as_str(), "swings" | "seesaw" | "slide");
+                self.player.pose(if ride { Anim::Sit } else { Anim::Happy }, if ride { 3.0 } else { 2.5 });
+                if ride { self.player.ride = Some(i); }
                 let mut r = || self.rng.unit();
                 self.effects.burst(EffectKind::Star, above, 4, &mut r);
                 emit!(self.events, "play {}", name);
@@ -485,6 +641,10 @@ impl Game {
                 self.mark_dirty();
             }
             Interaction::Activity(cat) => {
+                if matches!(self.data.props[pr.kind].id.as_str(), "easel" | "color_easel" | "clinic_sink") {
+                    self.scene.props[i].state = 1;
+                    self.scene.props[i].timer = 1.6;
+                }
                 let practice = self.progress.value(cat.counter());
                 let mut s = PuzzleSession::new(cat, self.level(), practice, &mut self.rng);
                 let variant = &self.data.scenes[self.scene.index].props[i].variant;
@@ -504,12 +664,16 @@ impl Game {
             let mut r = || g.rng.unit();
             g.effects.burst(kind, above, n, &mut r);
         };
+        if matches!(r, Routine::Snack | Routine::Wash | Routine::Stove) {
+            self.scene.props[prop].state = 1;
+            self.scene.props[prop].timer = 1.6;
+        }
         match r {
             Routine::Sleep => {
                 self.scene.props[prop].state = 1;
-                self.scene.props[prop].timer = FADE * 2.0 + 0.5;
+                self.scene.props[prop].timer = SLEEP_SECONDS + FADE;
                 let pos = self.player.mover.pos;
-                self.transition = Transition { fade: Fade::Out, t: 0.0, scene: self.scene.index, pos, dir: Dir::Down, sleep: true };
+                self.transition = Transition { fade: Fade::Sleeping, t: 0.0, scene: self.scene.index, pos, dir: Dir::Down, sleep: true };
                 emit!(self.events, "routine sleep");
             }
             Routine::Snack | Routine::Picnic => {
@@ -526,6 +690,9 @@ impl Game {
             }
             Routine::Rest => {
                 self.player.pose(Anim::Sit, 3.0);
+                if matches!(self.data.props[self.scene.props[prop].kind].id.as_str(), "waiting_chairs" | "sofa" | "bench") {
+                    self.player.ride = Some(prop);
+                }
                 emit!(self.events, "routine rest");
             }
             Routine::Play | Routine::Hug => {
@@ -609,6 +776,58 @@ mod tests {
         g.input[IN_TAP] = 1.0;
         g.input[IN_TAP_X] = p.x;
         g.input[IN_TAP_Y] = p.y;
+    }
+
+    #[test]
+    fn wardrobe_holds_open_and_closes_after_dismissal() {
+        let mut g = test_game();
+        let i = g.scene.props.iter().position(|p| g.data.props[p.kind].id == "wardrobe").unwrap();
+        g.use_prop(i);
+        assert_eq!(g.scene.props[i].state,3);
+        run(&mut g,0.5);
+        assert_eq!(g.scene.props[i].state,1);
+        g.command("wardrobe close",&mut String::new());
+        assert_eq!(g.scene.props[i].state,4);
+        run(&mut g,0.5);
+        assert_eq!(g.scene.props[i].state,0);
+    }
+
+    #[test]
+    fn clinic_rest_uses_the_nearer_cushion_until_the_child_stands() {
+        use crate::rendering::sprites::{FLAG_RIDER, KIND_PLAYER};
+        let mut g = test_game();
+        let clinic = g.data.scene_index("clinic").unwrap();
+        for (tile, cushion) in [(2, 0), (3, 1)] {
+            g.enter_scene(clinic, Vec2::tile_center(tile, 8), Dir::Up);
+            let chair = g.scene.props.iter().position(|p| g.data.props[p.kind].id == "waiting_chairs").unwrap();
+            g.use_prop(chair);
+            run(&mut g, 0.25);
+            let entry = g.entries.iter().find(|e| e.kind == KIND_PLAYER).unwrap();
+            assert_ne!(entry.flags as u32 & FLAG_RIDER, 0);
+            assert_eq!(entry.id as usize, chair);
+            assert_eq!(entry.frame as usize / 2, cushion);
+            run(&mut g, 3.1);
+            assert!(g.player.ride.is_none());
+        }
+    }
+
+    #[test]
+    fn swing_rider_tracks_prop_without_moving_collision_position() {
+        use crate::rendering::sprites::{FLAG_RIDER,KIND_PLAYER};
+        let mut g=test_game();
+        let town=g.data.scene_index("town").unwrap();
+        g.enter_scene(town,Vec2::tile_center(9,21),Dir::Down);
+        let i=g.scene.props.iter().position(|p|g.data.props[p.kind].id=="swings").unwrap();
+        let origin=g.player.mover.pos;
+        g.use_prop(i);
+        run(&mut g,0.25);
+        let rider=g.entries.iter().find(|e|e.kind==KIND_PLAYER).unwrap();
+        assert_ne!(rider.flags as u32 & FLAG_RIDER,0);
+        assert_eq!(rider.id as usize,i);
+        assert_eq!(origin,g.player.mover.pos);
+        g.input[IN_MOVE_X]=1.0;
+        run(&mut g,0.1);
+        assert!(g.player.ride.is_none());
     }
 
     #[test]
@@ -738,10 +957,151 @@ mod tests {
         g.healed = 0b1111;
         let bed = g.scene.props.iter().position(|p| g.data.props[p.kind].id == "bed").unwrap();
         g.use_target(Target::Prop(bed));
-        run(&mut g, 1.0);
+        run(&mut g, SLEEP_SECONDS - 0.5);
+        assert_eq!(g.healed, 0b1111);
+        assert_eq!(g.scene.props[bed].state, 1);
+        assert!(!g.events.as_str().contains("routine morning"));
+        run(&mut g, 1.2);
+        assert_eq!(g.scene.props[bed].state, 0);
+        assert!(!g.transition.active());
         assert_eq!(g.healed, 0);
         assert!(g.events.as_str().contains("routine morning"));
         assert_eq!(g.scene_name(), "home");
+    }
+
+    #[test]
+    fn tidy_round_restores_boxed_toys_and_restarts_after_completion() {
+        let mut g = test_game();
+        let props = &g.data.scenes[g.scene.index].props;
+        let toys: Vec<_> = props.iter().enumerate().filter_map(|(i,p)|
+            (g.data.props[p.kind].interact == Interaction::TidyToy).then_some(i)).collect();
+        let toybox = props.iter().position(|p| g.data.props[p.kind].interact == Interaction::ToyBox).unwrap();
+        assert_eq!(toys.len(), 3);
+        for (count, &toy) in toys.iter().enumerate() {
+            g.use_target(Target::Prop(toy));
+            assert!(!g.scene.props[toy].visible);
+            g.use_target(Target::Prop(toybox));
+            assert!(g.player.carrying.is_none());
+            assert_eq!(g.progress.value("home_toys").count_ones(), count as u32 + 1);
+            let mut save = String::new();
+            g.export_save(&mut save);
+            g = test_game();
+            g.import_save(&save).unwrap();
+            assert!(!g.scene.props[toy].visible);
+        }
+        g.use_target(Target::Prop(toybox));
+        assert!(toys.iter().all(|&i| g.scene.props[i].visible));
+        assert_eq!(g.progress.value("home_toys"), 0);
+    }
+
+    #[test]
+    fn all_farm_crops_can_be_picked_carried_and_placed() {
+        for crop in ["carrot", "tomato", "cabbage"] {
+            let mut g = test_game();
+            let town = g.data.scene_index("town").unwrap();
+            g.enter_scene(town, Vec2::tile_center(15, 24), Dir::Up);
+            let bed = g.scene.props.iter().position(|p| g.data.props[p.kind].interact == Interaction::Harvest(crop)).unwrap();
+            let target = g.scene.props[bed].anchor - Vec2::new(0.0, 12.0);
+            assert_eq!(g.target_at(target), Some(Target::Prop(bed)));
+            tap(&mut g, target);
+            run(&mut g, 10.0);
+            let picked = Dish::new(Container::LooseProduce(crop));
+            assert_eq!(g.player.carrying.as_ref(), Some(&picked));
+            let other = g.scene.props.iter().position(|p| matches!(g.data.props[p.kind].interact, Interaction::Harvest(id) if id != crop)).unwrap();
+            g.use_prop(other);
+            assert_eq!(g.player.carrying.as_ref(), Some(&picked));
+            let bakery = g.data.scene_index("bakery").unwrap();
+            g.enter_scene(bakery, g.interior_spawn(bakery), Dir::Up);
+            let table = g.scene.props.iter().position(|p| g.data.props[p.kind].interact == Interaction::Surface).unwrap();
+            g.use_prop(table);
+            assert!(g.player.carrying.is_none());
+            assert_eq!(g.surfaces.get(&(bakery, table)), Some(&picked));
+            g.use_prop(table);
+            assert_eq!(g.player.carrying.as_ref(), Some(&picked));
+        }
+    }
+
+    #[test]
+    fn apple_transfers_between_scenes_and_returns_to_the_hand() {
+        let mut g = test_game();
+        fn use_table(g: &mut Game) {
+            let i = g.scene.props.iter().position(|p| g.data.props[p.kind].interact == Interaction::Surface).unwrap();
+            g.go_to_target(Target::Prop(i));
+            run(g, 8.0);
+        }
+        use_table(&mut g);
+        let apple = g.player.carrying.clone().expect("picked up home apple");
+        assert!(g.surfaces.is_empty());
+        let bakery = g.data.scene_index("bakery").unwrap();
+        g.enter_scene(bakery, g.interior_spawn(bakery), Dir::Up);
+        use_table(&mut g);
+        assert!(g.player.carrying.is_none());
+        assert_eq!(g.surfaces.values().next(), Some(&apple));
+        g.start_at_home();
+        g.enter_scene(bakery, g.interior_spawn(bakery), Dir::Up);
+        use_table(&mut g);
+        assert_eq!(g.player.carrying, Some(apple));
+        assert!(g.surfaces.is_empty());
+    }
+
+    #[test]
+    fn residents_reach_authored_stations_and_go_back_to_work() {
+        let mut g = test_game();
+        for i in 0..6 {
+            let def = &g.data.npcs[i];
+            let (x, y) = def.station.unwrap();
+            let scene = g.npcs[i].scene.unwrap();
+            let map = g.build_scene(scene);
+            let npc = &mut g.npcs[i];
+            let mut visited = false;
+            let mut returned = false;
+            for _ in 0..3600 {
+                let mut ctx = Ctx { grid: &map, nav: &mut g.nav, rng: &mut g.rng,
+                    player: Vec2::ZERO, player_free: false };
+                behaviour::update(npc, def, &mut ctx, 1.0 / 60.0);
+                visited |= npc.state == State::AtStation && npc.mover.pos.dist(Vec2::tile_center(x, y)) < 2.0;
+                returned |= visited && npc.state == State::Idle && npc.mover.pos.dist(npc.home) < 4.0;
+            }
+            assert!(returned, "{} failed route", def.id);
+        }
+    }
+
+    #[test]
+    fn accepted_requests_restore_and_complete_once_at_reachable_targets() {
+        for i in 0..6 {
+            let mut g = test_game();
+            let scene = g.npcs[i].scene.unwrap();
+            let home = g.npcs[i].home;
+            g.enter_scene(scene, home, Dir::Down);
+            g.use_target(Target::Npc(i));
+            let mut reply = String::new();
+            g.command("request accept", &mut reply);
+            assert_eq!(reply, "ok\n");
+            let mut save = String::new();
+            g.export_save(&mut save);
+            g.command("request pause", &mut reply);
+            assert_eq!(g.request_owner, None);
+            g.import_save(&save).unwrap();
+            assert_eq!(g.request_owner, Some(i));
+            g.command(&format!("dialogue end {i} wave"), &mut reply);
+            let target = g.data.npcs[i].request.clone().unwrap();
+            g.events.clear();
+            if target == "dish" {
+                g.player.carrying = g.surfaces.values().next().cloned();
+                g.go_to_target(Target::Npc(i));
+                assert!(g.player.carrying.is_none());
+            } else {
+                let props: Vec<_> = g.scene.props.iter().enumerate()
+                    .filter(|(_, p)| g.data.props[p.kind].id == target).map(|(i, _)| i).collect();
+                for p in props {
+                    g.go_to_target(Target::Prop(p));
+                    run(&mut g, 15.0);
+                    if g.request_owner.is_none() { break; }
+                }
+            }
+            assert_eq!(g.request_owner, None, "unreachable {target}");
+            assert_eq!(g.events.as_str().matches("request done ").count(), 1);
+        }
     }
 
     #[test]

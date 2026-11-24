@@ -28,16 +28,18 @@ pub struct Player {
     pub pose: Option<(Anim, f32)>,
     /// Walking towards this to use it on arrival.
     pub target: Option<Target>,
+    pub ride: Option<usize>,
     pub carrying: Option<Dish>,
     step_t: f32,
 }
 
 impl Player {
     pub fn new(pos: Vec2) -> Player {
-        Player { mover: Mover::new(pos, PLAYER_SPEED), anim: AnimState::default(), pose: None, target: None, carrying: None, step_t: 0.0 }
+        Player { mover: Mover::new(pos, PLAYER_SPEED), anim: AnimState::default(), pose: None, target: None, ride: None, carrying: None, step_t: 0.0 }
     }
 
     pub fn pose(&mut self, anim: Anim, seconds: f32) {
+        self.ride = None;
         self.pose = Some((anim, seconds));
         if anim.front_only() {
             self.mover.dir = Dir::Down;
@@ -52,6 +54,7 @@ impl Player {
 
     pub fn cancel_pose(&mut self) {
         self.pose = None;
+        self.ride = None;
     }
 
     /// Choose the animation for this step. Returns true when a footstep sound is due.
@@ -60,7 +63,7 @@ impl Player {
             *left -= dt;
             let a = *a;
             if *left <= 0.0 {
-                self.pose = None;
+                self.cancel_pose();
             } else {
                 self.anim.set(a);
                 self.anim.update(dt);

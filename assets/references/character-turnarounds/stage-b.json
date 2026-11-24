@@ -1,0 +1,42 @@
+{
+  "emma": {
+    "path": "assets/characters/npc/human/emma",
+    "views": [
+      "front",
+      "three_quarter",
+      "left",
+      "right",
+      "back"
+    ],
+    "frame": [
+      237,
+      700
+    ],
+    "anchor": [
+      118,
+      696
+    ],
+    "heightH": 1.45,
+    "status": "approved"
+  },
+  "benny": {
+    "path": "assets/characters/npc/animal/benny",
+    "views": [
+      "front",
+      "three_quarter",
+      "left",
+      "right",
+      "back"
+    ],
+    "frame": [
+      371,
+      653
+    ],
+    "anchor": [
+      185,
+      649
+    ],
+    "heightH": 1.5,
+    "status": "approved"
+  }
+}

@@ -1,3 +1,7 @@
+import { motionFrames, paintObjectMotion } from './object-motion.js';
+import { paintProduce } from './food.js';
+import { bitmap, picture } from './raster.js';
+import { FRAMES, LAYOUT } from './atlas.js';
 /**
  * environment.js — procedural ground tiles, props, collectibles and the town backdrop.
  * All painters draw in world units (1 tile = 48) and leave ctx state unchanged.
@@ -477,8 +481,69 @@ function paintVoid(ctx, tx, ty) {
   ctx.fillStyle = 'rgba(91,74,94,0.78)'; ctx.fillRect(tx * T, ty * T, T, T);
 }
 
+// The town pond follows the water cells in town.txt. Draw its continuous bank in
+// world coordinates so neighbouring ground chunks clip exactly the same curve.
+function paintTownPond(ctx, water) {
+  ctx.save();
+  ctx.scale(T, T);
+  ctx.beginPath();
+  ctx.moveTo(36.45, 10.15);
+  ctx.bezierCurveTo(37.20, 9.80, 37.95, 10.04, 38.30, 10.83);
+  ctx.bezierCurveTo(38.68, 11.38, 39.03, 11.85, 38.84, 12.65);
+  ctx.bezierCurveTo(38.72, 13.37, 38.78, 13.80, 38.14, 14.31);
+  ctx.bezierCurveTo(37.38, 14.85, 37.36, 15.72, 36.61, 15.82);
+  ctx.bezierCurveTo(35.83, 15.92, 35.70, 15.16, 35.39, 14.64);
+  ctx.bezierCurveTo(35.05, 13.96, 35.27, 13.60, 34.68, 13.26);
+  ctx.bezierCurveTo(33.89, 12.88, 34.04, 12.27, 34.78, 11.86);
+  ctx.bezierCurveTo(35.62, 11.43, 35.57, 10.53, 36.45, 10.15);
+  ctx.closePath();
+  ctx.strokeStyle = PAL.sandDark;
+  ctx.lineWidth = 0.13;
+  ctx.stroke();
+  ctx.clip();
+  if (water) {
+    for (let y = 9; y < 16; y++) for (let x = 33; x < 39; x++) {
+      const w = water.width / 4, h = water.height / 4;
+      ctx.drawImage(water, x % 4 * w, y % 4 * h, w, h, x, y, 1, 1);
+    }
+  } else {
+    ctx.fillStyle = PAL.water;
+    ctx.fill();
+  }
+  ctx.strokeStyle = PAL.waterLight;
+  ctx.lineWidth = 0.10;
+  ctx.stroke();
+  ctx.restore();
+}
+
 export function paintGround(ctx, scene, getTile, tx0, ty0, tx1, ty1) {
   const th = THEMES[scene] || THEMES.town;
+  const pond = scene === 'town' && tx0 < 40 && tx1 > 33 && ty0 < 17 && ty1 > 9;
+  const tiles = new Map();
+  let complete = true;
+  for (let y=ty0; y<ty1; y++) for (let x=tx0; x<tx1; x++) {
+    const code=getTile(x,y);
+    if (code<0 || code===G_VOID || tiles.has(code)) continue;
+    const id=code===G_WALL && scene!=='town' && THEMES[scene] ? 'wall.'+scene : GROUND[code];
+    const tile=bitmap('ground.'+id);
+    tiles.set(code,tile);
+    if (!tile) complete=false;
+  }
+  if (complete) {
+    for (let y=ty0; y<ty1; y++) for (let x=tx0; x<tx1; x++) {
+      const code=getTile(x,y), im=pond && code === G_WATER ? bitmap('ground.grass') : tiles.get(code);
+      if (!im) { paintVoid(ctx,x,y); continue; }
+      if (code===G_MAT) {
+        ctx.fillStyle=th.wall; ctx.fillRect(x*T,y*T,T,T);
+        ctx.drawImage(im,x*T+3,y*T+4,T-6,T-8);
+      } else {
+        const sw=im.width/4, sh=im.height/4;
+        ctx.drawImage(im,((x%4+4)%4)*sw,((y%4+4)%4)*sh,sw,sh,x*T,y*T,T,T);
+      }
+    }
+    if (pond) paintTownPond(ctx, bitmap('ground.water'));
+    return;
+  }
   const at = (x, y) => { const v = getTile(x, y); return v >= 0 && v <= 13 ? v : G_VOID; };
   const each = (fn) => { for (let ty = ty0; ty < ty1; ty++) for (let tx = tx0; tx < tx1; tx++) fn(at(tx, ty), tx, ty); };
   const floorNear = (tx, ty) => {
@@ -499,12 +564,14 @@ export function paintGround(ctx, scene, getTile, tx0, ty0, tx1, ty1) {
   each((c, tx, ty) => { if (c === G_FLOWERS) paintFlowers(ctx, tx, ty); });
   // 2. rounded patches (outer edge pass over all tiles, then fill pass, then detail)
   for (const p of PATCHES) {
+    if (pond && p.code === G_WATER) continue;
     const edge = p.code === G_CARPET ? th.carpetEdge : p.edge, fill = p.code === G_CARPET ? th.carpet : p.fill;
     if (p.bank) each((c, tx, ty) => { if (c === p.code) { patchPath(ctx, tx, ty, neighbours(at, tx, ty, p.conn), p.inset - 2.5, p.r + 2.5); ctx.fillStyle = p.bank; ctx.fill(); } });
     each((c, tx, ty) => { if (c === p.code) { patchPath(ctx, tx, ty, neighbours(at, tx, ty, p.conn), p.inset, p.r); ctx.fillStyle = edge; ctx.fill(); } });
     if (p.rim) each((c, tx, ty) => { if (c === p.code) { patchPath(ctx, tx, ty, neighbours(at, tx, ty, p.conn), p.inset + p.rim, p.r - p.rim); ctx.fillStyle = fill; ctx.fill(); } });
     each((c, tx, ty) => { if (c === p.code) paintPatchDetail(ctx, p, th, tx, ty, neighbours(at, tx, ty, p.conn)); });
   }
+  if (pond) paintTownPond(ctx, tiles.get(G_WATER));
   // 3. hedges
   for (let pass = 0; pass < 3; pass++) each((c, tx, ty) => { if (c === G_HEDGE) paintHedge(ctx, at, tx, ty, pass); });
   // 4. walls
@@ -1664,6 +1731,33 @@ const PETS = {
   bunny: { col: '#f4eef4', ear: 'long' },
   chick: { col: PAL.yellow, ear: 'none' },
 };
+function harvestBasket(ctx, variant, contents) {
+  const wicker = '#cc9658', edge = '#805131';
+  shadow(ctx, 0, -2, 20, 4);
+  ctx.beginPath();
+  ctx.moveTo(-17, -17); ctx.bezierCurveTo(-17, -43, 17, -43, 17, -17);
+  pen(ctx, 4, edge); ctx.stroke(); pen(ctx, 2, '#dfb780'); ctx.stroke();
+  oval(ctx, 0, -17, 22, 7, '#815337', 1.5);
+  for (const [i, crop] of ['carrot','tomato','cabbage'].entries()) {
+    const count = (contents >> (2*i)) & 3;
+    for (let j = 0; j < count; j++) {
+      ctx.save(); ctx.translate(-22 + 13*i + 3*j, -30 - 3*j);
+      paintProduce(ctx, crop, 18); ctx.restore();
+    }
+  }
+  ctx.beginPath(); ctx.moveTo(-22,-17);
+  ctx.bezierCurveTo(-14,-10,14,-10,22,-17);
+  ctx.lineTo(18,-5); ctx.bezierCurveTo(12,1,-12,1,-18,-5); ctx.closePath();
+  fs(ctx, wicker, 1.4);
+  ctx.save(); ctx.clip();
+  for (let x=-24; x<=24; x+=5) seg(ctx,x,-17,x+5,1,.8,'#ac7846');
+  for (const y of [-12,-7]) {
+    ctx.beginPath(); ctx.moveTo(-22,y); ctx.quadraticCurveTo(0,y+9,22,y);
+    pen(ctx,1.4,'#ecc394'); ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function petBasket(ctx, variant, state) {
   const p = PETS[variant] || PETS.kitten;
   shadow(ctx, 0, -3, 26, 6);
@@ -1765,6 +1859,7 @@ const PROPS = {
   seesaw: P(142, 56, 50, (c, v, s, f) => seesaw(c, s, f), 4),
   sandbox_toys: P(52, 41, 37, sandboxToys, 1, false, 23),
   easel: P(47, 78, 74, easel, 1, false, 22),
+  harvest_basket: P(50, 42, 40, harvestBasket),
   veg_carrot: P(40, 38, 36, vegCarrot),
   veg_cabbage: P(44, 31, 29, vegCabbage),
   veg_tomato: P(40, 52, 50, vegTomato),
@@ -1775,6 +1870,11 @@ const PROPS = {
   picnic_blanket: P(96, 95, 95, picnicBlanket, 1, true, 49),
   bed: P(106, 148, 145, (c, v, s) => bed(c, s)),
   wardrobe: P(120, 111, 107, (c, v, s) => wardrobe(c, s)),
+  floor_toy: P(26, 24, 23, (ctx, toy) => {
+    shadow(ctx, 0, -2, 9, 2);
+    ctx.translate(-11, -22);
+    picture(ctx, 'obj.' + toy, 22);
+  }),
   toybox: P(50, 56, 52, toybox),
   bookshelf: P(102, 115, 111, bookshelf),
   fridge: P(50, 104, 101, fridge),
@@ -1809,11 +1909,46 @@ const PROPS = {
   med_shelf: P(102, 111, 107, medShelf),
   animal_poster: P(58, 52, 79, animalPoster),
 };
-export const PROP_ART = Object.fromEntries(Object.entries(PROPS).map(([k, p]) => [k, { w: p.w, h: p.h, ax: p.ax, ay: p.ay, frames: p.frames, flat: p.flat }]));
+export const PROP_ART = Object.fromEntries(Object.entries(PROPS).map(([k, p]) => [k, { w: p.w, h: p.h, ax: p.ax, ay: p.ay, flat: p.flat, ...FRAMES[k], frames: motionFrames[k] || p.frames }]));
 
 export function paintProp(ctx, kind, variant, state, frame) {
   const p = PROPS[kind];
   if (!p) return;
+  let id = 'prop.' + kind;
+  if (kind === 'pet_basket') id += '.' + (variant || 'kitten') + (state ? '' : '.unwell');
+  else if (variant && LAYOUT[id+'.'+variant]) id += '.'+variant;
+
+  else if (state && kind === 'bed') id += '.occupied';
+
+  const im = bitmap(id);
+  if (im) {
+    const [x,y,w,h] = LAYOUT[id];
+    const open = kind === 'wardrobe' && state ? bitmap('prop.wardrobe.open') : null;
+    if (paintObjectMotion(ctx,kind,im,LAYOUT[id],state,frame,open)) return;
+    if (kind === 'dining_table') {
+      const chair = bitmap('prop.dining_chair');
+      const [, , cw,ch] = LAYOUT['prop.dining_chair'];
+      if (chair) for (const offset of [-44,44]) ctx.drawImage(chair,offset-cw/2,-ch-2,cw,ch);
+    }
+    ctx.save();
+    ctx.drawImage(im,x,y,w,h);
+    if (kind === 'toybox' && state) {
+      for (const [i, toy] of ['ball', 'teddy', 'bus'].entries()) {
+        if (!(state & (1 << i))) continue;
+        ctx.save(); ctx.translate(-20 + i*12, -29);
+        picture(ctx, 'obj.' + toy, 15); ctx.restore();
+      }
+    }
+    if (kind === 'oven' && frame) {
+      ctx.fillStyle='rgba(255,192,96,.2)';
+      ctx.beginPath(); ctx.ellipse(x+w*.5,y+h*.59,w*.13,h*.045,0,0,Math.PI*2); ctx.fill();
+    }
+    if ((kind==='fountain' || kind==='deco_fishbowl') && frame) {
+      ctx.strokeStyle='rgba(255,255,255,.65)'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.ellipse(x+w*.51,y+h*(kind==='fountain'?.76:.37),2+frame*1.4,1+frame*.4,0,0,Math.PI*2); ctx.stroke();
+    }
+    ctx.restore(); return;
+  }
   ctx.save();
   pen(ctx);
   p.painter(ctx, variant || '', state | 0, ((frame | 0) % p.frames + p.frames) % p.frames);
@@ -1920,6 +2055,12 @@ const COLLECT = {
   },
 };
 export function paintCollectible(ctx, kind, frame) {
+  const im=bitmap('collect.'+kind);
+  if (im) {
+    const scale=26/Math.max(im.width,im.height), w=im.width*scale,h=im.height*scale;
+    ctx.drawImage(im,-w/2,-h-(frame&1),w,h);
+    sparkle(ctx,11,-22,frame&1?5:3); return;
+  }
   const fn = COLLECT[kind];
   if (!fn) return;
   ctx.save();
@@ -1948,6 +2089,8 @@ function ridge(ctx, w, h, base, amps, seed, fill, line) {
   if (line) { pen(ctx, 2, line); ctx.stroke(); }
 }
 export function paintBackdrop(ctx, w, h) {
+  const im=bitmap('backdrop');
+  if (im) { ctx.drawImage(im,0,0,w,h); return; }
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
   const sky = ctx.createLinearGradient(0, 0, 0, h);

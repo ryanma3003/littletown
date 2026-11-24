@@ -1,0 +1,10 @@
+import { writeFileSync, readFileSync } from 'node:fs';
+import { render } from './render.mjs';
+const OUT = new URL('../out/', import.meta.url).pathname;
+const [vb = '-150 -630 300 300', w = 300, list = 'boy_left,boy_right,girl_left,girl_right,boy_tq,girl_tq'] = process.argv.slice(2);
+const items = list.split(',');
+let cells = '';
+for (const it of items) cells += readFileSync(`${OUT}${it}.svg`, 'utf8').replace(/viewBox="[^"]+"/, `viewBox="${vb}" width="${w}" height="${w * vb.split(' ')[3] / vb.split(' ')[2]}"`);
+writeFileSync(`${OUT}zoom.html`, `<!doctype html><body style="margin:0;background:#eeeae4;display:flex;flex-wrap:wrap;width:${w * 3}px">${cells}</body>`);
+const h = Math.ceil(items.length / 3) * w * vb.split(' ')[3] / vb.split(' ')[2];
+render(`${OUT}zoom.html`, `${OUT}zoom.png`, w * 3, Math.ceil(h));

@@ -5,6 +5,7 @@
 import { h, icon, iconButton, pic, repaint } from './dom.js';
 import { t } from '../i18n.js';
 import { paintPicture, dishId } from '../art/index.js';
+import { bitmap } from '../art/raster.js';
 import { paintDish } from '../art/food.js';
 
 const TOOL_SFX = { cut: 'chop', mix: 'mix', cook: 'sizzle' };
@@ -80,6 +81,37 @@ export function openCooking(app) {
     );
   };
 
+  let activeUtensil;
+  function animateUtensil(action) {
+    activeUtensil?.remove();
+    const overlay = pic(WS, (c) => {
+      if (action === 'cook') {
+        c.strokeStyle='#cda887';c.lineWidth=4;
+        for (const x of [148,170,192]) {
+          c.beginPath();c.moveTo(x,155);c.bezierCurveTo(x+10,146,x-9,140,x,127);c.stroke();
+        }
+      } else {
+        const im=bitmap(action==='pour'?'ingredient.milk':'cooktool.'+action);
+        if (!im) return;
+        c.save();c.translate(168,158);c.rotate(action==='pour' ? -.9 : .48);
+        if(action==='mix'){
+          c.rotate(Math.PI);c.drawImage(im,0,0,im.width/2,im.height,-11,-51,22,81);
+        } else c.drawImage(im,-10,-65,70,70);
+        c.restore();
+        if(action==='pour'){
+          c.strokeStyle='#fff7df';c.lineWidth=4;c.beginPath();
+          c.moveTo(153,133);c.quadraticCurveTo(146,153,147,174);c.stroke();
+        }
+      }
+    });
+    activeUtensil=overlay;workspace.append(overlay);
+    const motion=action==='mix' ? ['translate(-2%,0)','translate(2%,-1%)','translate(2%,1%)','translate(-2%,0)']
+      : action==='cut' ? ['translateY(-3%)','translateY(2%)','translateY(-3%)']
+      : action==='cook' ? ['translateY(2%)','translateY(-4%)'] : ['rotate(-3deg)','rotate(3deg)'];
+    const animation=overlay.animate(motion.map(transform=>({transform})),{duration:action==='pour'?460:320,iterations:action==='pour'?1:2});
+    animation.onfinish=()=>overlay.remove();
+  }
+
   const add = (ing) => {
     const r = run(`cook add ${ing}`);
     if (r.length && r[0][0] === 'err') {
@@ -87,14 +119,15 @@ export function openCooking(app) {
       return;
     }
     app.audio.sfx('pop');
+    if (ing === 'milk') animateUtensil('pour');
     render();
     if (state.looksLike && state.order && state.looksLike === state.order.id && state.dish.items.length) app.audio.sfx('sparkle');
   };
 
   const useTool = (tool) => {
-    run(`cook step ${tool}`);
+    if (run(`cook step ${tool}`)[0]?.[0] === 'err') return;
     app.audio.sfx(TOOL_SFX[tool]);
-    workspace.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-3deg)' }, { transform: 'rotate(3deg)' }, { transform: 'rotate(0)' }], { duration: 450 });
+    animateUtensil(tool);
     render();
   };
 
@@ -146,6 +179,10 @@ export function openCooking(app) {
       return;
     }
     const r = app.core.cmdLines('cook plate');
+    if (r[0]?.[0] === 'err') {
+      app.say(t('cook.hands_full'));
+      return;
+    }
     app.flushEvents();
     close();
     const looks = r[0] && r[0][1];

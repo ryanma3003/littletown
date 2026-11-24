@@ -1,0 +1,223 @@
+{
+  "house_home": {
+    "master": "assets/environment/buildings/house_home.png",
+    "sourceId": "house_home",
+    "framePx": [
+      1131,
+      1040
+    ],
+    "groundAnchorPx": [
+      565,
+      1037
+    ],
+    "worldHeight": 313.2,
+    "worldWidth": 340.61,
+    "status": "approved",
+    "existingPlacement": {
+      "propId": "house_home",
+      "interaction": "enter:home",
+      "visual": "visual -127 -251 127 9",
+      "solids": [
+        "rect -110 -144 110 -4"
+      ],
+      "use": "default expanded body bounds",
+      "sort": "default body centre Y"
+    }
+  },
+  "tree_round": {
+    "master": "assets/environment/vegetation/tree_round.png",
+    "sourceId": "tree_round",
+    "framePx": [
+      1066,
+      1164
+    ],
+    "groundAnchorPx": [
+      533,
+      1161
+    ],
+    "worldHeight": 198.0,
+    "worldWidth": 181.33,
+    "status": "approved",
+    "existingPlacement": {
+      "propId": "tree_round",
+      "interaction": "-",
+      "visual": "visual -58 -154 58 9",
+      "solids": [
+        "circle 0 -4 10"
+      ],
+      "use": "default expanded body bounds",
+      "sort": "default body centre Y"
+    }
+  },
+  "lamp": {
+    "master": "assets/environment/street/lamp.png",
+    "sourceId": "lamp",
+    "framePx": [
+      248,
+      1361
+    ],
+    "groundAnchorPx": [
+      124,
+      1358
+    ],
+    "worldHeight": 162.0,
+    "worldWidth": 29.52,
+    "status": "approved",
+    "existingPlacement": {
+      "propId": "lamp",
+      "interaction": "-",
+      "visual": "visual -25 -120 25 3",
+      "solids": [
+        "circle 0 -4 7"
+      ],
+      "use": "default expanded body bounds",
+      "sort": "default body centre Y"
+    }
+  },
+  "signpost": {
+    "master": "assets/environment/street/signpost.png",
+    "sourceId": "signpost",
+    "framePx": [
+      726,
+      1422
+    ],
+    "groundAnchorPx": [
+      363,
+      1419
+    ],
+    "worldHeight": 102.24,
+    "worldWidth": 52.2,
+    "status": "approved",
+    "existingPlacement": {
+      "propId": "signpost",
+      "interaction": "map",
+      "visual": "visual -31 -76 31 3",
+      "solids": [
+        "circle 0 -3 4"
+      ],
+      "use": "rect -40 -34 40 30",
+      "sort": "default body centre Y"
+    }
+  },
+  "bench": {
+    "master": "assets/environment/furniture/bench.png",
+    "sourceId": "bench",
+    "framePx": [
+      1173,
+      704
+    ],
+    "groundAnchorPx": [
+      586,
+      701
+    ],
+    "worldHeight": 56.16,
+    "worldWidth": 93.57,
+    "status": "approved",
+    "existingPlacement": {
+      "propId": "bench",
+      "interaction": "routine:rest",
+      "visual": "visual -43 -41 43 2",
+      "solids": [
+        "rect -33 -13 33 -1"
+      ],
+      "use": "rect -48 -40 48 26",
+      "sort": "-7"
+    }
+  },
+  "dining_table": {
+    "master": "assets/environment/furniture/dining_table.png",
+    "sourceId": "dining_table / pedestal table component",
+    "framePx": [
+      916,
+      931
+    ],
+    "groundAnchorPx": [
+      458,
+      928
+    ],
+    "worldHeight": 67.68,
+    "worldWidth": 66.59,
+    "status": "approved",
+    "existingPlacement": {
+      "propId": "dining_table",
+      "interaction": "-",
+      "visual": "visual -59 -75 59 0",
+      "solids": [
+        "ellipse 0 -17 28 13",
+        "rect -52 -13 -36 -1",
+        "rect 36 -13 52 -1"
+      ],
+      "use": "default expanded body bounds",
+      "sort": "default body centre Y"
+    }
+  },
+  "dining_chair": {
+    "master": "assets/environment/furniture/dining_chair.png",
+    "sourceId": "dining_table / chair component",
+    "framePx": [
+      694,
+      1034
+    ],
+    "groundAnchorPx": [
+      347,
+      1031
+    ],
+    "worldHeight": 54.72,
+    "worldWidth": 36.73,
+    "status": "approved",
+    "existingPlacement": {
+      "propId": "dining_table",
+      "interaction": "-",
+      "visual": "visual -59 -75 59 0",
+      "solids": [
+        "ellipse 0 -17 28 13",
+        "rect -52 -13 -36 -1",
+        "rect 36 -13 52 -1"
+      ],
+      "use": "default expanded body bounds",
+      "sort": "default body centre Y"
+    }
+  },
+  "easel": {
+    "master": "assets/items/education/easel.png",
+    "sourceId": "easel",
+    "framePx": [
+      766,
+      1109
+    ],
+    "groundAnchorPx": [
+      383,
+      1106
+    ],
+    "worldHeight": 77.04,
+    "worldWidth": 53.21,
+    "status": "approved",
+    "existingPlacement": {
+      "propId": "easel",
+      "interaction": "activity:colors",
+      "visual": "visual -22 -74 25 4",
+      "solids": [
+        "poly -15,0 15,0 0,-10"
+      ],
+      "use": "rect -42 -36 42 26",
+      "sort": "default body centre Y"
+    }
+  },
+  "apple": {
+    "master": "assets/items/food/apple.png",
+    "sourceId": "ingredient.apple",
+    "framePx": [
+      757,
+      905
+    ],
+    "groundAnchorPx": [
+      378,
+      902
+    ],
+    "worldHeight": 10.44,
+    "worldWidth": 8.73,
+    "status": "approved",
+    "interaction": "Cooking ingredient selected through its UI card",
+    "inventoryIcon": "assets/ui/icons/ingredient-apple.png"
+  }
+}

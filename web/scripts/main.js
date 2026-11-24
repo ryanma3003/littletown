@@ -88,7 +88,7 @@ class App {
       this.core = core;
       await this.loadSave();
       progress(0.9);
-      this.npcs = core.cmdLines('npcs').map((tk) => ({ index: +tk[1], id: tk[2], species: tk[3], voice: +tk[4] }));
+      this.npcs = core.cmdLines('npcs').map((tk) => ({ index: +tk[1], id: tk[2], species: tk[3], voice: +tk[4], requestIcon: tk[5] }));
       this.renderer.setNpcs(this.npcs);
       this.refreshRecipes();
       this.refreshOutfit();
@@ -159,7 +159,7 @@ class App {
     if (langChanged && s.lang !== i18n.lang) {
       await i18n.load(s.lang);
       prefs.set('lang', i18n.lang);
-      if (this.hud) this.hud.setScene(this.scene);
+      if (this.hud) { this.hud.setScene(this.scene); this.hud.refreshRequest(); }
     }
   }
 
@@ -255,7 +255,7 @@ class App {
           `sim ${(p.sim / p.frames).toFixed(2)} ms  draw ${(p.draw / p.frames).toFixed(2)} ms\n` +
           `entries ${n}  quality ${this.renderer.quality}\n` +
           `wasm ${(this.core.memoryBytes() / 1048576).toFixed(1)} MB  js heap ${heap}\n` +
-          `sprites ${r.sprites} (${(r.spriteBytes / 1048576).toFixed(1)} MB)  ground ${r.chunks} (${(r.groundBytes / 1048576).toFixed(1)} MB)`;
+          `decoded art ${(r.decodedBytes / 1048576).toFixed(1)} MB · sprites ${r.sprites} (${(r.spriteBytes / 1048576).toFixed(1)} MB)  ground ${r.chunks} (${(r.groundBytes / 1048576).toFixed(1)} MB)`;
       }
       this.perfSample = { fps: p.fps, worst: p.worst, sim: p.sim / p.frames, draw: p.draw / p.frames, entries: n };
       p.frames = 0; p.acc = 0; p.worst = 0; p.sim = 0; p.draw = 0;
@@ -286,6 +286,10 @@ class App {
         if (npc) this.audio.babble(npc.voice, 3);
         break;
       }
+      case 'request':
+        if (a === 'changed') this.hud?.refreshRequest();
+        if (a === 'done') this.say(t('help.thanks', [`npc.${b}`]), { picture: `npc.${b}` });
+        break;
       case 'dialogue': openDialogue(this, a, b, +c); break;
       case 'open':
         if (a === 'wardrobe') openWardrobe(this, { inWorld: true });
@@ -302,9 +306,23 @@ class App {
         if (npc) this.audio.babble(npc.voice, 5);
         break;
       }
+      case 'surface': {
+        const prop = this.renderer.scene?.props[+b];
+        if (prop) prop.dish = a === 'placed' ? e.slice(3).join(' ') : null;
+        break;
+      }
       case 'carry':
+        if (a === 'empty') {
+          this.renderer.setCarry(null);
+          this.hud.setCarry(null);
+          break;
+        }
         this.renderer.setCarry(`${a} ${b} ${c}`);
         this.hud.setCarry(`${a} ${b} ${c}`);
+        break;
+      case 'tidy':
+        this.reloadScene();
+        this.say(t('tidy.' + a, [b]), { picture: a === 'carry' ? 'prop.toybox' : 'obj.teddy' });
         break;
       case 'routine': this.onRoutine(a, b); break;
       case 'play':

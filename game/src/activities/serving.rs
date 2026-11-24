@@ -36,6 +36,7 @@ pub struct Customer {
 
 #[derive(Clone, Copy, Debug)]
 pub struct Seat {
+    pub approach: Vec2,
     pub pos: Vec2,
     /// Seat is left of its table, so the visitor faces right.
     pub faces_right: bool,
@@ -61,8 +62,16 @@ impl Cafe {
         let mut seats = Vec::new();
         for p in &scene.props {
             if Some(p.kind) == table {
-                seats.push(Seat { pos: Vec2::tile_center(p.tx - 1, p.ty), faces_right: true, taken: false });
-                seats.push(Seat { pos: Vec2::tile_center(p.tx + 1, p.ty), faces_right: false, taken: false });
+                for side in [-1, 1] {
+                    // The painted stools sit 28 units from the pedestal. The visitor's
+                    // seated hips are about 13 units above their sprite origin.
+                    seats.push(Seat {
+                        approach: Vec2::tile_center(p.tx + side, p.ty),
+                        pos: p.anchor + Vec2::new(28.0 * side as f32, -12.0),
+                        faces_right: side < 0,
+                        taken: false,
+                    });
+                }
             }
         }
         let door = scene.doormat.map(|(x, y)| Vec2::tile_center(x, y)).unwrap_or(Vec2::ZERO);
@@ -132,6 +141,7 @@ impl Cafe {
                     if c.timer <= 0.0 {
                         c.phase = Phase::Leaving;
                         self.seats[c.seat].taken = false;
+                        npc.mover.teleport(self.seats[c.seat].approach);
                         npc.say_bubble(Bubble::Heart, 1.5);
                         if !nav.find(scene, npc.mover.pos, self.door, &mut npc.mover.path) {
                             remove = true;
@@ -148,11 +158,14 @@ impl Cafe {
                 (Some((a, _)), _) => a,
                 (None, Phase::Waiting) => Anim::Sit,
                 (None, Phase::Eating) => Anim::Eat,
-                (None, _) if moving => Anim::Walk,
+                (None, _) if moving && npc.mover.pos.dist(npc.mover.prev) > 0.01 => Anim::Walk,
                 _ => Anim::Idle,
             };
             npc.anim.set(anim);
-            npc.anim.update(dt);
+            let elapsed = if anim == Anim::Walk {
+                npc.mover.pos.dist(npc.mover.prev) / crate::npc::npc::NPC_SPEED
+            } else { dt };
+            npc.anim.update(elapsed);
             if remove {
                 npc.scene = None;
                 npc.bubble = None;
@@ -202,7 +215,7 @@ impl Cafe {
         npc.state = State::Idle;
         npc.pose = None;
         npc.bubble = None;
-        if !nav.find(scene, npc.mover.pos, self.seats[seat].pos, &mut npc.mover.path) {
+        if !nav.find(scene, npc.mover.pos, self.seats[seat].approach, &mut npc.mover.path) {
             npc.scene = None;
             return;
         }

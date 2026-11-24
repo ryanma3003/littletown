@@ -29,9 +29,13 @@ prop deco_starlamp 10 2
 prop stove 12 2
 prop kitchen_sink 13 2
 prop fridge 15 2
-prop dining_table 12 6
+prop dining_table 12 6 apple
 prop sofa 7 6
 prop plant_pot 15 10
 prop deco_fishbowl 15 8
 prop deco_plant 6 10
 prop deco_teddy 1 9
+
+prop floor_toy 4 6 ball
+prop floor_toy 9 8 teddy
+prop floor_toy 5 9 bus

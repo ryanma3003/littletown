@@ -48,6 +48,16 @@ async function freshCore() {
 const step = (core, n = 60, dt = 1000 / 60) => { let c = 0; for (let i = 0; i < n; i++) c = core.frame(dt); return c; };
 const playerPos = (core) => { const [, x, y] = core.cmd('state').split('\n')[1].split(' '); return { x: +x, y: +y }; };
 
+await test('Approved art aliases share a decoded image and cached UI paints refresh', async () => {
+  const { bitmap, trackArt } = await import('../scripts/art/raster.js');
+  const loaded = new Promise(resolve => trackArt(() => {
+    if (bitmap('ingredient.apple')) resolve();
+  }, resolve));
+  await Promise.race([loaded, new Promise((_,reject) => setTimeout(() => reject(Error('apple decode timed out')), 5000))]);
+  const apple = bitmap('ingredient.apple');
+  assert(apple?.naturalWidth > 0 && apple === bitmap('obj.apple'), 'ingredient and puzzle must share the approved apple');
+});
+
 let core;
 await test('WASM core initialises and loads every data file', async () => {
   core = await freshCore();
@@ -57,6 +67,45 @@ await test('WASM core initialises and loads every data file', async () => {
   assert(n > 0, 'render list empty');
   assert(core.cmd('state').startsWith('scene home'), 'should start at home');
   return `${(core.memoryBytes() / 1024).toFixed(0)} KB linear memory, ${n} render entries`;
+});
+
+await test('Tap the apple, carry it to the bakery, put it down and retrieve it', async () => {
+  const g = await freshCore();
+  function tapTable(kind, action) {
+    const table = g.cmdLines('scene info').find(t => t[0] === 'prop' && t[2] === kind);
+    g.input[IN.tapX] = +table[3];
+    g.input[IN.tapY] = +table[4] - 30;
+    g.input[IN.tap] = 1;
+    step(g, 480);
+    const events = g.events() || [];
+    assert(events.filter(e => e[0] === 'surface' && e[1] === action).length === 1, action);
+  }
+  tapTable('dining_table', 'picked');
+  assert(g.cmd('state').includes('carrying 1'), 'empty hands');
+  g.cmd('teleport bakery 7 9');
+  tapTable('cafe_table', 'placed');
+  assert(g.cmd('scene info').includes('board apple -'), 'missing apple');
+  tapTable('cafe_table', 'picked');
+  assert(!g.cmd('scene info').includes('board apple -'), 'duplicated apple');
+});
+
+await test('Changing shirts changes the player artwork in all four directions', async () => {
+  const { paintPlayer, DEFAULT_OUTFIT } = await import('../scripts/art/characters.js');
+  const canvas = document.createElement('canvas');
+  canvas.width = 96;
+  canvas.height = 120;
+  const ctx = canvas.getContext('2d');
+  ctx.translate(48, 96);
+  function frame(body, dir, top) {
+    ctx.clearRect(-48, -96, 96, 120);
+    paintPlayer(ctx, { ...DEFAULT_OUTFIT, body, top }, dir, 1, 0);
+    return canvas.toDataURL();
+  }
+  for (const body of ['boy', 'girl']) {
+    for (let dir = 0; dir < 4; dir++) {
+      assert(frame(body, dir, 'tee_stripe') !== frame(body, dir, 'hoodie_mint'), body + ' direction ' + dir);
+    }
+  }
 });
 
 await test('Canvas renderer draws the scene', async () => {

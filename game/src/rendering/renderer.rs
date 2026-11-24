@@ -30,6 +30,7 @@ impl Game {
         let highlight = self.hint.1;
         let time = self.time.sim_time;
 
+        let mut ride = None;
         let child = crate::character::player::VISUAL.offset(player);
         for (i, p) in self.scene.props.iter().enumerate() {
             if !p.visible || !screen.overlaps(&p.visual) {
@@ -45,14 +46,56 @@ impl Game {
             if highlight == Some(Target::Prop(i)) {
                 flags |= FLAG_HIGHLIGHT;
             }
+            let kind = self.data.props[p.kind].id.as_str();
+            let mut state = p.state;
+            let frame = match kind {
+                "wardrobe" | "house_home" | "house_school" | "house_bakery" | "house_clinic" if state != 0 => {
+                    let duration = if kind == "wardrobe" { 0.35 } else { crate::core::game_state::FADE };
+                    let progress = match state { 3 => 1.0 - p.timer/duration, 4 => p.timer/duration, _ => 1.0 };
+                    (7.0 * progress.clamp(0.0,1.0)).round()
+                }
+                "sofa" | "bench" if self.player.ride == Some(i) => {
+                    let offset = self.player.mover.pos.x - p.anchor.x;
+                    let cushion = if offset < -14.0 { 0 } else if offset > 14.0 { 2 } else { 1 };
+                    ride = Some((i, p.anchor.x, p.sort_y + 0.1, cushion * 2 + self.player.anim.frame() as u32));
+                    flags &= !FLAG_OCCLUDING;
+                    0.0
+                }
+                "waiting_chairs" if self.player.ride == Some(i) => {
+                    let cushion = u32::from(self.player.mover.pos.x >= p.anchor.x);
+                    ride = Some((i, p.anchor.x, p.sort_y + 0.1, cushion * 2 + self.player.anim.frame() as u32));
+                    flags &= !FLAG_OCCLUDING;
+                    0.0
+                }
+                "swings" | "seesaw" | "slide" if state != 0 => {
+                    let elapsed=(3.0-p.timer).max(0.0);
+                    let phase = if kind=="slide" { (elapsed*8.0) as u32 } else { (elapsed*16.0) as u32 % 24 };
+                    if self.player.ride == Some(i) {
+                        ride = Some((i, p.anchor.x, p.sort_y+0.1, phase));
+                    }
+                    phase as f32
+                }
+                "sandbox_toys" if state != 0 => prop_frame(time,8.0)%12.0,
+                "duck" if state != 0 => (7.0*(1.0-p.timer/0.55)).clamp(0.0,7.0).round(),
+                "fridge" if state != 0 => (7.0*((1.6-p.timer)/0.3).min(p.timer/0.3).clamp(0.0,1.0)).round(),
+                "easel" | "color_easel" if state != 0 => (7.0*(1.0-p.timer/1.6)).clamp(0.0,7.0).round(),
+                "easel" if self.npcs.iter().any(|n| n.scene == Some(self.scene.index) && self.data.npcs[n.def].id == "luna"
+                    && n.anim.anim == crate::character::animation::Anim::Work && n.mover.pos.dist(p.anchor)<TILE*1.8) => {
+                    state=1; prop_frame(time,3.0)%8.0
+                }
+                "kitchen_sink" | "clinic_sink" | "stove" if state != 0 => prop_frame(time,10.0)%8.0,
+                "fountain" => prop_frame(time,10.0)%12.0,
+                "oven" | "deco_fishbowl" => prop_frame(time,4.0),
+                _ => 0.0
+            };
             self.entries.push(RenderEntry {
                 kind: KIND_PROP,
                 id: i as f32,
                 x: p.anchor.x,
                 y: p.anchor.y,
                 dir: 0.0,
-                anim: p.state as f32,
-                frame: prop_frame(time, 4.0),
+                anim: state as f32,
+                frame,
                 flags: flags as f32,
             });
         }
@@ -72,20 +115,25 @@ impl Game {
             }
         }
 
-        let mut pflags = 0;
-        if self.player.carrying.is_some() {
-            pflags |= FLAG_CARRY;
+        // The occupied bed already shows the child under the quilt.
+        if !(self.transition.sleep && matches!(self.transition.fade,
+            crate::core::game_state::Fade::Sleeping | crate::core::game_state::Fade::Out)) {
+            let mut pflags = 0;
+            if self.player.carrying.is_some() {
+                pflags |= FLAG_CARRY;
+            }
+            if ride.is_some() { pflags |= FLAG_RIDER; }
+            self.entries.push(RenderEntry {
+                kind: KIND_PLAYER,
+                id: ride.map_or(0.0, |r|r.0 as f32),
+                x: ride.map_or(player.x, |r|r.1),
+                y: ride.map_or(player.y, |r|r.2),
+                dir: self.player.mover.dir as u8 as f32,
+                anim: self.player.anim.anim as u8 as f32,
+                frame: ride.map_or(self.player.anim.frame() as f32, |r|r.3 as f32),
+                flags: pflags as f32,
+            });
         }
-        self.entries.push(RenderEntry {
-            kind: KIND_PLAYER,
-            id: 0.0,
-            x: player.x,
-            y: player.y,
-            dir: self.player.mover.dir as u8 as f32,
-            anim: self.player.anim.anim as u8 as f32,
-            frame: self.player.anim.frame() as f32,
-            flags: pflags as f32,
-        });
 
         let scene_idx = self.scene.index;
         for (i, n) in self.npcs.iter().enumerate() {
@@ -98,7 +146,9 @@ impl Game {
             }
             let mut flags = 0;
             // Expressive poses are drawn facing the camera.
-            let dir = if n.anim.anim.front_only() { 0 } else { n.mover.dir as u8 };
+            let seated = self.cafe.customer_of(i).is_some_and(|c| matches!(self.cafe.customers[c].phase,
+                crate::activities::serving::Phase::Waiting | crate::activities::serving::Phase::Eating));
+            let dir = if !seated && n.anim.anim.front_only() { 0 } else { n.mover.dir as u8 };
             if highlight == Some(Target::Npc(i)) {
                 flags |= FLAG_HIGHLIGHT;
             }
@@ -109,7 +159,20 @@ impl Game {
                 y: pos.y,
                 dir: dir as f32,
                 anim: n.anim.anim as u8 as f32,
-                frame: n.anim.frame() as f32,
+                frame: if self.data.npcs[n.def].id == "mimi" && n.anim.anim == crate::character::animation::Anim::Work {
+                    ((n.anim.t * 8.0) as u32 % 12) as f32
+                } else if n.anim.anim == crate::character::animation::Anim::Walk || self.data.npcs[n.def].id == "benny" {
+                    use crate::character::animation::Anim;
+                    let (count, fps) = match n.anim.anim {
+                        Anim::Walk => (8, 12.0),
+                        Anim::Wave => (8, 9.0),
+                        Anim::Work => (4, 5.0),
+                        _ => (n.anim.anim.frames(), n.anim.anim.fps()),
+                    };
+                    ((n.anim.t * fps) as u32 % count as u32) as f32
+                } else {
+                    n.anim.frame() as f32
+                },
                 flags: flags as f32,
             });
             if let Some((b, _)) = n.bubble {

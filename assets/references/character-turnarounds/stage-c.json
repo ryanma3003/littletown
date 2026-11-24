@@ -1,0 +1,202 @@
+{
+  "emma": {
+    "path": "assets/characters/npc/human/emma",
+    "views": [
+      "front",
+      "three_quarter",
+      "left",
+      "right",
+      "back"
+    ],
+    "frame": [
+      237,
+      700
+    ],
+    "anchor": [
+      118,
+      696
+    ],
+    "heightH": 1.45,
+    "status": "approved"
+  },
+  "benny": {
+    "path": "assets/characters/npc/animal/benny",
+    "views": [
+      "front",
+      "three_quarter",
+      "left",
+      "right",
+      "back"
+    ],
+    "frame": [
+      371,
+      653
+    ],
+    "anchor": [
+      185,
+      649
+    ],
+    "heightH": 1.5,
+    "status": "approved"
+  },
+  "mimi": {
+    "path": "assets/characters/npc/animal/mimi",
+    "views": [
+      "front",
+      "three_quarter",
+      "left",
+      "right",
+      "back"
+    ],
+    "frame": [
+      216,
+      653
+    ],
+    "anchor": [
+      106,
+      648
+    ],
+    "heightH": 1.32,
+    "status": "approved"
+  },
+  "oliver": {
+    "path": "assets/characters/npc/animal/oliver",
+    "views": [
+      "front",
+      "three_quarter",
+      "left",
+      "right",
+      "back"
+    ],
+    "frame": [
+      357,
+      586
+    ],
+    "anchor": [
+      169,
+      581
+    ],
+    "heightH": 1.35,
+    "status": "approved"
+  },
+  "luna": {
+    "path": "assets/characters/npc/animal/luna",
+    "views": [
+      "front",
+      "three_quarter",
+      "left",
+      "right",
+      "back"
+    ],
+    "frame": [
+      341,
+      567
+    ],
+    "anchor": [
+      167,
+      562
+    ],
+    "heightH": 1.18,
+    "status": "approved"
+  },
+  "pip": {
+    "path": "assets/characters/npc/animal/pip",
+    "views": [
+      "front",
+      "three_quarter",
+      "left",
+      "right",
+      "back"
+    ],
+    "frame": [
+      273,
+      540
+    ],
+    "anchor": [
+      132,
+      535
+    ],
+    "heightH": 1.06,
+    "status": "approved"
+  },
+  "coco": {
+    "path": "assets/characters/npc/animal/coco",
+    "views": [
+      "front",
+      "three_quarter",
+      "left",
+      "right",
+      "back"
+    ],
+    "frame": [
+      369,
+      539
+    ],
+    "anchor": [
+      181,
+      534
+    ],
+    "heightH": 0.93,
+    "status": "approved"
+  },
+  "max": {
+    "path": "assets/characters/npc/animal/max",
+    "views": [
+      "front",
+      "three_quarter",
+      "left",
+      "right",
+      "back"
+    ],
+    "frame": [
+      286,
+      484
+    ],
+    "anchor": [
+      142,
+      479
+    ],
+    "heightH": 0.89,
+    "status": "approved"
+  },
+  "kiki": {
+    "path": "assets/characters/npc/animal/kiki",
+    "views": [
+      "front",
+      "three_quarter",
+      "left",
+      "right",
+      "back"
+    ],
+    "frame": [
+      352,
+      595
+    ],
+    "anchor": [
+      175,
+      590
+    ],
+    "heightH": 1.05,
+    "status": "approved"
+  },
+  "bun": {
+    "path": "assets/characters/npc/animal/bun",
+    "views": [
+      "front",
+      "three_quarter",
+      "left",
+      "right",
+      "back"
+    ],
+    "frame": [
+      332,
+      545
+    ],
+    "anchor": [
+      173,
+      540
+    ],
+    "heightH": 1.12,
+    "status": "approved"
+  }
+}

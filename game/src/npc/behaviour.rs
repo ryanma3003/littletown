@@ -18,7 +18,7 @@ use crate::core::math::{Vec2, TILE};
 use crate::core::rng::Rng;
 use crate::data::NpcDef;
 use crate::world::map::Grid;
-use crate::world::collision::{blocked, RADIUS};
+
 use crate::world::navigation::Navigator;
 
 pub struct Ctx<'a, G: Grid> {
@@ -45,7 +45,6 @@ pub fn update<G: Grid>(npc: &mut Npc, def: &NpcDef, ctx: &mut Ctx<G>, dt: f32) -
     let notice_r = def.notice * TILE;
     let can_notice = ctx.player_free && npc.cooldown <= 0.0 && d < notice_r && def.notice > 0.0;
     let mut outcome = Outcome::None;
-    let mut moving = false;
     npc.mover.prev = npc.mover.pos;
 
     match npc.state {
@@ -54,13 +53,21 @@ pub fn update<G: Grid>(npc: &mut Npc, def: &NpcDef, ctx: &mut Ctx<G>, dt: f32) -
             if can_notice {
                 outcome = notice(npc);
             } else if npc.timer <= 0.0 {
-                if def.wander > 0 && start_wander(npc, def, ctx) {
+                if def.wander > 0 && start_station_walk(npc, def, ctx) {
                     npc.state = State::Wander;
                 } else {
                     npc.timer = 3.0 + ctx.rng.unit() * 5.0;
                 }
             } else {
                 npc.mover.dir = def.work_dir;
+            }
+        }
+        State::AtStation => {
+            npc.timer -= dt;
+            if can_notice {
+                outcome = notice(npc);
+            } else if npc.timer <= 0.0 {
+                npc.state = State::ReturnToActivity;
             }
         }
         State::Wander | State::ReturnToActivity => {
@@ -75,10 +82,13 @@ pub fn update<G: Grid>(npc: &mut Npc, def: &NpcDef, ctx: &mut Ctx<G>, dt: f32) -
                     }
                 }
                 match npc.mover.follow(ctx.grid, dt) {
-                    Step::Moving => moving = true,
+                    Step::Moving => {},
                     Step::Arrived | Step::Stuck | Step::Idle => {
                         if npc.state == State::Wander {
-                            npc.state = State::ReturnToActivity;
+                            npc.state = State::AtStation;
+                            npc.timer = 4.0 + ctx.rng.unit() * 3.0;
+                            npc.say_bubble(Bubble::Activity, 2.5);
+                            npc.mover.dir = def.work_dir;
                         } else {
                             arrive_home(npc, def, ctx.rng);
                         }
@@ -101,14 +111,24 @@ pub fn update<G: Grid>(npc: &mut Npc, def: &NpcDef, ctx: &mut Ctx<G>, dt: f32) -
         }
     }
 
+    let travelled = npc.mover.pos.dist(npc.mover.prev);
+    let at_station = def.station.is_some_and(|(x,y)| npc.mover.pos.dist(Vec2::tile_center(x,y)) < 4.0);
+    let at_home = npc.mover.pos.dist(npc.home) < 4.0;
+    // Luna's easel is beside her home position. Her second stop is the flowerbed.
+    let working = at_home || (at_station && def.id != "luna");
     let anim = match npc.pose {
+        _ if npc.state == State::Interact => Anim::Interact,
         Some((a, _)) => a,
-        None if moving => Anim::Walk,
-        None if npc.state == State::Idle => Anim::Work,
+        None if travelled > 0.01 => Anim::Walk,
+        None if !working => Anim::Idle,
+        None if matches!(npc.state, State::Idle | State::AtStation) => Anim::Work,
         None => Anim::Idle,
     };
     npc.anim.set(anim);
-    npc.anim.update(dt);
+    let elapsed = if anim == Anim::Walk {
+        travelled / super::npc::NPC_SPEED
+    } else { dt };
+    npc.anim.update(elapsed);
     outcome
 }
 
@@ -128,20 +148,16 @@ fn arrive_home(npc: &mut Npc, def: &NpcDef, rng: &mut Rng) {
     npc.mover.dir = def.work_dir;
 }
 
-fn start_wander<G: Grid>(npc: &mut Npc, def: &NpcDef, ctx: &mut Ctx<G>) -> bool {
-    let (hx, hy) = npc.home.tile();
-    for _ in 0..6 {
-        let tx = hx + ctx.rng.range(-def.wander, def.wander);
-        let ty = hy + ctx.rng.range(-def.wander, def.wander);
-        if blocked(ctx.grid, Vec2::tile_center(tx, ty), RADIUS) || (tx == hx && ty == hy) {
-            continue;
-        }
-        if ctx.nav.find(ctx.grid, npc.mover.pos, Vec2::tile_center(tx, ty), &mut npc.mover.path) {
-            npc.mover.path_i = 0;
-            return true;
-        }
+fn start_station_walk<G: Grid>(npc: &mut Npc, def: &NpcDef, ctx: &mut Ctx<G>) -> bool {
+    let Some((tx, ty)) = def.station else { return false };
+    let destination = Vec2::tile_center(tx, ty);
+    if ctx.nav.find(ctx.grid, npc.mover.pos, destination, &mut npc.mover.path) && ctx.nav.reached {
+        npc.mover.path_i = 0;
+        true
+    } else {
+        npc.mover.clear_path();
+        false
     }
-    false
 }
 
 /// The player started talking to this NPC.
@@ -178,6 +194,9 @@ mod tests {
             scene: Some("town".into()),
             spot: (5, 5),
             wander: 3,
+            station: Some((7, 5)),
+            request: None,
+            pictogram: "-".into(),
             notice: 3.0,
             voice: 1.0,
             work_dir: Dir::Down,
@@ -202,6 +221,24 @@ mod tests {
     }
 
     #[test]
+    fn baker_only_prepares_food_at_his_counter_and_stops_to_talk() {
+        let mut d = def();
+        d.id = "benny".into();
+        let home = Vec2::tile_center(5, 5);
+        let mut npc = Npc::new(0, Some(0), home);
+        let far = Vec2::tile_center(13, 11);
+        let g = grid();
+        run(&mut npc, &d, &g, far, 0.1, true);
+        assert_eq!(npc.anim.anim, Anim::Work);
+        npc.mover.pos = Vec2::tile_center(6, 5);
+        run(&mut npc, &d, &g, far, 0.1, true);
+        assert_eq!(npc.anim.anim, Anim::Idle);
+        begin_interaction(&mut npc, far);
+        run(&mut npc, &d, &g, far, 0.1, false);
+        assert_eq!(npc.anim.anim, Anim::Interact);
+    }
+
+    #[test]
     fn idles_then_wanders_then_returns() {
         let g = grid();
         let d = def();
@@ -217,6 +254,7 @@ mod tests {
                 states.push(npc.state);
             }
         }
+        assert!(states.contains(&State::AtStation));
         assert!(states.contains(&State::Wander), "{states:?}");
         assert!(states.contains(&State::ReturnToActivity), "{states:?}");
         assert!(npc.mover.pos.dist(npc.home) < TILE * 4.0);

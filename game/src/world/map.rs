@@ -264,7 +264,7 @@ impl SceneRuntime {
                 p.timer -= dt;
                 if p.timer <= 0.0 {
                     p.timer = 0.0;
-                    p.state = 0;
+                    p.state = u8::from(p.state == 3);
                 }
             }
         }

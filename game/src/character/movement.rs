@@ -39,11 +39,12 @@ pub struct Mover {
     pub path: Vec<Vec2>,
     pub path_i: usize,
     stuck_t: f32,
+    path_speed: f32,
 }
 
 impl Mover {
     pub fn new(pos: Vec2, speed: f32) -> Mover {
-        Mover { pos, prev: pos, dir: Dir::Down, speed, path: Vec::with_capacity(32), path_i: 0, stuck_t: 0.0 }
+        Mover { pos, prev: pos, dir: Dir::Down, speed, path: Vec::with_capacity(32), path_i: 0, stuck_t: 0.0, path_speed: 0.0 }
     }
 
     pub fn teleport(&mut self, p: Vec2) {
@@ -77,6 +78,7 @@ impl Mover {
         self.path.clear();
         self.path_i = 0;
         self.stuck_t = 0.0;
+        self.path_speed = 0.0;
     }
 
     /// Final destination of the current path.
@@ -106,7 +108,13 @@ impl Mover {
         if !self.has_path() {
             return Step::Idle;
         }
-        let mut budget = self.speed * dt;
+        let acceleration = self.speed * 10.0;
+        self.path_speed = (self.path_speed + acceleration * dt).min(self.speed);
+        if self.path_i + 1 == self.path.len() {
+            let remaining = self.pos.dist(self.path[self.path_i]);
+            self.path_speed = self.path_speed.min((2.0 * acceleration * remaining).sqrt());
+        }
+        let mut budget = (self.path_speed * dt).max(0.001);
         let start = self.pos;
         while budget > 0.0 && self.has_path() {
             let target = self.path[self.path_i];

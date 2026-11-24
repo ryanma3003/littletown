@@ -12,6 +12,7 @@ pub enum State {
     /// At the activity spot, doing their thing (kneading, painting …).
     Idle,
     Wander,
+    AtStation,
     NoticePlayer,
     Interact,
     ReturnToActivity,
@@ -21,7 +22,8 @@ impl State {
     pub fn name(self) -> &'static str {
         match self {
             State::Idle => "idle",
-            State::Wander => "wander",
+            State::Wander => "walking_to_station",
+            State::AtStation => "working_at_station",
             State::NoticePlayer => "notice",
             State::Interact => "interact",
             State::ReturnToActivity => "return",
@@ -38,6 +40,7 @@ pub enum Bubble {
     Heart,
     Zzz,
     Thinking,
+    Activity,
 }
 
 impl Bubble {
@@ -48,6 +51,7 @@ impl Bubble {
             Bubble::Heart => (2.0, 0.0),
             Bubble::Zzz => (3.0, 0.0),
             Bubble::Thinking => (4.0, 0.0),
+            Bubble::Activity => (5.0, 0.0),
         }
     }
 }

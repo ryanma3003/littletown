@@ -5,6 +5,7 @@
 
 import { h, icon, iconButton, pic } from './dom.js';
 import { t } from '../i18n.js';
+import { trackArt } from '../art/raster.js';
 import { paintPicture } from '../art/index.js';
 import { paintPlayer, CHAR_BOUNDS, ANIMS } from '../art/characters.js';
 
@@ -55,6 +56,7 @@ export function characterPreview(app, { outfit = () => app.outfit, autoTurn = fa
     iconButton('arrow-right', 'wardrobe.turnRight', () => turnBy(1)),
   );
 
+  let lastLook, lastPose;
   const draw = (time) => {
     if (auto && time >= auto.next) {
       turn = (turn + 1) % TURN.length;
@@ -62,16 +64,22 @@ export function characterPreview(app, { outfit = () => app.outfit, autoTurn = fa
       auto.next = time + 1300;
       if (auto.left <= 0) auto = null;
     }
+    const look = outfit();
+    const anim = time < pose.until ? pose.anim : walking ? WALK : 0;
+    const frame = animFrame(anim, time);
+    const poseKey = [turn, anim, frame].join('/');
+    if (lastLook === look && lastPose === poseKey) return;
+    lastLook = look;
+    lastPose = poseKey;
     const ctx = canvas.getContext('2d');
     const k = canvas.width / W;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const scale = (H * 0.92) / CHAR_BOUNDS.h;
     ctx.setTransform(k * scale, 0, 0, k * scale, (k * W) / 2, k * H * 0.97);
-    const anim = time < pose.until ? pose.anim : walking ? WALK : 0;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
-    paintPlayer(ctx, outfit(), TURN[turn], anim, animFrame(anim, time));
+    trackArt(() => paintPlayer(ctx, look, TURN[turn], anim, frame), () => { lastPose = null; });
   };
   let raf = 0;
   const loop = (time) => {

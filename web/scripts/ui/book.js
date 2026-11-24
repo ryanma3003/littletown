@@ -1,3 +1,4 @@
+import { trackArt } from '../art/raster.js';
 // Sticker & picture book: everything collected so far. Empty slots are friendly "?" spaces —
 // a collection to look forward to, never a list of failures.
 
@@ -36,7 +37,7 @@ export function openBook(app) {
         const has = owned.illustration.has(id);
         const c = h('canvas', { width: 480, height: 360, role: 'img', 'aria-label': has ? t(`illus.${id}`) : t('book.empty') });
         const ctx = c.getContext('2d');
-        if (has) paintIllustration(ctx, id, 480, 360);
+        if (has) trackArt(() => paintIllustration(ctx,id,480,360), () => paintIllustration(ctx,id,480,360));
         else {
           ctx.translate(180, 120);
           paintPicture(ctx, 'sticker-slot', 120);

@@ -11,6 +11,7 @@ pub const KIND_BUBBLE: f32 = 6.0;
 pub const FLAG_OCCLUDING: u32 = 2;
 pub const FLAG_HIGHLIGHT: u32 = 4;
 pub const FLAG_CARRY: u32 = 8;
+pub const FLAG_RIDER: u32 = 16;
 
 pub const HEADER_LEN: usize = 16;
 pub const ENTRY_LEN: usize = 8;

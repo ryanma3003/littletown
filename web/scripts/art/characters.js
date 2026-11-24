@@ -1,3 +1,10 @@
+import { paintProduce } from './food.js';
+import { approvedHead } from './player-head.js';
+import { animalProfile, sideStride } from './animal-profile.js';
+import { residentArm, residentLeg, emmaProfile } from './resident-anatomy.js';
+import { paintBenny } from './benny.js';
+import { bitmap, picture } from './raster.js';
+import { NPC } from './atlas.js';
 /**
  * characters.js — procedural chibi characters for Little Town Adventures (Canvas 2D, no assets).
  *
@@ -92,8 +99,8 @@ const HAIR_COLORS = { brown: '#9b6b4a', dark: '#5a4250', blonde: '#f3d38a', ging
 
 // ---------------------------------------------------------------- helpers
 const TAU = Math.PI * 2;
-const LW = 2.2;
-const OUT = PAL.outline;
+let LW = 2.2;
+let OUT = PAL.outline;
 const SHADE = 'rgba(107,87,112,0.17)';
 const HL = 'rgba(255,255,255,0.38)';
 const MOUTH = '#a35a6e';
@@ -227,19 +234,19 @@ function elbowFor(S, H, len, out) {
  * Pose rig for (dir, anim, frame). Indices [0]/[1] of legs/arms are screen-left/right (dir 0/1) or
  * far/near (side). arm.layer: 'back' (before torso), 'front' (after torso), 'over' (after face).
  */
-export function rigFor(dir, anim, frame, b = CHILD) {
+export function rigFor(dir, anim, frame, b = CHILD, resident = false) {
   const AN = ANIMS[anim] || ANIMS[0];
   const name = AN.name, nf = AN.frames;
   const f = (((frame | 0) % nf) + nf) % nf;
   let d = dir === 1 || dir === 2 || dir === 3 ? dir : 0;
-  if (name === 'happy' || name === 'surprised' || name === 'wave') d = 0;
+  if (name === 'wave' || (!b.sitEat && (name === 'happy' || name === 'surprised'))) d = 0;
   if (name === 'eat') d = b.sitEat && d >= 2 ? d : 0;
   if (name === 'sit' && d === 1) d = 0;
   // Side views share one pose geometry, written facing right; `fx` = -1 paints it as the left
   // view (see paintRigged), with its own lighting and near/far-side details.
   const s = b.s, side = d >= 2, up = d === 1, a = b.armLen / 14;
   const shY = b.shoulderY, tw = b.torsoW, hr = b.headR, hY = b.headY;
-  const R = { dir: d, fx: d === 3 ? -1 : 1, anim: name, frame: f, b, s, side, up, mouth: null, eyes: 'open', sit: false, prop: null, wag: f % 2 ? 1 : -1, sway: 0 };
+  const R = { resident, dir: d, fx: d === 3 ? -1 : 1, anim: name, frame: f, b, s, side, up, mouth: null, eyes: 'open', sit: false, prop: null, wag: f % 2 ? 1 : -1, sway: 0 };
   let bob = 0, lift = 0, torsoX = side ? -0.5 * s : 0, headDX = side ? 1.2 * s : 0, headDY = 0;
   const shDY = shY + 3.5 * s;
   const sh = side ? [{ x: -2 * s, y: shDY }, { x: 0.5 * s, y: shDY }] : [{ x: -(tw / 2 - 1.5 * s), y: shDY }, { x: tw / 2 - 1.5 * s, y: shDY }];
@@ -253,6 +260,24 @@ export function rigFor(dir, anim, frame, b = CHILD) {
   const setHands = (h0, h1, l0, l1) => { if (h0) hand[0] = h0; if (h1) hand[1] = h1; if (l0) layer[0] = l0; if (l1) layer[1] = l1; };
 
   const walkLegs = () => {
+    if (resident) {
+      const phase = frame % 8 * Math.PI / 4;
+      for (let i = 0; i < 2; i++) {
+        const stride = Math.cos(phase + i*Math.PI);
+        const rise = Math.max(0, Math.sin(phase + i*Math.PI));
+        const reach = -b.hipY * .38;
+        foot[i].x += stride * (side ? reach : .7*s);
+        foot[i].y -= rise * reach * .55;
+        knee[i] = { x: (hip[i].x + foot[i].x)/2 + (side ? rise*reach*.58 : (i?1:-1)*s),
+          y: (hip[i].y + foot[i].y)/2 };
+        hand[i].x -= stride * (side ? b.armLen*.36 : 1.1*s);
+        hand[i].y -= (side ? rise : (stride+1)/2) * b.armLen*.20;
+      }
+      bob = -1.3*s*Math.sin(phase)**2;
+      R.wag = Math.sin(phase+.4);
+      R.sway = Math.cos(phase)*s;
+      return;
+    }
     if (side) {
       const st = 6 * s, fx = [st, 0, -st, s], fy = [0, 0, 0, -3 * s], nx = [-st, s, st, 0], ny = [0, -3 * s, 0, 0];
       foot[0] = { x: fx[f] - 0.5 * s, y: fy[f] }; foot[1] = { x: nx[f] + 0.5 * s, y: ny[f] };
@@ -291,10 +316,14 @@ export function rigFor(dir, anim, frame, b = CHILD) {
       else if (up) setHands({ x: -(tw / 2), y: shY + 9 * a }, { x: tw / 2, y: shY + 9 * a });
       else { setHands({ x: -(5 + 1.5 * f) * a, y: dy - 3 * s + f * 1.5 * s }, { x: (5 + 1.5 * f) * a, y: dy - 3 * s + f * 1.5 * s }, 'front', 'front'); R.prop = { kind: 'dough', x: 0, y: dy, sq: f }; }
     } else if (W === 'water') {
-      if (side) setHands(null, { x: 11 * a, y: shY + 7 * a }, null, 'front');
-      else if (up) setHands(null, { x: tw / 2 + 6 * a, y: shY + 6 * a });
-      else setHands({ x: -(tw / 2 + 0.5 * s), y: shY + 9 * a }, { x: tw / 2 + 7 * a, y: shY + 7 * a }, 'back', 'front');
-      R.prop = { kind: 'can', tilt: f ? 0.55 : 0.25, drops: f };
+      const phase = (frame % 12) / 12;
+      const pour = (1 - Math.cos(phase * TAU)) / 2;
+      const grip = { x: (side ? 10 : tw / (2*a)) * a + 3 * pour * s, y: shY + (10 - 5 * pour) * a };
+      torsoX += 1.4 * pour * s;
+      headDX += 2 * pour * s;
+      headDY += pour * s;
+      setHands({ x: grip.x + 3*s, y: grip.y + 6*s }, grip, 'back', 'front');
+      R.prop = { kind: 'can', tilt: .05 + .98 * pour, drops: pour > .45, phase };
     } else if (W === 'binoculars') {
       const sx = f ? 1.5 * s : -1 * s;
       if (side) setHands({ x: headDX + hr * 0.85, y: hY + hr * 0.3 }, { x: headDX + hr * 0.6, y: hY + hr * 0.45 }, 'back', 'over');
@@ -329,6 +358,7 @@ export function rigFor(dir, anim, frame, b = CHILD) {
     case 'idle': bob = f ? 0.8 * s : 0; break;
     case 'walk': walkLegs(); break;
     case 'interact':
+      if (resident) R.mouth = f ? 'open' : 'smile';
       headDY = 0.8 * s;
       if (side) setHands(null, { x: (11 + 3 * f) * a, y: shY + 6 * a }, null, 'front');
       else if (up) setHands(null, { x: Math.max(tw / 2 + 4 * s, hr * 1.05), y: shY - (1 + 2.5 * f) * a });
@@ -336,6 +366,7 @@ export function rigFor(dir, anim, frame, b = CHILD) {
       break;
     case 'happy':
       R.eyes = 'happy'; R.mouth = 'grin';
+      if (b.sitEat && side) { sitLegs(); headDY = -f * s; break; }
       if (f) {
         lift = 9 * s;
         setHands({ x: -(hr + 3 * s), y: shY - 10 * a }, { x: hr + 3 * s, y: shY - 10 * a });
@@ -347,6 +378,7 @@ export function rigFor(dir, anim, frame, b = CHILD) {
       break;
     case 'surprised':
       R.eyes = 'wide'; R.mouth = 'o';
+      if (b.sitEat && side) { sitLegs(); headDY = -f * s; break; }
       if (f) lift = 2 * s;
       setHands({ x: -(tw / 2 + 8 * a), y: shY + (f ? 1 : 5) * a }, { x: tw / 2 + 8 * a, y: shY + (f ? 1 : 5) * a });
       break;
@@ -402,7 +434,7 @@ export function rigFor(dir, anim, frame, b = CHILD) {
  *  character for dir 1: it is held in front, away from the viewer). */
 export function carryPoint(dir, frame) {
   const d = dir === 1 || dir === 2 || dir === 3 ? dir : 0;
-  const c = carryLocal(d, CHILD);
+  const c = carryLocal(d, storyBuild);
   return { x: d === 3 ? -c.x : c.x, y: c.y + ((frame | 0) % 2 ? -1 : 0) };
 }
 
@@ -470,6 +502,7 @@ function drawArm(ctx, R, i, skin, sl) {
   const far = R.side && i === 0;
   const sk = far ? dark(skin, 0.08) : skin;
   const full = () => { ctx.moveTo(A.sh.x, A.sh.y); ctx.quadraticCurveTo(A.el.x, A.el.y, A.hand.x, A.hand.y); };
+  if (R.resident) return residentArm(ctx,R,i,sk,sl);
   if (!R.icon) limb(ctx, full, w, sk);
   if (sl && sl.len > 0) {
     const t = Math.min(1, sl.len), q = quadPart(A.sh, A.el, A.hand, t);
@@ -481,7 +514,25 @@ function drawArm(ctx, R, i, skin, sl) {
       limb(ctx, () => { ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); }, w + 3 * s, sl.cuffColor || light(col, 0.3));
     }
   }
-  if (!R.icon) blob(ctx, () => circ(ctx, A.hand.x, A.hand.y, R.b.handR), sk, { shade: 0.9 * s, hl: 0 });
+  if (!R.icon) {
+    ctx.save();
+    ctx.translate(A.hand.x, A.hand.y);
+    ctx.rotate(Math.atan2(A.hand.y - A.el.y, A.hand.x - A.el.x) - Math.PI / 2);
+    const radius = R.b.handR;
+    ctx.scale((i ? -1 : 1) * radius, radius);
+    const tip = R.crop ? 1.0 : 1.5;
+    blob(ctx, () => {
+      ctx.moveTo(-.7,-.75); ctx.quadraticCurveTo(-1.05,-.2,-.85,.6);
+      ctx.quadraticCurveTo(-.65,tip+.15,-.28,tip-.12);
+      ctx.quadraticCurveTo(.08,tip+.23,.34,tip-.12);
+      ctx.quadraticCurveTo(.78,tip+.03,.74,.44);
+      ctx.quadraticCurveTo(1.42,.42,1.14,-.18);
+      ctx.quadraticCurveTo(.78,-.38,.58,-.76); ctx.closePath();
+    }, sk, { shade: .12, hl: 0, lw: .22 });
+    line(ctx, () => { ctx.moveTo(-.25,tip-.04); ctx.lineTo(-.32,tip-.47);
+      ctx.moveTo(.34,tip-.13); ctx.lineTo(.29,tip-.53); }, dark(sk,.27), .14);
+    ctx.restore();
+  }
 }
 function armPass(ctx, R, phase, skin, sl) { for (const i of [0, 1]) if (R.arms[i].layer === phase) drawArm(ctx, R, i, skin, sl); }
 
@@ -552,6 +603,21 @@ function paintPants(ctx, R, color, { frac = 1, stop = null, cuff = false } = {})
     const pts = legPts(R, i), len = polyLen(pts);
     const t = stop != null ? Math.max(0.25, 1 - (stop * s + w / 2) / len) : frac;
     const c = R.side && i === 0 ? dark(color, 0.08) : color;
+    if (R.resident) {
+      const leg = cutRange(pts,0,t), hem=leg[leg.length-1];
+      const offset = side => leg.map((point,j)=>({
+        x:point.x + side*w*(.54-.11*j/(leg.length-1)), y:point.y
+      }));
+      const left=offset(-1),right=offset(1);
+      blob(ctx,()=>{
+        ctx.moveTo(left[0].x,left[0].y);
+        for(const point of left.slice(1))ctx.lineTo(point.x,point.y);
+        for(let j=right.length-1;j>=0;j--)ctx.lineTo(right[j].x,right[j].y);
+        ctx.closePath();
+      },c,{shade:0,hl:0,lw:.78*s});
+      if(cuff)line(ctx,()=>{ctx.moveTo(hem.x-w*.42,hem.y-1.5*s);ctx.lineTo(hem.x+w*.42,hem.y-1.5*s);},light(c,.28),s);
+      continue;
+    }
     limb(ctx, polyPath(ctx, cutRange(pts, 0, t)), w, c);
     if (cuff) limb(ctx, polyPath(ctx, cutRange(pts, Math.max(0, t - (2.4 * s) / len), t)), w + 0.8 * s, light(c, 0.28));
   }
@@ -1073,7 +1139,7 @@ export function layerBackItems(ctx, R, item, L) {
   if (L.accessory === 'cape_hero' && !R.up) paintCape(ctx, R, 'back');
   if (L.backpack !== 'none' && !R.up) paintBackpackItem(ctx, R, L.backpack, 'back');
   if (L.accessory === 'bow_pink' && farSideBow(R) && L.hat === 'none') paintBow(ctx, R, false);
-  paintHair(ctx, R, L, 'back');
+  if (!R.approvedHair) paintHair(ctx, R, L, 'back');
 }
 const farSideBow = (R) => R.side && R.fx > 0;
 export function layerBody(ctx, R, skin) {
@@ -1134,21 +1200,55 @@ export function layerBackpackTop(ctx, R, item) { if (item && item !== 'none' && 
 function inView(ctx, R, paint) {
   ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   if (R.fx < 0) { ctx.scale(-1, 1); LIGHT_X = -1; }
-  try { paint(); } finally { LIGHT_X = 1; ctx.restore(); }
+  const previousInk = OUT, previousWidth = LW;
+  if (R.resident || R.b === storyBuild || R.b === storyTurnBuild) { OUT = '#705344'; LW = .88 * R.s; }
+  try { paint(); } finally { LIGHT_X = 1; OUT = previousInk; LW = previousWidth; ctx.restore(); }
 }
 
 function paintPlayerRig(ctx, L, R, opt = {}) {
   inView(ctx, R, () => {
     if (!opt.noShadow) paintShadow(ctx, R);
     layerBackItems(ctx, R, null, L);
+    if (opt.approved) {
+      const jawX = R.head.x - (R.side ? 1 : 0);
+      const jawY = R.head.y + 5;
+      const collarY = R.shoulderY + 2;
+      const halfWidth = R.side ? 3.9 : 4.1;
+      blob(ctx, () => {
+        ctx.moveTo(jawX - halfWidth, jawY);
+        ctx.lineTo(jawX + halfWidth, jawY);
+        ctx.quadraticCurveTo(jawX + halfWidth - .4, collarY - 1, R.torsoX + halfWidth + .5, collarY);
+        ctx.lineTo(R.torsoX - halfWidth - .5, collarY);
+        ctx.quadraticCurveTo(jawX - halfWidth + .4, collarY - 1, jawX - halfWidth, jawY);
+        ctx.closePath();
+      }, L.skin, { shade: .45, hl: 0, lw: .5 });
+    }
     layerBody(ctx, R, L.skin, L);
     layerShoes(ctx, R, L.shoes, L);
     if (L.dress !== 'none') layerDress(ctx, R, L.dress, L);
     else { layerBottom(ctx, R, L.bottom, L); layerTop(ctx, R, L.top, L); }
     layerBackpackStraps(ctx, R, L.backpack, L);
-    layerHead(ctx, R, L.skin, L);
-    layerFace(ctx, R, null, L);
-    layerHairFront(ctx, R, null, L);
+    if (opt.approved) {
+      const expr = R.anim==='surprised' ? 'surprised' : R.anim==='happy' ? 'happy'
+        : L.expression==='grin' ? 'excited' : L.expression==='calm' ? 'thinking' : 'neutral';
+      const head=approvedHead(L,DIRS[R.dir],expr,R.approvedHair);
+      ctx.save();
+      // The master has an independently illustrated left profile.
+      if(R.fx<0)ctx.scale(-1,1);
+      if(head)ctx.drawImage(head,(R.fx*R.head.x)-152*72/603,
+        R.head.y-141*72/603,304*72/603,292*72/603);
+      ctx.restore();
+      if(!R.approvedHair)layerHairFront(ctx,R,null,L);
+    } else {
+      layerHead(ctx,R,L.skin,L);layerFace(ctx,R,null,L);layerHairFront(ctx,R,null,L);
+    }
+    if (R.crop && !R.up) {
+      const {x,y} = R.cropCenter;
+      ctx.save(); ctx.translate(x-9, y-10);
+      if (R.crop.startsWith('obj.')) picture(ctx, R.crop, 18);
+      else paintProduce(ctx, R.crop, 18);
+      ctx.restore();
+    }
     layerGlasses(ctx, R, L.glasses, L);
     layerHat(ctx, R, L.hat, L);
     layerHands(ctx, R, L.dress !== 'none' ? L.dress : L.top, L);
@@ -1160,7 +1260,123 @@ function paintPlayerRig(ctx, L, R, opt = {}) {
 /** Base-body build for a look (boy / girl). */
 export const buildFor = (L) => BODY_BUILDS[L.body] || CHILD;
 
-export function paintPlayer(ctx, outfit, dir, anim, frame) {
+function playerSheet(body, dir, anim) {
+  const motion = anim === 1 || anim === 8 ? 'walk' : 'idle';
+  return bitmap(`player.${body === 'girl' ? 'girl' : 'boy'}.${motion}.${DIRS[dir]}`);
+}
+
+function drawCharacterFrame(ctx, image, index, count, x, y, w, h) {
+  const width = image.width / count;
+  ctx.drawImage(image, index * width, 0, width, image.height, x, y, w, h);
+}
+
+// The approved strips contain one baked outfit per body. Other combinations
+// are composed from the existing directional clothing and character layers.
+export const sheetLooks = {
+  boy: { ...DEFAULT_OUTFIT, bottom: 'shorts_red' },
+  girl: { ...DEFAULT_OUTFIT, body: 'girl', hairstyle: 'pigtails', haircolor: 'dark',
+    eyes: 'sparkle', top: 'tee_stripe', bottom: 'skirt_pink', accessory: 'bow_pink' },
+};
+const outfitSlots = Object.keys(DEFAULT_OUTFIT);
+
+export function usesPlayerSheet(outfit) {
+  if (!outfit) return true;
+  const preset = sheetLooks[outfit.body];
+  return !!preset && outfitSlots.every(slot => outfit[slot] === preset[slot]);
+}
+
+const storyBuild=mkBuild({s:.81, headR:12.4, headY:-56, shoulderY:-42, hipY:-23,
+  torsoW:14.6,hipW:16.5,legGap:3.15,legW:4.4,armW:3.9,armLen:17.8,handR:2.2,footW:7,footH:4.1});
+
+const storyTurnBuild = { ...storyBuild, shoulderY: storyBuild.shoulderY - 2.2 };
+
+function storyPose(outfit,dir,anim,frame){
+  const L=resolveLook(outfit);
+  if(L.skinId==='skin2')L.skin='#ffe1cd';
+  L.skinShade=dark(L.skin,.15);L.skinDeep=dark(L.skin,.25);
+  L.hairShade=dark(L.hairColor,.32);L.hairLight=light(L.hairColor,.26);
+  const frontPose = dir === 0 || [3, 4, 5, 6].includes(anim) || (dir === 1 && anim === 10);
+  const R=rigFor(dir,anim,frame,frontPose ? storyBuild : storyTurnBuild);
+  R.head.y -= frontPose ? 2.2 : .3;
+  if (!TOP_SPEC[L.top]?.hood) R.head.y += 1;
+  R.approvedHair=L.hairstyle===(L.body==='boy'?'short':'pigtails');
+  return {L,R};
+}
+
+export function paintPlayer(ctx, outfit, dir, anim, frame, crop = null) {
+  const locomotion=anim===0 || anim===1;
+  if (!usesPlayerSheet(outfit) || !locomotion) {
+    const {L,R}=storyPose(outfit,dir,anim,frame);
+    if (crop) {
+      R.crop = crop;
+      R.cropCenter = { x: R.side ? 11 : 0, y: R.shoulderY + 11 };
+      for (const [i, arm] of R.arms.entries()) {
+        arm.hand = { x: R.cropCenter.x + (i ? 1 : -1) * (R.side ? 3 : 6), y: R.cropCenter.y + 3 };
+        // In profile the upper arm hangs down before the forearm reaches the grip.
+        arm.el = R.side
+          ? { x: arm.sh.x + (arm.hand.x - arm.sh.x) * .22, y: arm.hand.y + 1.5 * R.s }
+          : elbowFor(arm.sh, arm.hand, R.b.armLen, { x: i ? 1 : -1, y: 1 });
+        arm.layer = R.up || (R.side && !i) ? 'back' : 'over';
+      }
+    }
+    paintPlayerRig(ctx,L,R,{noShadow:true,approved:true});
+    return;
+  }
+  const image = playerSheet(outfit?.body, dir, anim);
+  if (!image) return;
+  const count = anim === 1 || anim === 8 ? 4 : 2;
+  const scale = 72 / 603;
+  drawCharacterFrame(ctx, image, frame % count, count,
+    -148 * scale, -603 * scale, 296 * scale, 613 * scale);
+}
+
+// The clinic chairs and home sofa face the camera. Keep the hips fixed as the feet idle.
+export function paintSeatedPlayer(ctx, outfit, frame) {
+  const { L, R } = storyPose(outfit, 0, 10, 0);
+  const cushionY = R.hipY + 2;
+  for (const [i, leg] of R.legs.entries()) {
+    const side = i ? 1 : -1;
+    leg.knee = { x: side * 5.6, y: cushionY + 3 };
+    leg.foot = { x: side * 5, y: cushionY + 13 + (i === frame ? 1 : 0) };
+    const arm = R.arms[i];
+    arm.hand = { x: side * 3.8, y: cushionY - 3 };
+    arm.el = elbowFor(arm.sh, arm.hand, R.b.armLen, { x: side, y: 1 });
+    arm.layer = 'over';
+  }
+  ctx.save();
+  ctx.translate(0, -cushionY);
+  paintPlayerRig(ctx, L, R, { noShadow: true, approved: true });
+  ctx.restore();
+}
+
+// Origin is the point where the pelvis rests on the chute or board.
+export function paintRidePose(ctx, outfit, kind, frame) {
+  const {L, R} = storyPose(outfit, 2, 10, 0);
+  const sliding = kind === 'slide';
+  const travel = Math.max(0, Math.min(1, (frame - 3) / 18));
+  const slope = sliding ? Math.sin(Math.PI * travel) : 0;
+  const rise = sliding ? 0 : Math.sin(frame * Math.PI / 12);
+  const seatY = R.hipY + 2;
+  for (let i = 0; i < 2; i++) {
+    const leg = R.legs[i], arm = R.arms[i];
+    leg.knee = { x: 8 + 2*i, y: seatY - 2 + 4*slope };
+    leg.foot = sliding
+      ? { x: 18 + 2*i, y: seatY + 3 + 10*slope }
+      : { x: 10 + 2*i - 2*rise, y: seatY + 11 - 2*rise };
+    arm.hand = sliding
+      ? { x: -5 - 3*i - 2*slope, y: seatY - 4 + i }
+      : { x: 15 - i, y: seatY - 12 + i };
+    arm.el = elbowFor(arm.sh, arm.hand, R.b.armLen, { x: -1, y: 1 });
+    arm.layer = i ? 'over' : 'back';
+  }
+  ctx.save();
+  if (sliding) ctx.rotate(-.08 - .08*slope);
+  ctx.translate(0, -seatY);
+  paintPlayerRig(ctx, L, R, { noShadow: true, approved: true });
+  ctx.restore();
+}
+
+export function paintTechnicalReference(ctx, outfit, dir, anim, frame) {
   const L = resolveLook(outfit);
   paintPlayerRig(ctx, L, rigFor(dir, anim, frame, buildFor(L)));
 }
@@ -1175,7 +1391,7 @@ function earsPaint(ctx, R, sp, phase) {
     const list = R.side ? [[-0.3, 0.2]] : [[-1, -0.35], [1, 0.35]];
     for (const [g, rot] of list) {
       const ex = R.side ? hx - 0.3 * r : hx + g * 0.92 * r;
-      blob(ctx, () => ell(ctx, ex, hy + 0.08 * r, 0.3 * r, 0.58 * r, R.side ? 0.25 : -rot), earFur, { shade: 1.2 * s, hl: 0 });
+      blob(ctx, () => ell(ctx, ex, hy + (sp.flop ? .72 : .08) * r, 0.3 * r, (sp.flop ? 1.24 : .75) * r, R.side ? 0.25 : -rot), earFur, { shade: 1.2 * s, hl: 0 });
     }
     return;
   }
@@ -1262,7 +1478,25 @@ function muzzle(ctx, R, sp) {
 function paintAnimalHead(ctx, R, sp) {
   const { x: hx, y: hy, r } = R.head, s = R.s;
   earsPaint(ctx, R, sp, 'back');
-  blob(ctx, () => ell(ctx, hx, hy, r * 1.06, r * 0.96), sp.fur, { shade: 2.6 * s, hl: 2 * s });
+  const cheek = sp.snout === 'fox' ? 1.22 : sp.snout === 'mouse' ? .94 : 1.03;
+  ctx.save(); ctx.translate(hx,hy); ctx.scale(r,r);
+  const face = () => {
+    ctx.moveTo(-.96,-.25);
+    ctx.bezierCurveTo(-.86,-1.16,.48,-1.31,.84,-.56);
+    if (R.side && !R.up) {
+      ctx.bezierCurveTo(.94,-.32,.85,-.06,1.10,.10);
+      ctx.bezierCurveTo(1.32,.25,1.18,.56,.86,.71);
+    } else {
+      ctx.bezierCurveTo(1.01,-.27,cheek,.05,cheek,.26);
+      ctx.quadraticCurveTo(cheek,.55,.79,.72);
+    }
+    ctx.bezierCurveTo(.45,1.05,-.40,1.04,-.78,.72);
+    ctx.bezierCurveTo(-1.06,.53,-1.11,.08,-.96,-.25); ctx.closePath();
+  };
+  const fur = ctx.createRadialGradient(-.35,-.5,.12,0,0,1.22);
+  fur.addColorStop(0,light(sp.fur,.09)); fur.addColorStop(1,dark(sp.fur,.075));
+  ctx.beginPath(); face(); ctx.fillStyle=fur; ctx.fill();
+  ctx.lineWidth=.055; ctx.strokeStyle=OUT; ctx.stroke(); ctx.restore();
   if (sp.tabby) {
     const st = dark(sp.fur, 0.22);
     if (R.side) line(ctx, () => { for (const k of [-0.5, -0.25, 0]) { ctx.moveTo(hx + k * r, hy - 0.95 * r); ctx.lineTo(hx + k * r + 0.05 * r, hy - 0.65 * r); } }, st, 1.8 * s);
@@ -1313,7 +1547,7 @@ function paintProp(ctx, R, stage, D) {
   const s = R.s, h1 = R.arms[1].hand, h0 = R.arms[0].hand;
   if (P.kind === 'dough' && stage === 'mid') {
     blob(ctx, () => ell(ctx, P.x, P.y + 1 * s, (11 + P.sq * 2) * s, (6.5 - P.sq * 1.2) * s), '#fff1d6', { shade: 1.4 * s, pattern: () => { ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); circ(ctx, P.x - 6 * s, P.y - 1 * s, 0.9 * s); circ(ctx, P.x + 6 * s, P.y - 1.5 * s, 0.7 * s); ctx.fill(); } });
-  } else if (P.kind === 'can' && stage === 'top') {
+  } else if (P.kind === 'can' && stage === 'mid') {
     ctx.save(); ctx.translate(h1.x + 1 * s, h1.y + 4.5 * s); ctx.rotate(P.tilt);
     const col = '#9fcbea';
     limb(ctx, () => { ctx.moveTo(4 * s, -1 * s); ctx.lineTo(10 * s, -6 * s); }, 2 * s, col, 1.5);
@@ -1324,7 +1558,12 @@ function paintProp(ctx, R, stage, D) {
     if (P.drops) {
       const ang = P.tilt, cx = h1.x + 1 * s + Math.cos(ang) * 10.5 * s + Math.sin(ang) * 6.5 * s, cy = h1.y + 4.5 * s + Math.sin(ang) * 10.5 * s - Math.cos(ang) * 6.5 * s;
       ctx.fillStyle = '#7fc4ee';
-      for (const [dx, dy] of [[2, 3], [3.5, 7], [1.5, 10]]) { ctx.beginPath(); ell(ctx, cx + dx * s, cy + dy * s, 0.9 * s, 1.3 * s); ctx.fill(); }
+      for (let i = 0; i < 6; i++) {
+        const t = (i / 6 + P.phase * 2) % 1;
+        ctx.beginPath();
+        ell(ctx, cx + (2 + 9*t)*s, cy + (1 + 24*t*t)*s, .85*s, (1+t)*s);
+        ctx.fill();
+      }
     }
   } else if (P.kind === 'binoc' && stage === 'top') {
     if (R.up) return;
@@ -1356,7 +1595,7 @@ function paintProp(ctx, R, stage, D) {
       blob(ctx, () => rr(ctx, p.x - 5 * s, p.y - 6 * s, 10 * s, 11 * s, 1.5 * s), '#7fc6b6', { shade: 1 * s, hl: 0, pattern: () => { ctx.fillStyle = '#fffaf0'; ctx.fillRect(p.x - 5 * s, p.y + 3.5 * s, 10 * s, 1.5 * s); } });
       blob(ctx, () => starPath(ctx, p.x, p.y - 1.5 * s, 2.5 * s, 1.1 * s), PAL.yellow, { shade: 0, hl: 0, lw: 1 });
     }
-    if (stage === 'top') {
+    if (stage === 'top' && !R.resident) {
       const A = R.arms[1], dx = A.hand.x - A.el.x, dy = A.hand.y - A.el.y, d = Math.hypot(dx, dy) || 1;
       limb(ctx, () => { ctx.moveTo(A.hand.x, A.hand.y); ctx.lineTo(A.hand.x + (dx / d) * 4 * s, A.hand.y + (dy / d) * 4 * s); }, 1.8 * s, D.paw, 1.3);
     }
@@ -1410,12 +1649,13 @@ function explorerHat(ctx, R) {
   blob(ctx, () => rr(ctx, hx + ox - 0.62 * r, hy - 0.92 * r, 1.24 * r, 0.2 * r, 0.08 * r), '#a8845e', { shade: 0, hl: 0, lw: 1.5 });
 }
 function beret(ctx, R) {
-  const { x: hx, y: hy, r } = R.head, s = R.s, col = '#e57f9b', g = R.up ? -1 : 1;
+  const { x: hx, y: hy, r } = R.head, s = R.s, col = '#ac716b', g = R.up ? -1 : 1;
   blob(ctx, () => ell(ctx, hx + g * 0.15 * r, hy - 0.82 * r, 0.88 * r, 0.36 * r, -g * 0.15), col, { shade: 1.4 * s });
   blob(ctx, () => rr(ctx, hx + g * 0.1 * r - 1 * s, hy - 1.24 * r, 2 * s, 3 * s, 1 * s), dark(col, 0.1), { shade: 0, hl: 0, lw: 1.3 });
 }
 function earFlower(ctx, R) {
   const { x: hx, y: hy, r } = R.head;
+  if (R.side && R.dir === 2) return;
   const p = R.side ? { x: hx - 0.2 * r, y: hy - 0.95 * r } : { x: hx + (R.up ? -0.42 : 0.42) * r, y: hy - 0.98 * r };
   flower(ctx, p.x, p.y, 0.14 * r, '#f59ac0');
 }
@@ -1453,7 +1693,7 @@ function splatters(ctx, R, x0, y0) {
   }
 }
 
-const EMMA_LOOK = { skin: PAL.skin[3], hairstyle: 'emma', hairColor: '#5a4250', eyes: 'round', expression: 'smile', hat: 'none' };
+const EMMA_LOOK = { skin: '#dcaa87', hairstyle: 'emma', hairColor: '#644638', eyes: 'round', expression: 'smile', hat: 'none' };
 
 const NPC_DEFS = {
   benny: {
@@ -1462,14 +1702,15 @@ const NPC_DEFS = {
     torso: apron, hat: chefHat, top: -104,
   },
   mimi: {
-    build: mkBuild({ work: 'water' }),
+    build: mkBuild({ headR: 11.5, headY: -66, shoulderY: -55, hipY: -25, armLen: 23, work: 'water' }),
     sp: { fur: '#fbf3ea', earInner: '#f9c6d7', ear: 'long', snout: 'rabbit', tail: 'cotton', eyes: 'sparkle', mouth: 'w' },
-    sleeve: { color: '#fbe7a8', len: 0.45 },
-    feet: (ctx, R) => { for (const i of [0, 1]) paintShoe(ctx, R, i, 'boots_yellow', null, '#f7d859'); },
-    bottom: (ctx, R) => paintPants(ctx, R, '#8fcf86', { stop: 3.5, cuff: true }),
+    sleeve: { color: '#efd19a', len: 0.45 },
+    footwear: { boot:true,color:'#d8a753' },
+    feet: (ctx, R) => { for (const i of [0, 1]) paintShoe(ctx, R, i, 'boots_yellow', null, '#d8a753'); },
+    bottom: (ctx, R) => paintPants(ctx, R, '#95a575', { stop: 3.5, cuff: true }),
     torso: (ctx, R) => {
-      const s = R.s, x = R.torsoX, y = R.shoulderY, tw = R.torsoW, g = '#8fcf86';
-      paintTopGarment(ctx, R, { color: '#fbe7a8' });
+      const s = R.s, x = R.torsoX, y = R.shoulderY, tw = R.torsoW, g = '#95a575';
+      paintTopGarment(ctx, R, { color: '#efd19a' });
       if (R.up) {
         line(ctx, () => { ctx.moveTo(x - tw * 0.32, y); ctx.lineTo(x + tw * 0.2, R.waistY); ctx.moveTo(x + tw * 0.32, y); ctx.lineTo(x - tw * 0.2, R.waistY); }, OUT, 4.6 * s);
         line(ctx, () => { ctx.moveTo(x - tw * 0.32, y); ctx.lineTo(x + tw * 0.2, R.waistY); ctx.moveTo(x + tw * 0.32, y); ctx.lineTo(x - tw * 0.2, R.waistY); }, g, 2.6 * s);
@@ -1488,28 +1729,29 @@ const NPC_DEFS = {
     hat: earFlower, top: -91,
   },
   oliver: {
-    build: mkBuild({ work: 'binoculars' }),
-    sp: { fur: '#f6a463', muzzle: '#fff3e2', ear: 'pointy', earInner: '#fff3e2', earTip: '#8a5a4a', snout: 'fox', tail: 'fox', paw: '#8a5a4a' },
-    sleeve: { color: '#e2cf9e', len: 0.45 },
+    build: mkBuild({ headR: 13, headY: -66, shoulderY: -53, hipY: -28, armLen: 23, work: 'binoculars' }),
+    sp: { fur: '#cb8658', muzzle: '#fff3e2', ear: 'pointy', earInner: '#fff3e2', earTip: '#8a5a4a', snout: 'fox', tail: 'fox', paw: '#8a5a4a' },
+    sleeve: { color: '#c6a281', len: 0.45 },
     feet: (ctx, R) => { for (const i of [0, 1]) paintShoe(ctx, R, i, 'boots_yellow', null, '#b88560'); },
-    bottom: (ctx, R) => paintPants(ctx, R, '#a8845e', { frac: 0.5, cuff: true }),
+    bottom: (ctx, R) => paintPants(ctx, R, '#866047', { frac: 0.5, cuff: true }),
     back: (ctx, R) => smallPack(ctx, R, 'back'),
     torso: (ctx, R) => {
       const s = R.s;
-      paintTopGarment(ctx, R, { color: '#e2cf9e', collar: false });
-      if (!R.up && !R.side) for (const g of [-1, 1]) blob(ctx, () => rr(ctx, R.torsoX + g * 5 * s - 2.5 * s, R.shoulderY + 6 * s, 5 * s, 4 * s, 1 * s), dark('#e2cf9e', 0.08), { shade: 0, hl: 0, lw: 1.3 });
+      paintTopGarment(ctx, R, { color: '#c6a281', collar: false });
+      if (!R.up && !R.side) for (const g of [-1, 1]) blob(ctx, () => rr(ctx, R.torsoX + g * 5 * s - 2.5 * s, R.shoulderY + 6 * s, 5 * s, 4 * s, 1 * s), dark('#c6a281', 0.08), { shade: 0, hl: 0, lw: 1.3 });
       smallPack(ctx, R, 'straps');
       binocOnChest(ctx, R);
     },
+    footwear: { boot:true,color:'#966e50' },
     hat: explorerHat, front: (ctx, R) => smallPack(ctx, R, 'top'), top: -83,
   },
   luna: {
-    build: mkBuild({ work: 'paint' }),
-    sp: { fur: '#cbbfd6', muzzle: '#f2ecf5', ear: 'pointy', earInner: '#f6c1d4', snout: 'cat', tail: 'cat', eyes: 'sleepy', mouth: 'w' },
-    sleeve: { color: '#fffaf0', len: 0.62, cuff: true, cuffColor: '#f2e6d4' },
+    build: mkBuild({ headR: 13, headY: -63, shoulderY: -49, hipY: -23, armLen: 22, work: 'paint' }),
+    sp: { fur: '#c1a6c4', muzzle: '#f2ecf5', ear: 'pointy', earInner: '#f6c1d4', snout: 'cat', tail: 'cat', eyes: 'round', mouth: 'w' },
+    sleeve: { color: '#f6e4cd', len: 0.62, cuff: true, cuffColor: '#f2e6d4' },
     torso: (ctx, R) => {
       const s = R.s;
-      paintDressBody(ctx, R, { color: '#fffaf0', len: 4.5, flare: 3 });
+      paintDressBody(ctx, R, { color: '#f6e4cd', len: 4.5, flare: 3 });
       ctx.save(); ctx.beginPath(); torsoPath(ctx, R, 0.6 * s, R.waistY + 2 * s); skirtPath(ctx, R, 4.5, 3); ctx.clip();
       if (!R.up) splatters(ctx, R, R.torsoX, R.shoulderY + 3 * s);
       ctx.restore();
@@ -1518,7 +1760,7 @@ const NPC_DEFS = {
   },
   emma: {
     build: mkBuild({ headR: 15, headY: -84, shoulderY: -69, hipY: -38, torsoW: 22, hipW: 24, legGap: 4.5, legW: 7, armW: 5.5, armLen: 27, handR: 3.3, footW: 9, footH: 5.5, work: 'point' }),
-    human: EMMA_LOOK,
+    human: EMMA_LOOK, footwear: { color:'#ab735a' },
     sp: { fur: PAL.skin[3] },
     sleeve: { color: '#f4a3a0', len: 0.86, cuff: true },
     feet: (ctx, R) => { for (const i of [0, 1]) paintShoe(ctx, R, i, 'flats', null, '#b06f5a'); },
@@ -1530,18 +1772,18 @@ const NPC_DEFS = {
         const vx = R.side ? x + R.torsoW * 0.32 : x;
         blob(ctx, () => { ctx.moveTo(vx - (R.side ? 1.5 : 3.5) * s, y); ctx.lineTo(vx + 3.5 * s, y); ctx.lineTo(vx + 1.6 * s, R.hipY + 3 * s); ctx.lineTo(vx - 1.6 * s, R.hipY + 3 * s); ctx.closePath(); }, '#fff6e8', { shade: 0, hl: 0, lw: 1.6 });
         ctx.fillStyle = '#fff6e8';
-        if (!R.side) for (let k = 0; k < 3; k++) { blob(ctx, () => circ(ctx, x - 3 * s, y + (8 + k * 7) * s, 0.9 * s), '#fffaf0', { shade: 0, hl: 0, lw: 1 }); }
+        if (!R.side) for (let k = 0; k < 3; k++) { blob(ctx, () => circ(ctx, x - 3 * s, y + (8 + k * 7) * s, 0.9 * s), '#f6e4cd', { shade: 0, hl: 0, lw: 1 }); }
       }
     },
     top: -108,
   },
   max: {
-    build: mkBuild({ s: 0.92, headR: 16.5, headY: -43, shoulderY: -28, hipY: -11.5, torsoW: 19, hipW: 21, legGap: 4.6, legW: 7, armW: 5.6, armLen: 11.5, handR: 3.4, footW: 9.5, footH: 5.5, work: 'ball' }),
-    sp: { fur: '#f7e2bf', muzzle: '#fffaf0', ear: 'floppy', earFur: '#d9a77e', snout: 'dog', tail: 'dog', tailCol: '#e9c194', belly: true },
+    build: mkBuild({ s: 0.92, headR: 12.8, headY: -49, shoulderY: -36, hipY: -16, torsoW: 19, hipW: 21, legGap: 4.6, legW: 7, armW: 5.6, armLen: 17, handR: 3.4, footW: 9.5, footH: 5.5, work: 'ball' }),
+    sp: { fur: '#f7e2bf', muzzle: '#f6e4cd', ear: 'floppy', earFur: '#d9a77e', snout: 'dog', tail: 'dog', tailCol: '#e9c194', belly: true },
     front: bandana, top: -64,
   },
   pip: {
-    build: mkBuild({ sitEat: true }),
+    build: mkBuild({ headR: 12, headY: -60, shoulderY: -47, hipY: -24, armLen: 21, sitEat: true }),
     sp: { fur: '#f8c3d2', earInner: '#f39bb5', ear: 'pig', snout: 'pig', snoutCol: '#f4a3bb', nose: '#e07c9a', tail: 'pig', paw: '#f4a9be' },
     sleeve: { color: '#ffffff', len: 0.45 },
     bottom: (ctx, R) => paintPants(ctx, R, '#9fcbea', { frac: 0.5, cuff: true }),
@@ -1549,31 +1791,31 @@ const NPC_DEFS = {
     front: bowTie, top: -77,
   },
   coco: {
-    build: mkBuild({ sitEat: true }),
+    build: mkBuild({ headR: 12, headY: -60, shoulderY: -47, hipY: -24, armLen: 21, sitEat: true }),
     sp: { fur: '#cfc8d4', earInner: '#f6c1d4', ear: 'round', earR: 0.48, snout: 'mouse', nose: '#f08aa6', tail: 'mouse', tailCol: '#f3b6c8', eyes: 'sparkle', mouth: 'w' },
-    sleeve: { color: '#d8c2f2', len: 0.32, puff: true },
-    torso: (ctx, R) => paintDressBody(ctx, R, { color: '#d8c2f2', collar: true }),
+    sleeve: { color: '#b6a0bd', len: 0.32, puff: true },
+    torso: (ctx, R) => paintDressBody(ctx, R, { color: '#b6a0bd', collar: true }),
     top: -79,
   },
   kiki: {
-    build: mkBuild({ sitEat: true }),
+    build: mkBuild({ headR: 12, headY: -60, shoulderY: -47, hipY: -24, armLen: 21, sitEat: true }),
     sp: { fur: '#c2b9c4', earInner: '#f6c1d4', ear: 'pointy', snout: 'cat', tail: 'cat', tabby: true, mouth: 'w' },
-    sleeve: { color: '#f9d76a', len: 0.88, cuff: true },
+    sleeve: { color: '#dfae62', len: 0.88, cuff: true },
     torso: (ctx, R) => {
       const s = R.s, x = R.torsoX, y = R.shoulderY;
-      if (!R.up) hood(ctx, R, '#f9d76a');
-      paintDressBody(ctx, R, { color: '#f9d76a', len: 5, flare: 3 });
-      if (R.up) hood(ctx, R, '#f9d76a');
+      if (!R.up) hood(ctx, R, '#dfae62');
+      paintDressBody(ctx, R, { color: '#dfae62', len: 5, flare: 3 });
+      if (R.up) hood(ctx, R, '#dfae62');
       else if (!R.side) for (let k = 0; k < 3; k++) blob(ctx, () => rr(ctx, x - 2 * s, y + (5 + k * 6) * s, 4 * s, 1.6 * s, 0.8 * s), '#ffffff', { shade: 0, hl: 0, lw: 1.1 });
     },
     top: -79,
   },
   bun: {
-    build: mkBuild({ sitEat: true }),
-    sp: { fur: '#c39470', muzzle: '#f3dcc0', earInner: '#f6c1d4', ear: 'long', flop: true, snout: 'rabbit', tail: 'cotton', tailCol: '#fff3e2' },
-    sleeve: { color: '#a8dcc6', len: 0.86, cuff: true },
-    torso: (ctx, R) => paintTopGarment(ctx, R, { color: '#a8dcc6', hem: 1.5 }),
-    front: (ctx, R) => paintScarf(ctx, R, '#ef7f7c', '#fff6e8'), top: -91,
+    build: mkBuild({ headR: 12, headY: -60, shoulderY: -47, hipY: -24, armLen: 21, sitEat: true }),
+    sp: { fur: '#bd8c61', muzzle: '#f3dcc0', earInner: '#f6c1d4', ear: 'floppy', flop: true, snout: 'rabbit', tail: 'cotton', tailCol: '#fff3e2' },
+    sleeve: { color: '#96a688', len: 0.86, cuff: true },
+    torso: (ctx, R) => paintTopGarment(ctx, R, { color: '#96a688', hem: 1.5 }),
+    front: (ctx, R) => paintScarf(ctx, R, '#c58267', '#fff6e8'), top: -91,
   },
 };
 
@@ -1585,8 +1827,13 @@ function paintNpcRig(ctx, D, R, opt = {}) {
   if (!R.up) paintTail(ctx, R, sp);
   if (D.human) paintHair(ctx, R, D.human, 'back');
   if (D.back) D.back(ctx, R);
-  paintLegs(ctx, R, D.human ? D.human.skin : sp.fur);
-  if (D.feet) D.feet(ctx, R); else for (const i of [0, 1]) paintShoe(ctx, R, i, 'paw', null, dark(paw, 0.06));
+  if (R.resident) {
+    R.handType = D.human ? 'human' : sp.snout === 'pig' ? 'hoof' : 'paw';
+    for (const i of [0,1]) residentLeg(ctx,R,i,R.side && i===0 && !D.human ? dark(sp.fur,.16) : D.human ? D.human.skin : sp.fur,D.footwear);
+  } else {
+    paintLegs(ctx, R, D.human ? D.human.skin : sp.fur);
+    if (D.feet) D.feet(ctx, R); else for (const i of [0, 1]) paintShoe(ctx, R, i, 'paw', null, dark(paw, 0.06));
+  }
   if (D.bottom) D.bottom(ctx, R);
   armPass(ctx, R, 'back', paw, D.sleeve);
   blob(ctx, () => torsoPath(ctx, R), sp.fur, { shade: 2 * s });
@@ -1595,10 +1842,11 @@ function paintNpcRig(ctx, D, R, opt = {}) {
   if (R.up) paintTail(ctx, R, sp);
   paintProp(ctx, R, 'mid', D);
   armPass(ctx, R, 'front', paw, D.sleeve);
-  if (D.human) {
+  if (D.human && R.side && R.resident) emmaProfile(ctx,R,D.human);
+  else if (D.human) {
     layerHead(ctx, R, D.human.skin); layerFace(ctx, R, null, D.human); paintHair(ctx, R, D.human, 'front');
-    paintGlassesItem(ctx, R, 'glasses_round');
-  } else paintAnimalHead(ctx, R, sp);
+  } else if (R.resident && R.side) animalProfile(ctx,R,sp);
+  else paintAnimalHead(ctx, R, sp);
   if (D.hat) D.hat(ctx, R);
   armPass(ctx, R, 'over', paw, D.sleeve);
   paintProp(ctx, R, 'top', { paw });
@@ -1607,33 +1855,55 @@ function paintNpcRig(ctx, D, R, opt = {}) {
 }
 
 export function paintNpc(ctx, id, dir, anim, frame) {
-  const D = NPC_DEFS[id]; if (!D) return;
-  paintNpcRig(ctx, D, rigFor(dir, anim, frame, D.build));
+  if (id === 'benny' && dir < 4) {
+    paintBenny(ctx, anim === 6 || anim === 9 ? 0 : dir, anim, frame);
+    return;
+  }
+  const def = NPC_DEFS[id], art = NPC[id];
+  if (!def || !art) return;
+  if (dir === 4) {
+    const reference = bitmap('npc.' + id);
+    if (reference) ctx.drawImage(reference, reference.width * .8, 0, reference.width / 5,
+      reference.height, -art.ax, -art.ay, art.w, art.h);
+    return;
+  }
+  ctx.save();
+  const scale = art.ay / Math.abs(def.top);
+  ctx.scale(scale,scale);
+  const pose = rigFor(dir, anim, frame, def.build, true);
+  if (!def.human && pose.side && pose.anim === 'walk') sideStride(pose,frame,def.sp);
+  paintNpcRig(ctx, def, pose, { noShadow: true });
+  ctx.restore();
 }
 
 export function headTop(id) {
+  if (NPC[id]) return -NPC[id].ay;
   if (id === 'player') return -83;
   return NPC_DEFS[id] ? NPC_DEFS[id].top : -80;
 }
 
 // ---------------------------------------------------------------- portraits and icons
 export function paintPortrait(ctx, id, size, outfit) {
-  const D = NPC_DEFS[id];
-  const b = D ? D.build : buildFor(resolveLook(outfit));
-  const R = rigFor(0, 0, 0, b);
-  const top = (D ? D.top : -81) - 2, bot = b.shoulderY + b.headR * 0.75;
-  const ext = Math.max(bot - top, b.headR * 3);
-  const sc = (size * 0.96) / ext;
-  ctx.save();
-  ctx.beginPath(); ctx.rect(0, 0, size, size); ctx.clip();
-  ctx.translate(size / 2, size * 0.02 + (size * 0.96 - (bot - top) * sc) / 2);
-  ctx.scale(sc, sc); ctx.translate(0, -top);
-  if (D) paintNpcRig(ctx, D, R, { noShadow: true });
-  else {
-    const L = resolveLook(outfit);
-    if (L.expression === 'calm') L.expression = 'smile';
-    paintPlayerRig(ctx, L, R, { noShadow: true });
+  if (!NPC_DEFS[id] && usesPlayerSheet(outfit)) {
+    const image = playerSheet(outfit?.body, 0, 0);
+    if (image) ctx.drawImage(image, 0, 0, image.width / 2, image.height * .48, 0, 0, size, size);
+    return;
   }
+  if (!NPC_DEFS[id]) {
+    ctx.save();ctx.beginPath();ctx.rect(0,0,size,size);ctx.clip();
+    const scale=size/36;
+    ctx.translate(size/2,73*scale);ctx.scale(scale,scale);
+    paintPlayer(ctx,outfit,0,0,0);ctx.restore();return;
+  }
+  const height = -headTop(id);
+  const scale = size / (height * .57);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, size, size);
+  ctx.clip();
+  ctx.translate(size / 2, height * scale);
+  ctx.scale(scale, scale);
+  paintNpc(ctx, id, 0, 0, 0);
   ctx.restore();
 }
 

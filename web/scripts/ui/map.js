@@ -1,3 +1,4 @@
+import { trackArt } from '../art/raster.js';
 // Town map: a miniature painting of the whole town with big picture buttons for each place.
 // Tapping a place walks the child there (leaving the current building first), so nobody gets lost.
 
@@ -12,7 +13,8 @@ const PLACE_ICON = {
   square: 'prop.fountain', playground: 'prop.slide', garden: 'prop.veg_tomato', pond: 'prop.duck',
 };
 const SCALE = 0.5;
-let cached = null;
+let townImage = null;
+
 
 function paintTown(scene) {
   const w = scene.w * TILE, hgt = scene.h * TILE;
@@ -45,9 +47,14 @@ function parseScene(lines) {
 
 export function openMap(app) {
   const scene = parseScene(app.core.cmdLines('scene info town'));
-  if (!cached) cached = paintTown(scene);
-  const view = h('canvas', { width: cached.width, height: cached.height, role: 'img', 'aria-label': t('map.title') });
-  view.getContext('2d').drawImage(cached, 0, 0);
+
+  const view = h('canvas', { width: Math.ceil(scene.w*TILE*SCALE), height: Math.ceil(scene.h*TILE*SCALE), role: 'img', 'aria-label': t('map.title') });
+  function draw() {
+    townImage = trackArt(() => paintTown(scene),draw);
+    view.getContext('2d').drawImage(townImage,0,0);
+  }
+  if (townImage) view.getContext('2d').drawImage(townImage,0,0);
+  else draw();
   const box = h('div', { class: 'mapbox' }, view);
   const pos = (tx, ty) => ({ left: ((tx + 0.5) / scene.w) * 100 + '%', top: ((ty + 0.5) / scene.h) * 100 + '%' });
 

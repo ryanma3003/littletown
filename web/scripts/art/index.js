@@ -1,3 +1,4 @@
+import { picture } from './raster.js';
 // One entry point for every "picture" shown in the DOM UI (cards, rewards, book, map).
 // Ids are prefixed by family; anything unprefixed is a learning picture (pictures.js).
 //
@@ -18,6 +19,7 @@ import { PROP_ART, paintProp } from './environment.js';
 export { paintIllustration };
 
 export function paintPicture(ctx, id, size, extra) {
+  if (!id.startsWith('npc.') && picture(ctx,id,size)) return;
   const dot = id.indexOf('.');
   const family = dot < 0 ? id : id.slice(0, dot);
   const rest = dot < 0 ? '' : id.slice(dot + 1);

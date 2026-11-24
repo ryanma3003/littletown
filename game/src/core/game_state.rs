@@ -38,10 +38,12 @@ pub const IN_VIEW_H: usize = 8;
 
 /// Fade duration for scene changes (each half).
 pub const FADE: f32 = 0.28;
+pub const SLEEP_SECONDS: f32 = 5.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Fade {
     None,
+    Sleeping,
     Out,
     In,
 }
@@ -64,7 +66,7 @@ impl Transition {
 
     pub fn alpha(&self) -> f32 {
         match self.fade {
-            Fade::None => 0.0,
+            Fade::None | Fade::Sleeping => 0.0,
             Fade::Out => (self.t / FADE).min(1.0),
             Fade::In => 1.0 - (self.t / FADE).min(1.0),
         }
@@ -98,6 +100,7 @@ pub struct Game {
     pub npcs: Vec<Npc>,
     pub cafe: Cafe,
     pub kitchen: Kitchen,
+    pub surfaces: std::collections::BTreeMap<(usize, usize), crate::activities::cooking::Dish>,
     pub puzzle: Option<PuzzleSession>,
     pub effects: Effects,
     pub transition: Transition,
@@ -112,6 +115,8 @@ pub struct Game {
     /// Clinic pets cared for (bit per pet, reset by sleeping).
     pub healed: u8,
     pub talking_to: Option<usize>,
+    /// Resident whose optional helping activity is selected.
+    pub request_owner: Option<usize>,
     pub pending_goto: Option<Vec2>,
     /// Whether the player moved during the last simulation step.
     pub moved: bool,
@@ -141,6 +146,7 @@ impl Game {
             npcs: Vec::new(),
             cafe: Cafe::default(),
             kitchen: Kitchen::default(),
+            surfaces: Default::default(),
             puzzle: None,
             effects: Effects::default(),
             transition: Transition { fade: Fade::None, t: 0.0, scene: 0, pos: Vec2::ZERO, dir: Dir::Down, sleep: false },
@@ -152,6 +158,7 @@ impl Game {
             dirty: false,
             healed: 0,
             talking_to: None,
+            request_owner: None,
             pending_goto: None,
             moved: false,
         }
@@ -173,6 +180,19 @@ impl Game {
         let bakery = self.data.scene_index("bakery").ok_or("no bakery")?;
         let bakery_rt = SceneRuntime::build(&self.data, bakery, |_| true, |_| false);
         self.cafe = Cafe::setup(&self.data, &bakery_rt);
+        self.surfaces.clear();
+        self.player.carrying = None;
+        for (scene, def) in self.data.scenes.iter().enumerate() {
+            for (index, prop) in def.props.iter().enumerate() {
+                if self.data.props[prop.kind].interact == Interaction::Surface && !prop.variant.is_empty() {
+                    let ingredient = self.data.recipes.ingredient(&prop.variant)
+                        .ok_or_else(|| format!("unknown surface ingredient {}", prop.variant))?;
+                    let mut dish = crate::activities::cooking::Dish::new(crate::activities::cooking::Container::Board);
+                    dish.items.push(ingredient);
+                    self.surfaces.insert((scene, index), dish);
+                }
+            }
+        }
         self.ready = true;
         self.start_at_home();
         Ok(())
@@ -209,6 +229,9 @@ impl Game {
 
     /// Switch scene immediately (the fade is handled by [`Game::begin_transition`]).
     pub fn enter_scene(&mut self, index: usize, pos: Vec2, dir: Dir) {
+        if let Some(i) = self.talking_to.take() {
+            crate::npc::behaviour::end_interaction(&mut self.npcs[i], None);
+        }
         self.scene = self.build_scene(index);
         self.apply_scene_states();
         self.player.mover.teleport(pos);
@@ -232,8 +255,23 @@ impl Game {
     /// Prop states that depend on progress (happy clinic pets).
     pub(crate) fn apply_scene_states(&mut self) {
         let basket = self.data.prop_kind("pet_basket");
+        let harvest = self.data.prop_kind("harvest_basket");
+        let packed = self.progress.value("home_toys");
+        let held = self.player.carrying.as_ref().map(|item| item.container);
+        let toy = self.data.prop_kind("floor_toy");
+        let toybox = self.data.prop_kind("toybox");
+        let contents = crate::activities::interactions::BASKET_CROPS.iter().enumerate()
+            .fold(0u8, |bits, (i, (_, key))| bits | ((self.progress.value(key).min(2) as u8) << (2*i)));
         let def = &self.data.scenes[self.scene.index];
         for (i, p) in self.scene.props.iter_mut().enumerate() {
+            if Some(p.kind) == toybox { p.state = packed as u8; }
+            if Some(p.kind) == toy {
+                if let Some((slot, &id)) = crate::activities::interactions::HOME_TOYS.iter()
+                    .enumerate().find(|(_, id)| **id == def.props[i].variant) {
+                    p.visible = packed & (1 << slot) == 0 && held != Some(crate::activities::cooking::Container::Toy(id));
+                }
+            }
+            if Some(p.kind) == harvest { p.state = contents; }
             if Some(p.kind) == basket {
                 let pet = &def.props[i].variant;
                 if let Some(bit) = crate::activities::puzzles::pet_bit(pet) {
@@ -243,11 +281,22 @@ impl Game {
         }
     }
 
+    // Opening and closing use the same leaf artwork in opposite phase order.
+    pub(crate) fn animate_door(&mut self, destination: usize, state: u8) {
+        let name = &self.data.scenes[destination].name;
+        if let Some(door) = self.scene.props.iter_mut().find(|p|
+            matches!(&self.data.props[p.kind].interact, crate::activities::interactions::Interaction::Enter(id) if id == name)) {
+            door.state = state;
+            door.timer = FADE;
+        }
+    }
+
     pub fn begin_transition(&mut self, scene: usize, pos: Vec2, dir: Dir) {
         if self.transition.active() {
             return;
         }
         self.player.mover.clear_path();
+        self.animate_door(scene, 3);
         self.transition = Transition { fade: Fade::Out, t: 0.0, scene, pos, dir, sleep: false };
         emit!(self.events, "sfx door");
     }
@@ -307,6 +356,8 @@ impl Game {
     pub fn import_save(&mut self, text: &str) -> Result<(), SaveError> {
         let d = save::read(text)?;
         self.progress = d.progress;
+        self.request_owner = self.data.npcs.iter().position(|n| n.request.is_some()
+            && self.progress.value(&format!("help_{}", n.id)) == 1);
         self.settings = d.settings;
         let mut outfit = Outfit::defaults(&self.data.wardrobe);
         for (slot, id) in &d.outfit {

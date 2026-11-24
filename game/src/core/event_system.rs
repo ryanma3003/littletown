@@ -12,6 +12,10 @@ pub struct EventQueue {
 
 impl EventQueue {
     pub fn push(&mut self, args: std::fmt::Arguments) {
+        // The browser drains once per frame. Bound undrained feedback in a stalled client.
+        if self.buf.len() >= 32 * 1024 {
+            return;
+        }
         let _ = self.buf.write_fmt(args);
         self.buf.push('\n');
     }

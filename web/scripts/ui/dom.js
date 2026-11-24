@@ -1,3 +1,4 @@
+import { trackArt } from '../art/raster.js';
 // Small DOM helpers shared by every screen, plus the overlay stack. While any overlay is open
 // the world is paused for input (the Rust core gets `ui blocking`), but keeps animating.
 
@@ -41,7 +42,9 @@ export function pic(size, paint, cls) {
   return c;
 }
 
+const latestPaint = new WeakMap();
 export function repaint(canvas, size, paint) {
+  latestPaint.set(canvas,paint);
   const ctx = canvas.getContext('2d');
   const dpr = canvas.width / size;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -50,7 +53,9 @@ export function repaint(canvas, size, paint) {
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   try {
-    paint(ctx, size);
+    trackArt(() => paint(ctx,size), () => {
+      if (latestPaint.get(canvas) === paint) repaint(canvas,size,paint);
+    });
   } catch (e) {
     console.error('picture paint failed', e);
   }

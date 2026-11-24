@@ -1,3 +1,4 @@
+import { trackArt } from '../art/raster.js';
 // Sprite cache: procedural painters are baked once into small canvases ("sprites") the first
 // time they are needed, at the current render resolution. Entries not drawn recently are
 // evicted when the byte budget is exceeded, which is how scene assets are released after the
@@ -43,7 +44,9 @@ export class SpriteCache {
       c.lineJoin = 'round';
       c.lineCap = 'round';
       try {
-        paint(c);
+        trackArt(() => paint(c), () => {
+          if (this.map.get(key) === e) { this.map.delete(key); this.bytes -= e.bytes; }
+        });
       } catch (err) {
         console.error('paint failed', key, err);
       }

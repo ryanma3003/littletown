@@ -6,6 +6,12 @@ pub enum Interaction {
     None,
     /// Building door leading into the named scene.
     Enter(String),
+    Surface,
+    Inspect,
+    Basket,
+    TidyToy,
+    ToyBox,
+    Harvest(&'static str),
     Wardrobe,
     Cook,
     Book,
@@ -17,6 +23,13 @@ pub enum Interaction {
     Play(String),
     Sound(String),
 }
+
+pub const HOME_TOYS: [&str; 3] = ["ball", "teddy", "bus"];
+pub const ALL_TOYS: u16 = (1 << HOME_TOYS.len()) - 1;
+
+pub const BASKET_CROPS: [(&str, &str); 3] = [
+    ("carrot", "basket_carrot"), ("tomato", "basket_tomato"), ("cabbage", "basket_cabbage"),
+];
 
 /// Small everyday activities that play out directly in the world.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -72,6 +85,14 @@ impl Interaction {
         Some(match verb {
             "-" => Interaction::None,
             "enter" => Interaction::Enter(arg.to_string()),
+            "tidy_toy" => Interaction::TidyToy,
+            "toy_box" => Interaction::ToyBox,
+            "basket" => Interaction::Basket,
+            "harvest" => Interaction::Harvest(match arg {
+                "carrot" => "carrot", "tomato" => "tomato", "cabbage" => "cabbage", _ => return None,
+            }),
+            "inspect" => Interaction::Inspect,
+            "surface" => Interaction::Surface,
             "wardrobe" => Interaction::Wardrobe,
             "cook" => Interaction::Cook,
             "book" => Interaction::Book,

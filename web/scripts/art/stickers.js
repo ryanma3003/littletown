@@ -1,3 +1,4 @@
+import { picture } from './raster.js';
 /**
  * stickers.js — collectible stickers, sticker-book slots and picture-book illustrations
  * (procedural Canvas 2D only; every painter restores ctx state).
@@ -806,6 +807,7 @@ const SCENE = {
 };
 
 export function paintIllustration(ctx, id, w, h) {
+  if (picture(ctx,'illustration.'+id,w,h)) return;
   const fn = SCENE[id];
   if (!fn) return;
   ctx.save();

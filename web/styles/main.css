@@ -179,7 +179,7 @@ input[type=range] { width: 100%; height: 48px; accent-color: #9fcbea; }
 .grid button .lock .ico { width: 46%; height: 46%; opacity: 0.6; }
 .grid .grid-head { grid-column: 1 / -1; margin: 8px 4px 0; font-size: 0.7em; opacity: 0.75; }
 .wardrobe .preview { position: relative; grid-template-rows: 1fr auto; gap: 8px; padding: 10px; min-height: 0; }
-.wardrobe .preview canvas { min-height: 0; max-height: 100%; }
+.wardrobe .preview canvas { min-height: 0; max-height: 100%; object-fit: contain; }
 .turn-controls { display: flex; gap: 12px; justify-content: center; }
 .turn-controls button { width: 72px; height: 72px; padding: 0; background: var(--sky); }
 .turn-controls .walk-btn.on { background: var(--mint); box-shadow: var(--shadow), inset 0 0 0 4px #fff; }
@@ -190,7 +190,7 @@ input[type=range] { width: 100%; height: 48px; accent-color: #9fcbea; }
 .body-card { width: min(240px, 40vw); padding: 12px 12px 16px; display: grid; justify-items: center; gap: 8px; }
 .body-card.girl { background: linear-gradient(#fff0f5, #fbdbe6); }
 .body-card.boy { background: linear-gradient(#eef7ff, #d6eaf8); }
-.body-card canvas { width: 100%; aspect-ratio: 2 / 3; }
+.body-card canvas { object-fit: contain; width: 100%; aspect-ratio: 2 / 3; }
 .body-card span { font-weight: 800; font-size: 1.05em; }
 .creator.wardrobe .back-btn { position: absolute; top: 12px; left: 12px; width: 72px; height: 72px; padding: 0; z-index: 2; background: var(--sky); }
 .creator.wardrobe .confirm-btn { background: var(--mint); width: 88px; height: 88px; }
@@ -315,4 +315,18 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
   .wardrobe { grid-template-columns: minmax(180px, 32%) 1fr; grid-template-rows: none; }
   .creator.wardrobe .preview { padding-top: 76px; }
   .body-card { width: min(150px, 30vh); }
+}
+
+#request-reminder { position: absolute; left: calc(16px + var(--safe-l)); top: calc(96px + var(--safe-t)); font-size: 30px; min-width: 54px; min-height: 54px; border-radius: 50%; }
+.conversation-tools, .help-card { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.conversation-tools button, .help-card button { min-width: 48px; min-height: 48px; }
+.conversation-tools button .ico { width: 28px; height: 28px; }
+.help-card { max-width: min(440px, 90vw); justify-content: center; }
+.help-card p { width: 100%; text-align: center; }
+
+@media (max-width: 550px), (max-height: 540px) {
+  .dialogue { max-height: 94dvh; overflow-y: auto; grid-template-columns: minmax(0, 1fr); }
+  .dialogue .portrait { width: 58px; height: 58px; }
+  .dialogue .bubble { padding: 12px 16px; gap: 6px; }
+  .dialogue .opts button, .dialogue .next { min-height: 48px; height: auto; }
 }

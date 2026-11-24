@@ -69,8 +69,9 @@ impl Game {
             ("wardrobe", "close") => {
                 let wardrobe = self.data.prop_kind("wardrobe");
                 for p in &mut self.scene.props {
-                    if Some(p.kind) == wardrobe {
-                        p.state = 0;
+                    if Some(p.kind) == wardrobe && p.state != 0 {
+                        p.timer = if p.state == 3 { (0.35 - p.timer).max(0.001) } else { 0.35 };
+                        p.state = 4;
                     }
                 }
                 self.player.pose(Anim::Happy, 1.2);
@@ -102,6 +103,18 @@ impl Game {
                 out.push_str("ok\n");
             }
             // Collision geometry of the current scene, for the debug overlay / test lab.
+            ("debug", "navigation") => {
+                use crate::world::map::Grid;
+                use crate::world::navigation::{NAV, NAV_SUB};
+                let (w, h) = self.scene.size();
+                let _ = writeln!(out, "cell {NAV}");
+                for y in 0..h * NAV_SUB {
+                    for x in 0..w * NAV_SUB {
+                        out.push(if self.scene.nav_free(x, y) { '1' } else { '0' });
+                    }
+                    out.push('\n');
+                }
+            }
             ("debug", "shapes") => {
                 for o in &self.scene.obstacles {
                     let _ = write!(out, "solid {} ", o.prop);
@@ -168,7 +181,7 @@ impl Game {
             ("npcs", _) => {
                 for (i, n) in self.npcs.iter().enumerate() {
                     let d = &self.data.npcs[n.def];
-                    let _ = writeln!(out, "npc {} {} {} {}", i, d.id, d.species, d.voice);
+                    let _ = writeln!(out, "npc {} {} {} {} {}", i, d.id, d.species, d.voice, d.pictogram);
                 }
             }
             ("recipes", _) => {
@@ -211,6 +224,21 @@ impl Game {
                 self.talking_to = None;
                 out.push_str("ok\n");
             }
+            ("request", "state") => {
+                let owner = self.request_owner.map(|i| self.data.npcs[i].id.as_str()).unwrap_or("-");
+                let _ = writeln!(out, "request {owner}");
+            }
+            ("request", "accept") => {
+                if let Some(i) = self.talking_to.filter(|&i| self.request_owner.is_none()
+                    && self.data.npcs[self.npcs[i].def].request.is_some()) {
+                    self.set_request(Some(self.npcs[i].def));
+                    out.push_str("ok\n");
+                } else { out.push_str("err unavailable\n"); }
+            }
+            ("request", "pause") => {
+                self.set_request(None);
+                out.push_str("ok\n");
+            }
             ("progress", _) => self.describe_progress(out),
             ("goto", place) => {
                 out.push_str(if self.goto_place(place) { "ok\n" } else { "err place\n" });
@@ -245,6 +273,18 @@ impl Game {
         }
     }
 
+    pub(crate) fn set_request(&mut self, owner: Option<usize>) {
+        if let Some(i) = self.request_owner {
+            self.progress.set_value(&format!("help_{}", self.data.npcs[i].id), 0);
+        }
+        self.request_owner = owner;
+        if let Some(i) = owner {
+            self.progress.set_value(&format!("help_{}", self.data.npcs[i].id), 1);
+        }
+        emit!(self.events, "request changed");
+        self.mark_dirty();
+    }
+
     fn describe_scene(&self, rt: &crate::world::map::SceneRuntime, out: &mut String) {
         let def = &self.data.scenes[rt.index];
         let _ = writeln!(out, "scene {} {} {} {}", def.name, def.w, def.h, def.backdrop);
@@ -271,6 +311,11 @@ impl Game {
                 if v.is_empty() { "-" } else { v },
                 u8::from(k.interact.is_some())
             );
+        }
+        for (&(_, i), dish) in self.surfaces.range((rt.index, 0)..=(rt.index, usize::MAX)) {
+            let _ = write!(out, "surface {i} ");
+            dish.describe(&self.data.recipes, out);
+            out.push('\n');
         }
         for (i, it) in def.items.iter().enumerate() {
             let _ = writeln!(out, "item {} {} {}", i, it.kind, u8::from(rt.items[i].present));
@@ -312,6 +357,10 @@ impl Game {
             }
             "step" => step_bit(arg).map_or(false, |s| self.kitchen.step(s)),
             "container" => Container::parse(arg).map(|c| self.kitchen.set_container(c)).is_some(),
+            "plate" if self.player.carrying.is_some() => {
+                out.push_str("err hands_full\n");
+                return;
+            }
             "plate" => match self.kitchen.plate() {
                 Some(d) => {
                     let mut desc = String::new();

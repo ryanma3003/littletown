@@ -1,3 +1,4 @@
+import { picture } from './raster.js';
 /**
  * pictures.js — big friendly pictures for learning-activity choice cards.
  *
@@ -1967,7 +1968,7 @@ export function paintGroup(ctx, objId, n, size) {
       ctx.translate(px * 100 - 50 * s, py * 100 - 50 * s);
       ctx.scale(s, s);
       LW = BASE_LW * Math.pow(s, -0.55);
-      try { paint(ctx); } finally { LW = BASE_LW; ctx.restore(); }
+      try { if (!picture(ctx,objId,100)) paint(ctx); } finally { LW = BASE_LW; ctx.restore(); }
     }
   } finally { ctx.restore(); }
 }

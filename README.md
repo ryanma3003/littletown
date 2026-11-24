@@ -64,7 +64,7 @@ web/
   scripts/main.js          boot, loop, events, autosave, offline/update handling
   scripts/engine/          wasm bridge, renderer (Canvas 2D), sprite cache, input
   scripts/ui/              menu, HUD, settings + parents' area, wardrobe, cooking, puzzles, dialogue, book, map, rewards
-  scripts/art/             procedural painters: environment, characters, food, stickers, learning pictures
+  scripts/art/             approved raster art, atlas metadata, wardrobe layers and dynamic compositors
   scripts/audio.js         Web Audio music/ambience/sfx/animal sounds, voice babble, narration
   scripts/i18n.js, storage.js
   assets/data/             scenes/*.txt, props, npcs, recipes, wardrobe, rewards, dialogue.json
@@ -97,6 +97,7 @@ All text, including subtitles, instructions and accessibility labels, comes from
 | Rust unit tests: game state, movement, shape collision, A*, the collision lab (walk round / approach / depth / never stuck), NPC states, recipes, cafe loop, puzzles, progression, save validation, settings, long-session stability | `cargo test --manifest-path game/Cargo.toml` (88 tests) |
 | Collision, scale and four-direction art lab | `/dev/lab.html` (overlays + "Run all" checks) |
 | Browser integration: WASM init, canvas rendering, keyboard, tap and pointer input, localisation coverage in en and id, audio before and after a gesture, IndexedDB round trip, corrupted-save rejection, offline cache | Serve `web/` and open `/dev/tests.html`. The offline check runs when served from a build. |
+| Approved art studio | Serve `web/` and open `/dev/art-studio.html` for turnarounds, animation, scale, props and the playable lab. |
 | Art and audio review | `/dev/gallery-env.html`, `gallery-characters.html`, `gallery-food.html`, `gallery-pictures.html`, `audio-test.html` |
 | Performance | Parents' area → "Performance numbers" overlay: FPS, frame times, WASM and JS memory, cache sizes. The console command `__littleTown.cmd('bench npcs 100')` adds wandering NPCs for load tests. See `docs/PERFORMANCE.md`. |
 
@@ -136,3 +137,11 @@ Any browser with WebAssembly, Canvas 2D and ES modules (Chrome/Edge 89+, Firefox
 - no service worker → online only.
 
 See `docs/PERFORMANCE.md` for what was measured and on which devices.
+
+## Stage 8A gameplay review
+
+Follow the [table interaction walkthrough](docs/INTERACTION_GUIDE.md) to carry the home apple to the bakery. The [Phase 8 plan](PHASE_8_PLAN.md) records the starting audit and stage boundaries. See the [test report](docs/TEST_REPORT.md), [performance measurements](docs/PERFORMANCE_REPORT.md) and [staging checklist](docs/RELEASE_CHECKLIST.md) for verification.
+
+## Stage 8B gameplay review
+
+Choose Garden on the map and talk to Mimi to try an illustrated help request. The [NPC behaviour guide](docs/NPC_BEHAVIOUR_GUIDE.md) covers the six resident routines, request flow and content authoring.

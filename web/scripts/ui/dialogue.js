@@ -32,6 +32,24 @@ export function openDialogue(app, npcId, topic, variant) {
   const bubble = h('div', { class: 'bubble' }, h('div', { class: 'name' }, t(`npc.${npcId}`)), line, opts, next);
   const panel = h('div', { class: 'dialogue' }, pic(150, (c) => paintPicture(c, `npc.${npcId}`, 150), 'portrait'), bubble);
 
+  const tools = h('div', { class: 'conversation-tools' },
+    iconButton('voice', 'puzzle.replay', () => app.narrate(line.textContent)),
+    iconButton('close', 'ui.close', () => end()));
+  bubble.append(tools);
+  const offer = () => {
+    const prompt = t(`help.${npcId}`);
+    line.textContent = npc.requestIcon + ' ' + prompt;
+    app.narrate(prompt, `help.${npcId}`);
+    next.hidden = true;
+    tools.querySelector('.help-offer')?.remove();
+    opts.replaceChildren(
+      h('button', { onclick: () => { app.cmd('request accept'); end(); } }, icon('heart'), t('choice.yes_help')),
+      h('button', { onclick: () => { react = 'wave'; end(); } }, icon('arrow-right'), t('choice.later')));
+    opts.firstElementChild.focus();
+  };
+  if (!visitor && npc.requestIcon && npc.requestIcon !== '-' && app.core.cmdLines('request state')[0]?.[1] === '-') {
+    tools.prepend(h('button', { class: 'help-offer', onclick: offer }, npc.requestIcon, ' ', t('help.offer')));
+  }
   const show = () => {
     const node = nodes[index];
     const text = t(node.t, [`npc.${npcId}`]);

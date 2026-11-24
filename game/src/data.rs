@@ -91,6 +91,9 @@ pub struct NpcDef {
     pub scene: Option<String>,
     pub spot: (i32, i32),
     pub wander: i32,
+    pub station: Option<(i32, i32)>,
+    pub request: Option<String>,
+    pub pictogram: String,
     pub notice: f32,
     pub voice: f32,
     pub work_dir: Dir,
@@ -420,7 +423,14 @@ impl GameData {
                 "left" => Dir::Left,
                 other => return Err(format!("line {ln}: work_dir must be down/up/right/left, not {other}")),
             };
+            let station = if let Some(x) = t.next() {
+                Some((num(Some(x), ln, "station x")?, num(t.next(), ln, "station y")?))
+            } else { None };
+            let request = t.next().map(str::to_string);
             self.npcs.push(NpcDef {
+                station,
+                request,
+                pictogram: t.next().unwrap_or("-").into(),
                 id,
                 species,
                 scene: if scene == "visitor" { None } else { Some(scene.to_string()) },

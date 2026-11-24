@@ -1,0 +1,4445 @@
+{
+  "prop.house_bakery": {
+    "master": "assets/environment/buildings/house_bakery.png",
+    "framePx": [
+      559,
+      579
+    ],
+    "group": "Buildings",
+    "status": "approved",
+    "placementId": "house_bakery",
+    "sourceFrame": {
+      "w": 362,
+      "h": 243,
+      "ax": 181,
+      "ay": 234,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -164 -144 164 -4"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 362.52,
+    "worldWidth": 350.0,
+    "groundAnchorPx": [
+      280,
+      565
+    ]
+  },
+  "prop.house_school": {
+    "master": "assets/environment/buildings/house_school.png",
+    "framePx": [
+      595,
+      663
+    ],
+    "group": "Buildings",
+    "status": "approved",
+    "placementId": "house_school",
+    "sourceFrame": {
+      "w": 362,
+      "h": 312,
+      "ax": 181,
+      "ay": 303,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -164 -144 164 -4"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 390.0,
+    "worldWidth": 350.0,
+    "groundAnchorPx": [
+      298,
+      648
+    ]
+  },
+  "prop.house_clinic": {
+    "master": "assets/environment/buildings/house_clinic.png",
+    "framePx": [
+      568,
+      565
+    ],
+    "group": "Buildings",
+    "status": "approved",
+    "placementId": "house_clinic",
+    "sourceFrame": {
+      "w": 362,
+      "h": 241,
+      "ax": 181,
+      "ay": 232,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -164 -144 164 -4"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 348.15,
+    "worldWidth": 350.0,
+    "groundAnchorPx": [
+      284,
+      550
+    ]
+  },
+  "prop.tree_pine": {
+    "master": "assets/environment/vegetation/tree_pine.png",
+    "framePx": [
+      292,
+      409
+    ],
+    "group": "Trees and shrubs",
+    "status": "approved",
+    "placementId": "tree_pine",
+    "sourceFrame": {
+      "w": 72,
+      "h": 158,
+      "ax": 36,
+      "ay": 150,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "circle 0 -4 9"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 100.85,
+    "worldWidth": 72.0,
+    "groundAnchorPx": [
+      146,
+      377
+    ]
+  },
+  "prop.tree_blossom": {
+    "master": "assets/environment/vegetation/tree_blossom.png",
+    "framePx": [
+      396,
+      388
+    ],
+    "group": "Trees and shrubs",
+    "status": "approved",
+    "placementId": "tree_blossom",
+    "sourceFrame": {
+      "w": 108,
+      "h": 161,
+      "ax": 54,
+      "ay": 152,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "circle 0 -4 10"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 105.82,
+    "worldWidth": 108.0,
+    "groundAnchorPx": [
+      198,
+      355
+    ]
+  },
+  "prop.bush": {
+    "master": "assets/environment/vegetation/bush.png",
+    "framePx": [
+      372,
+      254
+    ],
+    "group": "Trees and shrubs",
+    "status": "approved",
+    "placementId": "bush",
+    "sourceFrame": {
+      "w": 58,
+      "h": 52,
+      "ax": 29,
+      "ay": 46,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "ellipse 0 -8 22 8"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 39.6,
+    "worldWidth": 58.0,
+    "groundAnchorPx": [
+      186,
+      216
+    ]
+  },
+  "prop.flowerbed": {
+    "master": "assets/environment/vegetation/flowerbed.png",
+    "framePx": [
+      386,
+      202
+    ],
+    "group": "Trees and shrubs",
+    "status": "approved",
+    "placementId": "flowerbed",
+    "sourceFrame": {
+      "w": 104,
+      "h": 48,
+      "ax": 52,
+      "ay": 45,
+      "frames": 1,
+      "flat": true
+    },
+    "sourceSolids": [],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 48.0,
+    "worldWidth": 91.72,
+    "groundAnchorPx": [
+      193,
+      189
+    ]
+  },
+  "prop.bush.berry": {
+    "master": "assets/environment/vegetation/bush-berry.png",
+    "framePx": [
+      382,
+      281
+    ],
+    "group": "Trees and shrubs",
+    "status": "approved",
+    "placementId": "bush",
+    "sourceFrame": {
+      "w": 58,
+      "h": 52,
+      "ax": 29,
+      "ay": 46,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "ellipse 0 -8 22 8"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 42.66,
+    "worldWidth": 58.0,
+    "groundAnchorPx": [
+      191,
+      241
+    ]
+  },
+  "prop.tree_round.apple": {
+    "master": "assets/environment/vegetation/tree_round-apple.png",
+    "framePx": [
+      391,
+      420
+    ],
+    "group": "Trees and shrubs",
+    "status": "approved",
+    "placementId": "tree_round",
+    "sourceFrame": {
+      "w": 116,
+      "h": 163,
+      "ax": 58,
+      "ay": 154,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "circle 0 -4 10"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 124.6,
+    "worldWidth": 116.0,
+    "groundAnchorPx": [
+      196,
+      390
+    ]
+  },
+  "prop.fountain": {
+    "master": "assets/environment/street/fountain.png",
+    "framePx": [
+      375,
+      394
+    ],
+    "group": "Street and pond",
+    "status": "approved",
+    "placementId": "fountain",
+    "sourceFrame": {
+      "w": 134,
+      "h": 112,
+      "ax": 67,
+      "ay": 119,
+      "frames": 4,
+      "flat": false
+    },
+    "sourceSolids": [
+      "ellipse 0 -48 62 34"
+    ],
+    "sourceUse": "ellipse 0 -48 92 62",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 112.0,
+    "worldWidth": 106.6,
+    "groundAnchorPx": [
+      188,
+      419
+    ]
+  },
+  "prop.fence": {
+    "master": "assets/environment/street/fence.png",
+    "framePx": [
+      362,
+      267
+    ],
+    "group": "Street and pond",
+    "status": "approved",
+    "placementId": "fence",
+    "sourceFrame": {
+      "w": 52,
+      "h": 51,
+      "ax": 26,
+      "ay": 48,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -24 -8 24 -1"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 38.35,
+    "worldWidth": 52.0,
+    "groundAnchorPx": [
+      181,
+      246
+    ]
+  },
+  "prop.mailbox": {
+    "master": "assets/environment/street/mailbox.png",
+    "framePx": [
+      232,
+      375
+    ],
+    "group": "Street and pond",
+    "status": "approved",
+    "placementId": "mailbox",
+    "sourceFrame": {
+      "w": 42,
+      "h": 62,
+      "ax": 16,
+      "ay": 59,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "circle 0 -3 4"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 62.0,
+    "worldWidth": 38.36,
+    "groundAnchorPx": [
+      116,
+      357
+    ]
+  },
+  "prop.rock": {
+    "master": "assets/environment/street/rock.png",
+    "framePx": [
+      373,
+      195
+    ],
+    "group": "Street and pond",
+    "status": "approved",
+    "placementId": "rock",
+    "sourceFrame": {
+      "w": 51,
+      "h": 41,
+      "ax": 25,
+      "ay": 37,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "ellipse 0 -6 22 8"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 26.66,
+    "worldWidth": 51.0,
+    "groundAnchorPx": [
+      186,
+      166
+    ]
+  },
+  "prop.duck": {
+    "master": "assets/environment/street/duck.png",
+    "framePx": [
+      362,
+      246
+    ],
+    "group": "Street and pond",
+    "status": "approved",
+    "placementId": "duck",
+    "sourceFrame": {
+      "w": 46,
+      "h": 41,
+      "ax": 22,
+      "ay": 34,
+      "frames": 2,
+      "flat": false
+    },
+    "sourceSolids": [],
+    "sourceUse": "circle 0 -12 84",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 31.26,
+    "worldWidth": 46.0,
+    "groundAnchorPx": [
+      181,
+      191
+    ]
+  },
+  "prop.lilypad": {
+    "master": "assets/environment/street/lilypad.png",
+    "framePx": [
+      360,
+      252
+    ],
+    "group": "Street and pond",
+    "status": "approved",
+    "placementId": "lilypad",
+    "sourceFrame": {
+      "w": 41,
+      "h": 37,
+      "ax": 20,
+      "ay": 37,
+      "frames": 1,
+      "flat": true
+    },
+    "sourceSolids": [],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 28.7,
+    "worldWidth": 41.0,
+    "groundAnchorPx": [
+      180,
+      252
+    ]
+  },
+  "prop.slide": {
+    "master": "assets/environment/playground/slide.png",
+    "framePx": [
+      420,
+      344
+    ],
+    "group": "Playground and park",
+    "status": "approved",
+    "placementId": "slide",
+    "sourceFrame": {
+      "w": 143,
+      "h": 104,
+      "ax": 69,
+      "ay": 97,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -66 -20 72 -2"
+    ],
+    "sourceUse": "rect -90 -46 96 26",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 104.0,
+    "worldWidth": 126.98,
+    "groundAnchorPx": [
+      210,
+      321
+    ]
+  },
+  "prop.swings": {
+    "master": "assets/environment/playground/swings.png",
+    "framePx": [
+      768,
+      596
+    ],
+    "group": "Playground and park",
+    "status": "approved",
+    "placementId": "swings",
+    "sourceFrame": {
+      "w": 144,
+      "h": 138,
+      "ax": 72,
+      "ay": 131,
+      "frames": 4,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -72 -10 -44 -1",
+      "rect 44 -10 72 -1"
+    ],
+    "sourceUse": "rect -60 -34 60 24",
+    "sourceSort": "-6",
+    "worldHeight": 111.75,
+    "worldWidth": 144.0,
+    "groundAnchorPx": [
+      384,
+      559
+    ],
+    "activeSequence": [
+      "prop.swings",
+      "prop.swings.active-1",
+      "prop.swings",
+      "prop.swings.active-3"
+    ]
+  },
+  "prop.seesaw": {
+    "master": "assets/environment/playground/seesaw.png",
+    "framePx": [
+      413,
+      192
+    ],
+    "group": "Playground and park",
+    "status": "approved",
+    "placementId": "seesaw",
+    "sourceFrame": {
+      "w": 142,
+      "h": 56,
+      "ax": 71,
+      "ay": 50,
+      "frames": 4,
+      "flat": false
+    },
+    "sourceSolids": [
+      "capsule -58 -6 58 -6 5"
+    ],
+    "sourceUse": "rect -80 -32 80 24",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 56.0,
+    "worldWidth": 120.46,
+    "groundAnchorPx": [
+      206,
+      171
+    ]
+  },
+  "prop.sandbox_toys": {
+    "master": "assets/environment/playground/sandbox_toys.png",
+    "framePx": [
+      356,
+      265
+    ],
+    "group": "Playground and park",
+    "status": "approved",
+    "placementId": "sandbox_toys",
+    "sourceFrame": {
+      "w": 52,
+      "h": 41,
+      "ax": 23,
+      "ay": 37,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [],
+    "sourceUse": "rect -36 -30 36 24",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 38.71,
+    "worldWidth": 52.0,
+    "groundAnchorPx": [
+      178,
+      238
+    ]
+  },
+  "prop.picnic_blanket": {
+    "master": "assets/environment/playground/picnic_blanket.png",
+    "framePx": [
+      463,
+      233
+    ],
+    "group": "Playground and park",
+    "status": "approved",
+    "placementId": "picnic_blanket",
+    "sourceFrame": {
+      "w": 96,
+      "h": 95,
+      "ax": 49,
+      "ay": 95,
+      "frames": 1,
+      "flat": true
+    },
+    "sourceSolids": [],
+    "sourceUse": "rect -60 -100 60 14",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 48.31,
+    "worldWidth": 96.0,
+    "groundAnchorPx": [
+      232,
+      233
+    ]
+  },
+  "prop.deco_teddy": {
+    "master": "assets/environment/playground/deco_teddy.png",
+    "framePx": [
+      271,
+      339
+    ],
+    "group": "Playground and park",
+    "status": "approved",
+    "placementId": "deco_teddy",
+    "sourceFrame": {
+      "w": 36,
+      "h": 42,
+      "ax": 18,
+      "ay": 39,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "circle 0 -5 9"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 42.0,
+    "worldWidth": 33.58,
+    "groundAnchorPx": [
+      136,
+      315
+    ]
+  },
+  "prop.veg_carrot": {
+    "master": "assets/environment/vegetation/veg_carrot.png",
+    "framePx": [
+      407,
+      301
+    ],
+    "group": "Garden",
+    "status": "approved",
+    "placementId": "veg_carrot",
+    "sourceFrame": {
+      "w": 40,
+      "h": 38,
+      "ax": 20,
+      "ay": 36,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "ellipse 0 -6 14 6"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 29.58,
+    "worldWidth": 40.0,
+    "groundAnchorPx": [
+      204,
+      281
+    ]
+  },
+  "prop.veg_cabbage": {
+    "master": "assets/environment/vegetation/veg_cabbage.png",
+    "framePx": [
+      364,
+      281
+    ],
+    "group": "Garden",
+    "status": "approved",
+    "placementId": "veg_cabbage",
+    "sourceFrame": {
+      "w": 44,
+      "h": 31,
+      "ax": 22,
+      "ay": 29,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "ellipse 0 -6 14 6"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 31.0,
+    "worldWidth": 40.16,
+    "groundAnchorPx": [
+      182,
+      263
+    ]
+  },
+  "prop.veg_tomato": {
+    "master": "assets/environment/vegetation/veg_tomato.png",
+    "framePx": [
+      321,
+      399
+    ],
+    "group": "Garden",
+    "status": "approved",
+    "placementId": "veg_tomato",
+    "sourceFrame": {
+      "w": 40,
+      "h": 52,
+      "ax": 20,
+      "ay": 50,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "ellipse 0 -6 14 6"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 49.72,
+    "worldWidth": 40.0,
+    "groundAnchorPx": [
+      160,
+      383
+    ]
+  },
+  "prop.plant_pot": {
+    "master": "assets/environment/vegetation/plant_pot.png",
+    "framePx": [
+      337,
+      396
+    ],
+    "group": "Garden",
+    "status": "approved",
+    "placementId": "plant_pot",
+    "sourceFrame": {
+      "w": 40,
+      "h": 63,
+      "ax": 20,
+      "ay": 60,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "circle 0 -6 11"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 47.0,
+    "worldWidth": 40.0,
+    "groundAnchorPx": [
+      168,
+      371
+    ]
+  },
+  "prop.deco_plant": {
+    "master": "assets/environment/vegetation/deco_plant.png",
+    "framePx": [
+      412,
+      384
+    ],
+    "group": "Garden",
+    "status": "approved",
+    "placementId": "deco_plant",
+    "sourceFrame": {
+      "w": 70,
+      "h": 64,
+      "ax": 35,
+      "ay": 60,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "circle 0 -6 12"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 64.0,
+    "worldWidth": 68.67,
+    "groundAnchorPx": [
+      206,
+      360
+    ]
+  },
+  "prop.deco_fishbowl": {
+    "master": "assets/environment/vegetation/deco_fishbowl.png",
+    "framePx": [
+      302,
+      369
+    ],
+    "group": "Garden",
+    "status": "approved",
+    "placementId": "deco_fishbowl",
+    "sourceFrame": {
+      "w": 44,
+      "h": 68,
+      "ax": 22,
+      "ay": 66,
+      "frames": 2,
+      "flat": false
+    },
+    "sourceSolids": [
+      "circle 0 -6 11"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 53.76,
+    "worldWidth": 44.0,
+    "groundAnchorPx": [
+      151,
+      355
+    ]
+  },
+  "prop.bed": {
+    "master": "assets/environment/furniture/bed.png",
+    "framePx": [
+      306,
+      316
+    ],
+    "group": "Home",
+    "status": "approved",
+    "placementId": "bed",
+    "sourceFrame": {
+      "w": 106,
+      "h": 148,
+      "ax": 53,
+      "ay": 145,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -47 -125 47 -6"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 109.46,
+    "worldWidth": 106.0,
+    "groundAnchorPx": [
+      153,
+      307
+    ],
+    "states": {
+      "0": "prop.bed",
+      "1": "prop.bed.occupied"
+    }
+  },
+  "prop.wardrobe": {
+    "master": "assets/environment/furniture/wardrobe.png",
+    "framePx": [
+      304,
+      390
+    ],
+    "group": "Home",
+    "status": "approved",
+    "placementId": "wardrobe",
+    "sourceFrame": {
+      "w": 120,
+      "h": 111,
+      "ax": 60,
+      "ay": 107,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -48 -20 48 -2"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 111.0,
+    "worldWidth": 86.52,
+    "groundAnchorPx": [
+      152,
+      376
+    ],
+    "states": {
+      "0": "prop.wardrobe",
+      "1": "prop.wardrobe.open"
+    }
+  },
+  "prop.toybox": {
+    "master": "assets/environment/furniture/toybox.png",
+    "framePx": [
+      323,
+      237
+    ],
+    "group": "Home",
+    "status": "approved",
+    "placementId": "toybox",
+    "sourceFrame": {
+      "w": 50,
+      "h": 56,
+      "ax": 25,
+      "ay": 52,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -22 -16 22 -2"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 36.69,
+    "worldWidth": 50.0,
+    "groundAnchorPx": [
+      162,
+      211
+    ]
+  },
+  "prop.bookshelf": {
+    "master": "assets/environment/furniture/bookshelf.png",
+    "framePx": [
+      298,
+      392
+    ],
+    "group": "Home",
+    "status": "approved",
+    "placementId": "bookshelf",
+    "sourceFrame": {
+      "w": 102,
+      "h": 115,
+      "ax": 51,
+      "ay": 111,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -46 -18 46 -2"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 115.0,
+    "worldWidth": 87.42,
+    "groundAnchorPx": [
+      149,
+      378
+    ]
+  },
+  "prop.sofa": {
+    "master": "assets/environment/furniture/sofa.png",
+    "framePx": [
+      468,
+      234
+    ],
+    "group": "Home",
+    "status": "approved",
+    "placementId": "sofa",
+    "sourceFrame": {
+      "w": 148,
+      "h": 52,
+      "ax": 74,
+      "ay": 47,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -70 -14 70 -2"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 52.0,
+    "worldWidth": 104.0,
+    "groundAnchorPx": [
+      234,
+      212
+    ]
+  },
+  "prop.window": {
+    "master": "assets/environment/furniture/window.png",
+    "framePx": [
+      412,
+      284
+    ],
+    "group": "Home",
+    "status": "approved",
+    "placementId": "window",
+    "sourceFrame": {
+      "w": 114,
+      "h": 78,
+      "ax": 57,
+      "ay": 101,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 78.0,
+    "worldWidth": 113.15,
+    "groundAnchorPx": [
+      206,
+      368
+    ]
+  },
+  "prop.fridge": {
+    "master": "assets/environment/furniture/fridge.png",
+    "framePx": [
+      231,
+      409
+    ],
+    "group": "Home",
+    "status": "approved",
+    "placementId": "fridge",
+    "sourceFrame": {
+      "w": 50,
+      "h": 104,
+      "ax": 25,
+      "ay": 101,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -22 -20 22 -2"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 88.53,
+    "worldWidth": 50.0,
+    "groundAnchorPx": [
+      116,
+      395
+    ]
+  },
+  "prop.stove": {
+    "master": "assets/environment/furniture/stove.png",
+    "framePx": [
+      306,
+      400
+    ],
+    "group": "Home",
+    "status": "approved",
+    "placementId": "stove",
+    "sourceFrame": {
+      "w": 50,
+      "h": 97,
+      "ax": 25,
+      "ay": 94,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -22 -20 22 -2"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 65.36,
+    "worldWidth": 50.0,
+    "groundAnchorPx": [
+      153,
+      382
+    ]
+  },
+  "prop.kitchen_sink": {
+    "master": "assets/environment/furniture/kitchen_sink.png",
+    "framePx": [
+      338,
+      410
+    ],
+    "group": "Home",
+    "status": "approved",
+    "placementId": "kitchen_sink",
+    "sourceFrame": {
+      "w": 52,
+      "h": 79,
+      "ax": 26,
+      "ay": 76,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -22 -20 22 -2"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 63.08,
+    "worldWidth": 52.0,
+    "groundAnchorPx": [
+      169,
+      390
+    ]
+  },
+  "prop.deco_starlamp": {
+    "master": "assets/environment/furniture/deco_starlamp.png",
+    "framePx": [
+      174,
+      430
+    ],
+    "group": "Home",
+    "status": "approved",
+    "placementId": "deco_starlamp",
+    "sourceFrame": {
+      "w": 50,
+      "h": 87,
+      "ax": 25,
+      "ay": 85,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "circle 0 -5 9"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 87.0,
+    "worldWidth": 35.2,
+    "groundAnchorPx": [
+      87,
+      420
+    ]
+  },
+  "prop.deco_painting": {
+    "master": "assets/environment/furniture/deco_painting.png",
+    "framePx": [
+      279,
+      277
+    ],
+    "group": "Home",
+    "status": "approved",
+    "placementId": "deco_painting",
+    "sourceFrame": {
+      "w": 54,
+      "h": 56,
+      "ax": 27,
+      "ay": 81,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 53.61,
+    "worldWidth": 54.0,
+    "groundAnchorPx": [
+      140,
+      406
+    ]
+  },
+  "prop.wardrobe.open": {
+    "master": "assets/environment/furniture/wardrobe-open.png",
+    "framePx": [
+      402,
+      438
+    ],
+    "group": "Home",
+    "status": "approved",
+    "placementId": "wardrobe",
+    "sourceFrame": {
+      "w": 120,
+      "h": 111,
+      "ax": 60,
+      "ay": 107,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -48 -20 48 -2"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 111.0,
+    "worldWidth": 101.88,
+    "groundAnchorPx": [
+      201,
+      422
+    ]
+  },
+  "prop.counter": {
+    "master": "assets/environment/furniture/counter.png",
+    "framePx": [
+      429,
+      264
+    ],
+    "group": "Bakery and desks",
+    "status": "approved",
+    "placementId": "counter",
+    "sourceFrame": {
+      "w": 346,
+      "h": 102,
+      "ax": 173,
+      "ay": 96,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -168 -20 168 -2"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 102.0,
+    "worldWidth": 165.75,
+    "groundAnchorPx": [
+      214,
+      248
+    ]
+  },
+  "prop.oven": {
+    "master": "assets/environment/furniture/oven.png",
+    "framePx": [
+      348,
+      407
+    ],
+    "group": "Bakery and desks",
+    "status": "approved",
+    "placementId": "oven",
+    "sourceFrame": {
+      "w": 102,
+      "h": 118,
+      "ax": 51,
+      "ay": 112,
+      "frames": 2,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -46 -20 46 -2"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 118.0,
+    "worldWidth": 100.89,
+    "groundAnchorPx": [
+      174,
+      386
+    ]
+  },
+  "prop.flour_shelf": {
+    "master": "assets/environment/furniture/flour_shelf.png",
+    "framePx": [
+      338,
+      353
+    ],
+    "group": "Bakery and desks",
+    "status": "approved",
+    "placementId": "flour_shelf",
+    "sourceFrame": {
+      "w": 102,
+      "h": 111,
+      "ax": 51,
+      "ay": 107,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -46 -18 46 -2"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 106.53,
+    "worldWidth": 102.0,
+    "groundAnchorPx": [
+      169,
+      340
+    ]
+  },
+  "prop.display_case": {
+    "master": "assets/environment/furniture/display_case.png",
+    "framePx": [
+      459,
+      311
+    ],
+    "group": "Bakery and desks",
+    "status": "approved",
+    "placementId": "display_case",
+    "sourceFrame": {
+      "w": 102,
+      "h": 79,
+      "ax": 51,
+      "ay": 74,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -46 -20 46 -2"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 69.11,
+    "worldWidth": 102.0,
+    "groundAnchorPx": [
+      230,
+      288
+    ]
+  },
+  "prop.cafe_table": {
+    "master": "assets/environment/furniture/cafe_table.png",
+    "framePx": [
+      410,
+      311
+    ],
+    "group": "Bakery and desks",
+    "status": "approved",
+    "placementId": "cafe_table",
+    "sourceFrame": {
+      "w": 122,
+      "h": 61,
+      "ax": 61,
+      "ay": 61,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "ellipse 0 -10 18 9",
+      "circle -48 -4 8",
+      "circle 48 -4 8"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 61.0,
+    "worldWidth": 80.42,
+    "groundAnchorPx": [
+      205,
+      311
+    ]
+  },
+  "prop.teacher_desk": {
+    "master": "assets/environment/furniture/teacher_desk.png",
+    "framePx": [
+      438,
+      297
+    ],
+    "group": "Bakery and desks",
+    "status": "approved",
+    "placementId": "teacher_desk",
+    "sourceFrame": {
+      "w": 98,
+      "h": 72,
+      "ax": 49,
+      "ay": 68,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -44 -16 44 -2"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 66.45,
+    "worldWidth": 98.0,
+    "groundAnchorPx": [
+      219,
+      279
+    ]
+  },
+  "prop.blackboard": {
+    "master": "assets/environment/furniture/blackboard.png",
+    "framePx": [
+      384,
+      260
+    ],
+    "group": "School",
+    "status": "approved",
+    "placementId": "blackboard",
+    "sourceFrame": {
+      "w": 122,
+      "h": 68,
+      "ax": 61,
+      "ay": 93,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 68.0,
+    "worldWidth": 100.43,
+    "groundAnchorPx": [
+      192,
+      356
+    ]
+  },
+  "prop.kid_desk": {
+    "master": "assets/environment/furniture/kid_desk.png",
+    "framePx": [
+      430,
+      178
+    ],
+    "group": "School",
+    "status": "approved",
+    "placementId": "kid_desk",
+    "sourceFrame": {
+      "w": 94,
+      "h": 55,
+      "ax": 47,
+      "ay": 53,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -42 -22 42 -1"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 38.91,
+    "worldWidth": 94.0,
+    "groundAnchorPx": [
+      215,
+      169
+    ]
+  },
+  "prop.color_easel": {
+    "master": "assets/environment/furniture/color_easel.png",
+    "framePx": [
+      293,
+      368
+    ],
+    "group": "School",
+    "status": "approved",
+    "placementId": "color_easel",
+    "sourceFrame": {
+      "w": 47,
+      "h": 78,
+      "ax": 22,
+      "ay": 74,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "poly -15,0 15,0 0,-10"
+    ],
+    "sourceUse": "rect -42 -36 42 26",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 59.03,
+    "worldWidth": 47.0,
+    "groundAnchorPx": [
+      146,
+      343
+    ]
+  },
+  "prop.shape_table": {
+    "master": "assets/environment/furniture/shape_table.png",
+    "framePx": [
+      405,
+      231
+    ],
+    "group": "School",
+    "status": "approved",
+    "placementId": "shape_table",
+    "sourceFrame": {
+      "w": 98,
+      "h": 58,
+      "ax": 49,
+      "ay": 54,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -44 -16 44 -2"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 55.9,
+    "worldWidth": 98.0,
+    "groundAnchorPx": [
+      202,
+      214
+    ]
+  },
+  "prop.abacus": {
+    "master": "assets/environment/furniture/abacus.png",
+    "framePx": [
+      373,
+      310
+    ],
+    "group": "School",
+    "status": "approved",
+    "placementId": "abacus",
+    "sourceFrame": {
+      "w": 52,
+      "h": 76,
+      "ax": 26,
+      "ay": 72,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -22 -12 22 -2"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 43.22,
+    "worldWidth": 52.0,
+    "groundAnchorPx": [
+      186,
+      281
+    ]
+  },
+  "prop.letter_board": {
+    "master": "assets/environment/furniture/letter_board.png",
+    "framePx": [
+      378,
+      308
+    ],
+    "group": "School",
+    "status": "approved",
+    "placementId": "letter_board",
+    "sourceFrame": {
+      "w": 50,
+      "h": 85,
+      "ax": 25,
+      "ay": 81,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -22 -10 22 -2"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 40.74,
+    "worldWidth": 50.0,
+    "groundAnchorPx": [
+      189,
+      278
+    ]
+  },
+  "prop.reception_desk": {
+    "master": "assets/environment/furniture/reception_desk.png",
+    "framePx": [
+      397,
+      289
+    ],
+    "group": "Clinic",
+    "status": "approved",
+    "placementId": "reception_desk",
+    "sourceFrame": {
+      "w": 150,
+      "h": 72,
+      "ax": 75,
+      "ay": 67,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -70 -18 70 -2"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 72.0,
+    "worldWidth": 98.91,
+    "groundAnchorPx": [
+      198,
+      269
+    ]
+  },
+  "prop.waiting_chairs": {
+    "master": "assets/environment/furniture/waiting_chairs.png",
+    "framePx": [
+      366,
+      257
+    ],
+    "group": "Clinic",
+    "status": "approved",
+    "placementId": "waiting_chairs",
+    "sourceFrame": {
+      "w": 98,
+      "h": 47,
+      "ax": 49,
+      "ay": 43,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -44 -16 44 -2"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 47.0,
+    "worldWidth": 66.93,
+    "groundAnchorPx": [
+      183,
+      235
+    ]
+  },
+  "prop.exam_table": {
+    "master": "assets/environment/furniture/exam_table.png",
+    "framePx": [
+      417,
+      216
+    ],
+    "group": "Clinic",
+    "status": "approved",
+    "placementId": "exam_table",
+    "sourceFrame": {
+      "w": 98,
+      "h": 48,
+      "ax": 49,
+      "ay": 44,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -44 -18 44 -2"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 48.0,
+    "worldWidth": 92.67,
+    "groundAnchorPx": [
+      208,
+      198
+    ]
+  },
+  "prop.clinic_sink": {
+    "master": "assets/environment/furniture/clinic_sink.png",
+    "framePx": [
+      396,
+      331
+    ],
+    "group": "Clinic",
+    "status": "approved",
+    "placementId": "clinic_sink",
+    "sourceFrame": {
+      "w": 52,
+      "h": 80,
+      "ax": 26,
+      "ay": 77,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -22 -20 22 -2"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 43.46,
+    "worldWidth": 52.0,
+    "groundAnchorPx": [
+      198,
+      308
+    ]
+  },
+  "prop.med_shelf": {
+    "master": "assets/environment/furniture/med_shelf.png",
+    "framePx": [
+      398,
+      349
+    ],
+    "group": "Clinic",
+    "status": "approved",
+    "placementId": "med_shelf",
+    "sourceFrame": {
+      "w": 102,
+      "h": 111,
+      "ax": 51,
+      "ay": 107,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -46 -18 46 -2"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 89.44,
+    "worldWidth": 102.0,
+    "groundAnchorPx": [
+      199,
+      333
+    ]
+  },
+  "prop.animal_poster": {
+    "master": "assets/environment/furniture/animal_poster.png",
+    "framePx": [
+      373,
+      389
+    ],
+    "group": "Clinic",
+    "status": "approved",
+    "placementId": "animal_poster",
+    "sourceFrame": {
+      "w": 58,
+      "h": 52,
+      "ax": 29,
+      "ay": 79,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 52.0,
+    "worldWidth": 49.86,
+    "groundAnchorPx": [
+      186,
+      591
+    ]
+  },
+  "prop.pet_basket.kitten": {
+    "master": "assets/environment/furniture/pet_basket-kitten.png",
+    "framePx": [
+      390,
+      462
+    ],
+    "group": "Clinic pets",
+    "status": "approved",
+    "placementId": "pet_basket",
+    "sourceFrame": {
+      "w": 56,
+      "h": 65,
+      "ax": 28,
+      "ay": 61,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "ellipse 0 -10 24 10"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 65.0,
+    "worldWidth": 54.87,
+    "groundAnchorPx": [
+      195,
+      434
+    ],
+    "states": {
+      "0": "prop.pet_basket.kitten.unwell",
+      "1": "prop.pet_basket.kitten"
+    }
+  },
+  "prop.pet_basket.puppy": {
+    "master": "assets/environment/furniture/pet_basket-puppy.png",
+    "framePx": [
+      391,
+      462
+    ],
+    "group": "Clinic pets",
+    "status": "approved",
+    "placementId": "pet_basket",
+    "sourceFrame": {
+      "w": 56,
+      "h": 65,
+      "ax": 28,
+      "ay": 61,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "ellipse 0 -10 24 10"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 65.0,
+    "worldWidth": 55.01,
+    "groundAnchorPx": [
+      196,
+      434
+    ],
+    "states": {
+      "0": "prop.pet_basket.puppy.unwell",
+      "1": "prop.pet_basket.puppy"
+    }
+  },
+  "prop.pet_basket.bunny": {
+    "master": "assets/environment/furniture/pet_basket-bunny.png",
+    "framePx": [
+      394,
+      466
+    ],
+    "group": "Clinic pets",
+    "status": "approved",
+    "placementId": "pet_basket",
+    "sourceFrame": {
+      "w": 56,
+      "h": 65,
+      "ax": 28,
+      "ay": 61,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "ellipse 0 -10 24 10"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 65.0,
+    "worldWidth": 54.96,
+    "groundAnchorPx": [
+      197,
+      437
+    ],
+    "states": {
+      "0": "prop.pet_basket.bunny.unwell",
+      "1": "prop.pet_basket.bunny"
+    }
+  },
+  "prop.pet_basket.chick": {
+    "master": "assets/environment/furniture/pet_basket-chick.png",
+    "framePx": [
+      394,
+      466
+    ],
+    "group": "Clinic pets",
+    "status": "approved",
+    "placementId": "pet_basket",
+    "sourceFrame": {
+      "w": 56,
+      "h": 65,
+      "ax": 28,
+      "ay": 61,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "ellipse 0 -10 24 10"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 65.0,
+    "worldWidth": 54.96,
+    "groundAnchorPx": [
+      197,
+      437
+    ],
+    "states": {
+      "0": "prop.pet_basket.chick.unwell",
+      "1": "prop.pet_basket.chick"
+    }
+  },
+  "ingredient.bread": {
+    "master": "assets/items/food/bread.png",
+    "framePx": [
+      370,
+      305
+    ],
+    "group": "Ingredients",
+    "status": "approved"
+  },
+  "ingredient.strawberry": {
+    "master": "assets/items/food/strawberry.png",
+    "framePx": [
+      244,
+      301
+    ],
+    "group": "Ingredients",
+    "status": "approved"
+  },
+  "ingredient.banana": {
+    "master": "assets/items/food/banana.png",
+    "framePx": [
+      360,
+      293
+    ],
+    "group": "Ingredients",
+    "status": "approved"
+  },
+  "ingredient.grapes": {
+    "master": "assets/items/food/grapes.png",
+    "framePx": [
+      292,
+      360
+    ],
+    "group": "Ingredients",
+    "status": "approved"
+  },
+  "ingredient.blueberry": {
+    "master": "assets/items/food/blueberry.png",
+    "framePx": [
+      235,
+      256
+    ],
+    "group": "Ingredients",
+    "status": "approved"
+  },
+  "ingredient.lettuce": {
+    "master": "assets/items/food/lettuce.png",
+    "framePx": [
+      390,
+      338
+    ],
+    "group": "Ingredients",
+    "status": "approved"
+  },
+  "ingredient.tomato": {
+    "master": "assets/items/food/tomato.png",
+    "framePx": [
+      271,
+      276
+    ],
+    "group": "Ingredients",
+    "status": "approved"
+  },
+  "ingredient.cucumber": {
+    "master": "assets/items/food/cucumber.png",
+    "framePx": [
+      383,
+      152
+    ],
+    "group": "Ingredients",
+    "status": "approved"
+  },
+  "ingredient.cheese": {
+    "master": "assets/items/food/cheese.png",
+    "framePx": [
+      304,
+      240
+    ],
+    "group": "Ingredients",
+    "status": "approved"
+  },
+  "ingredient.egg": {
+    "master": "assets/items/food/egg.png",
+    "framePx": [
+      230,
+      307
+    ],
+    "group": "Ingredients",
+    "status": "approved"
+  },
+  "ingredient.flour": {
+    "master": "assets/items/food/flour.png",
+    "framePx": [
+      337,
+      330
+    ],
+    "group": "Ingredients",
+    "status": "approved"
+  },
+  "ingredient.milk": {
+    "master": "assets/items/food/milk.png",
+    "framePx": [
+      178,
+      371
+    ],
+    "group": "Ingredients",
+    "status": "approved"
+  },
+  "ingredient.honey": {
+    "master": "assets/items/food/honey.png",
+    "framePx": [
+      277,
+      312
+    ],
+    "group": "Kitchen",
+    "status": "approved"
+  },
+  "ingredient.carrot": {
+    "master": "assets/items/food/carrot.png",
+    "framePx": [
+      181,
+      370
+    ],
+    "group": "Kitchen",
+    "status": "approved"
+  },
+  "ingredient.potato": {
+    "master": "assets/items/food/potato.png",
+    "framePx": [
+      257,
+      213
+    ],
+    "group": "Kitchen",
+    "status": "approved"
+  },
+  "container.board": {
+    "master": "assets/items/kitchen/board.png",
+    "framePx": [
+      272,
+      382
+    ],
+    "group": "Kitchen",
+    "status": "approved"
+  },
+  "container.bowl": {
+    "master": "assets/items/kitchen/bowl.png",
+    "framePx": [
+      351,
+      242
+    ],
+    "group": "Kitchen",
+    "status": "approved"
+  },
+  "container.pan": {
+    "master": "assets/items/kitchen/pan.png",
+    "framePx": [
+      264,
+      416
+    ],
+    "group": "Kitchen",
+    "status": "approved"
+  },
+  "container.pot": {
+    "master": "assets/items/kitchen/pot.png",
+    "framePx": [
+      499,
+      380
+    ],
+    "group": "Kitchen",
+    "status": "approved"
+  },
+  "cooktool.cut": {
+    "master": "assets/items/kitchen/cut.png",
+    "framePx": [
+      124,
+      488
+    ],
+    "group": "Kitchen",
+    "status": "approved"
+  },
+  "cooktool.mix": {
+    "master": "assets/items/kitchen/mix.png",
+    "framePx": [
+      342,
+      457
+    ],
+    "group": "Kitchen",
+    "status": "approved"
+  },
+  "cooktool.cook": {
+    "master": "assets/items/kitchen/cook.png",
+    "framePx": [
+      428,
+      371
+    ],
+    "group": "Kitchen",
+    "status": "approved"
+  },
+  "recipe.fruit_sandwich": {
+    "master": "assets/items/food/fruit_sandwich.png",
+    "framePx": [
+      351,
+      284
+    ],
+    "group": "Dishes",
+    "status": "approved"
+  },
+  "recipe.veggie_sandwich": {
+    "master": "assets/items/food/veggie_sandwich.png",
+    "framePx": [
+      358,
+      283
+    ],
+    "group": "Dishes",
+    "status": "approved"
+  },
+  "recipe.fruit_salad": {
+    "master": "assets/items/food/fruit_salad.png",
+    "framePx": [
+      326,
+      308
+    ],
+    "group": "Dishes",
+    "status": "approved"
+  },
+  "recipe.pancakes": {
+    "master": "assets/items/food/pancakes.png",
+    "framePx": [
+      378,
+      318
+    ],
+    "group": "Dishes",
+    "status": "approved"
+  },
+  "recipe.veggie_soup": {
+    "master": "assets/items/food/veggie_soup.png",
+    "framePx": [
+      384,
+      310
+    ],
+    "group": "Dishes",
+    "status": "approved"
+  },
+  "sticker.cupcake": {
+    "master": "assets/items/food/cupcake.png",
+    "framePx": [
+      286,
+      354
+    ],
+    "group": "Dishes",
+    "status": "approved"
+  },
+  "collect.shell": {
+    "master": "assets/items/collectibles/shell.png",
+    "framePx": [
+      330,
+      296
+    ],
+    "group": "Nature finds",
+    "status": "approved"
+  },
+  "collect.leaf": {
+    "master": "assets/items/collectibles/leaf.png",
+    "framePx": [
+      278,
+      372
+    ],
+    "group": "Nature finds",
+    "status": "approved"
+  },
+  "collect.feather": {
+    "master": "assets/items/collectibles/feather.png",
+    "framePx": [
+      247,
+      388
+    ],
+    "group": "Nature finds",
+    "status": "approved"
+  },
+  "collect.pinecone": {
+    "master": "assets/items/collectibles/pinecone.png",
+    "framePx": [
+      303,
+      353
+    ],
+    "group": "Nature finds",
+    "status": "approved"
+  },
+  "collect.ladybug": {
+    "master": "assets/items/collectibles/ladybug.png",
+    "framePx": [
+      314,
+      323
+    ],
+    "group": "Nature finds",
+    "status": "approved"
+  },
+  "collect.acorn": {
+    "master": "assets/items/collectibles/acorn.png",
+    "framePx": [
+      281,
+      362
+    ],
+    "group": "Nature finds",
+    "status": "approved"
+  },
+  "collect.snail": {
+    "master": "assets/items/collectibles/snail.png",
+    "framePx": [
+      361,
+      310
+    ],
+    "group": "Nature finds",
+    "status": "approved"
+  },
+  "collect.butterfly": {
+    "master": "assets/items/collectibles/butterfly.png",
+    "framePx": [
+      441,
+      358
+    ],
+    "group": "Nature finds",
+    "status": "approved"
+  },
+  "collect.starstone": {
+    "master": "assets/items/collectibles/starstone.png",
+    "framePx": [
+      334,
+      316
+    ],
+    "group": "Nature finds",
+    "status": "approved"
+  },
+  "collect.bluebell": {
+    "master": "assets/items/collectibles/bluebell.png",
+    "framePx": [
+      321,
+      476
+    ],
+    "group": "Nature finds",
+    "status": "approved"
+  },
+  "ground.grass": {
+    "master": "assets/environment/terrain/grass.png",
+    "framePx": [
+      384,
+      384
+    ],
+    "group": "Terrain",
+    "status": "approved",
+    "patternWorldSize": [
+      192,
+      192
+    ],
+    "tileWorldSize": [
+      48,
+      48
+    ],
+    "atlasGrid": [
+      4,
+      4
+    ]
+  },
+  "ground.flowers": {
+    "master": "assets/environment/terrain/flowers.png",
+    "framePx": [
+      384,
+      384
+    ],
+    "group": "Terrain",
+    "status": "approved",
+    "patternWorldSize": [
+      192,
+      192
+    ],
+    "tileWorldSize": [
+      48,
+      48
+    ],
+    "atlasGrid": [
+      4,
+      4
+    ]
+  },
+  "ground.path": {
+    "master": "assets/environment/terrain/path.png",
+    "framePx": [
+      384,
+      384
+    ],
+    "group": "Terrain",
+    "status": "approved",
+    "patternWorldSize": [
+      192,
+      192
+    ],
+    "tileWorldSize": [
+      48,
+      48
+    ],
+    "atlasGrid": [
+      4,
+      4
+    ]
+  },
+  "ground.plaza": {
+    "master": "assets/environment/terrain/plaza.png",
+    "framePx": [
+      384,
+      384
+    ],
+    "group": "Terrain",
+    "status": "approved",
+    "patternWorldSize": [
+      192,
+      192
+    ],
+    "tileWorldSize": [
+      48,
+      48
+    ],
+    "atlasGrid": [
+      4,
+      4
+    ]
+  },
+  "ground.water": {
+    "master": "assets/environment/terrain/water.png",
+    "framePx": [
+      384,
+      384
+    ],
+    "group": "Terrain",
+    "status": "approved",
+    "patternWorldSize": [
+      192,
+      192
+    ],
+    "tileWorldSize": [
+      48,
+      48
+    ],
+    "atlasGrid": [
+      4,
+      4
+    ]
+  },
+  "ground.sand": {
+    "master": "assets/environment/terrain/sand.png",
+    "framePx": [
+      384,
+      384
+    ],
+    "group": "Terrain",
+    "status": "approved",
+    "patternWorldSize": [
+      192,
+      192
+    ],
+    "tileWorldSize": [
+      48,
+      48
+    ],
+    "atlasGrid": [
+      4,
+      4
+    ]
+  },
+  "ground.soil": {
+    "master": "assets/environment/terrain/soil.png",
+    "framePx": [
+      384,
+      384
+    ],
+    "group": "Terrain",
+    "status": "approved",
+    "patternWorldSize": [
+      192,
+      192
+    ],
+    "tileWorldSize": [
+      48,
+      48
+    ],
+    "atlasGrid": [
+      4,
+      4
+    ]
+  },
+  "ground.wood": {
+    "master": "assets/environment/terrain/wood.png",
+    "framePx": [
+      384,
+      384
+    ],
+    "group": "Terrain",
+    "status": "approved",
+    "patternWorldSize": [
+      192,
+      192
+    ],
+    "tileWorldSize": [
+      48,
+      48
+    ],
+    "atlasGrid": [
+      4,
+      4
+    ]
+  },
+  "ground.tilefloor": {
+    "master": "assets/environment/terrain/tilefloor.png",
+    "framePx": [
+      384,
+      384
+    ],
+    "group": "Terrain",
+    "status": "approved",
+    "patternWorldSize": [
+      192,
+      192
+    ],
+    "tileWorldSize": [
+      48,
+      48
+    ],
+    "atlasGrid": [
+      4,
+      4
+    ]
+  },
+  "ground.carpet": {
+    "master": "assets/environment/terrain/carpet.png",
+    "framePx": [
+      384,
+      384
+    ],
+    "group": "Terrain",
+    "status": "approved",
+    "patternWorldSize": [
+      192,
+      192
+    ],
+    "tileWorldSize": [
+      48,
+      48
+    ],
+    "atlasGrid": [
+      4,
+      4
+    ]
+  },
+  "ground.wall": {
+    "master": "assets/environment/terrain/wall.png",
+    "framePx": [
+      384,
+      384
+    ],
+    "group": "Terrain",
+    "status": "approved",
+    "patternWorldSize": [
+      192,
+      192
+    ],
+    "tileWorldSize": [
+      48,
+      48
+    ],
+    "atlasGrid": [
+      4,
+      4
+    ]
+  },
+  "ground.hedge": {
+    "master": "assets/environment/terrain/hedge.png",
+    "framePx": [
+      384,
+      384
+    ],
+    "group": "Terrain",
+    "status": "approved",
+    "patternWorldSize": [
+      192,
+      192
+    ],
+    "tileWorldSize": [
+      48,
+      48
+    ],
+    "atlasGrid": [
+      4,
+      4
+    ]
+  },
+  "obj.pumpkin": {
+    "master": "assets/items/education/obj-pumpkin.png",
+    "framePx": [
+      356,
+      356
+    ],
+    "group": "Learning objects",
+    "status": "approved"
+  },
+  "obj.sun": {
+    "master": "assets/items/education/obj-sun.png",
+    "framePx": [
+      376,
+      376
+    ],
+    "group": "Learning objects",
+    "status": "approved"
+  },
+  "obj.whale": {
+    "master": "assets/items/education/obj-whale.png",
+    "framePx": [
+      417,
+      361
+    ],
+    "group": "Learning objects",
+    "status": "approved"
+  },
+  "obj.eggplant": {
+    "master": "assets/items/education/obj-eggplant.png",
+    "framePx": [
+      292,
+      404
+    ],
+    "group": "Learning objects",
+    "status": "approved"
+  },
+  "obj.flamingo": {
+    "master": "assets/items/education/obj-flamingo.png",
+    "framePx": [
+      283,
+      435
+    ],
+    "group": "Learning objects",
+    "status": "approved"
+  },
+  "obj.ball": {
+    "master": "assets/items/education/obj-ball.png",
+    "framePx": [
+      356,
+      358
+    ],
+    "group": "Learning objects",
+    "status": "approved"
+  },
+  "obj.clock": {
+    "master": "assets/items/education/obj-clock.png",
+    "framePx": [
+      372,
+      440
+    ],
+    "group": "Learning objects",
+    "status": "approved"
+  },
+  "obj.cookie": {
+    "master": "assets/items/education/obj-cookie.png",
+    "framePx": [
+      378,
+      369
+    ],
+    "group": "Learning objects",
+    "status": "approved"
+  },
+  "obj.gift": {
+    "master": "assets/items/education/obj-gift.png",
+    "framePx": [
+      353,
+      380
+    ],
+    "group": "Learning objects",
+    "status": "approved"
+  },
+  "obj.cracker": {
+    "master": "assets/items/education/obj-cracker.png",
+    "framePx": [
+      341,
+      338
+    ],
+    "group": "Learning objects",
+    "status": "approved"
+  },
+  "obj.pizza": {
+    "master": "assets/items/education/obj-pizza.png",
+    "framePx": [
+      365,
+      384
+    ],
+    "group": "Learning objects",
+    "status": "approved"
+  },
+  "obj.tent": {
+    "master": "assets/items/education/obj-tent.png",
+    "framePx": [
+      451,
+      384
+    ],
+    "group": "Learning objects",
+    "status": "approved"
+  },
+  "obj.door": {
+    "master": "assets/items/education/obj-door.png",
+    "framePx": [
+      313,
+      365
+    ],
+    "group": "Learning objects",
+    "status": "approved"
+  },
+  "obj.book": {
+    "master": "assets/items/education/obj-book.png",
+    "framePx": [
+      441,
+      316
+    ],
+    "group": "Learning objects",
+    "status": "approved"
+  },
+  "obj.bus": {
+    "master": "assets/items/education/obj-bus.png",
+    "framePx": [
+      420,
+      284
+    ],
+    "group": "Learning objects",
+    "status": "approved"
+  },
+  "obj.star": {
+    "master": "assets/items/education/obj-star.png",
+    "framePx": [
+      335,
+      313
+    ],
+    "group": "Learning objects",
+    "status": "approved"
+  },
+  "obj.cup": {
+    "master": "assets/items/education/obj-cup.png",
+    "framePx": [
+      373,
+      283
+    ],
+    "group": "Learning objects",
+    "status": "approved"
+  },
+  "obj.hat": {
+    "master": "assets/items/education/obj-hat.png",
+    "framePx": [
+      441,
+      277
+    ],
+    "group": "Learning objects",
+    "status": "approved"
+  },
+  "obj.moon": {
+    "master": "assets/items/education/obj-moon.png",
+    "framePx": [
+      340,
+      375
+    ],
+    "group": "Learning objects",
+    "status": "approved"
+  },
+  "obj.breakfast": {
+    "master": "assets/items/education/obj-breakfast.png",
+    "framePx": [
+      370,
+      358
+    ],
+    "group": "Learning objects",
+    "status": "approved"
+  },
+  "obj.bath": {
+    "master": "assets/items/education/obj-bath.png",
+    "framePx": [
+      412,
+      353
+    ],
+    "group": "Learning objects",
+    "status": "approved"
+  },
+  "balloon.red": {
+    "master": "assets/items/education/balloon-red.png",
+    "framePx": [
+      223,
+      425
+    ],
+    "group": "Learning objects",
+    "status": "approved"
+  },
+  "car.red": {
+    "master": "assets/items/education/car-red.png",
+    "framePx": [
+      419,
+      296
+    ],
+    "group": "Learning objects",
+    "status": "approved"
+  },
+  "flower.red": {
+    "master": "assets/items/education/flower-red.png",
+    "framePx": [
+      272,
+      403
+    ],
+    "group": "Learning objects",
+    "status": "approved"
+  },
+  "animal.cow": {
+    "master": "assets/items/education/animal-cow.png",
+    "framePx": [
+      315,
+      422
+    ],
+    "group": "Animals and habitats",
+    "status": "approved"
+  },
+  "animal.dog": {
+    "master": "assets/items/education/animal-dog.png",
+    "framePx": [
+      308,
+      379
+    ],
+    "group": "Animals and habitats",
+    "status": "approved"
+  },
+  "animal.cat": {
+    "master": "assets/items/education/animal-cat.png",
+    "framePx": [
+      271,
+      385
+    ],
+    "group": "Animals and habitats",
+    "status": "approved"
+  },
+  "animal.sheep": {
+    "master": "assets/items/education/animal-sheep.png",
+    "framePx": [
+      319,
+      425
+    ],
+    "group": "Animals and habitats",
+    "status": "approved"
+  },
+  "animal.pig": {
+    "master": "assets/items/education/animal-pig.png",
+    "framePx": [
+      433,
+      299
+    ],
+    "group": "Learning scenes",
+    "status": "approved"
+  },
+  "animal.frog": {
+    "master": "assets/items/education/animal-frog.png",
+    "framePx": [
+      305,
+      349
+    ],
+    "group": "Animals and habitats",
+    "status": "approved"
+  },
+  "animal.bird": {
+    "master": "assets/items/education/animal-bird.png",
+    "framePx": [
+      330,
+      300
+    ],
+    "group": "Animals and habitats",
+    "status": "approved"
+  },
+  "animal.horse": {
+    "master": "assets/items/education/animal-horse.png",
+    "framePx": [
+      435,
+      413
+    ],
+    "group": "Animals and habitats",
+    "status": "approved"
+  },
+  "animal.owl": {
+    "master": "assets/items/education/animal-owl.png",
+    "framePx": [
+      306,
+      359
+    ],
+    "group": "Animals and habitats",
+    "status": "approved"
+  },
+  "animal.fish": {
+    "master": "assets/items/education/animal-fish.png",
+    "framePx": [
+      379,
+      269
+    ],
+    "group": "Animals and habitats",
+    "status": "approved"
+  },
+  "animal.bee": {
+    "master": "assets/items/education/animal-bee.png",
+    "framePx": [
+      326,
+      339
+    ],
+    "group": "Animals and habitats",
+    "status": "approved"
+  },
+  "habitat.hive": {
+    "master": "assets/items/education/habitat-hive.png",
+    "framePx": [
+      348,
+      425
+    ],
+    "group": "Animals and habitats",
+    "status": "approved"
+  },
+  "tool.soap": {
+    "master": "assets/items/education/tool-soap.png",
+    "framePx": [
+      373,
+      309
+    ],
+    "group": "Care tools",
+    "status": "approved"
+  },
+  "tool.toothbrush": {
+    "master": "assets/items/education/tool-toothbrush.png",
+    "framePx": [
+      131,
+      433
+    ],
+    "group": "Care tools",
+    "status": "approved"
+  },
+  "tool.towel": {
+    "master": "assets/items/education/tool-towel.png",
+    "framePx": [
+      420,
+      297
+    ],
+    "group": "Care tools",
+    "status": "approved"
+  },
+  "tool.comb": {
+    "master": "assets/items/education/tool-comb.png",
+    "framePx": [
+      403,
+      235
+    ],
+    "group": "Care tools",
+    "status": "approved"
+  },
+  "tool.stethoscope": {
+    "master": "assets/items/education/tool-stethoscope.png",
+    "framePx": [
+      364,
+      430
+    ],
+    "group": "Care tools",
+    "status": "approved"
+  },
+  "tool.sponge": {
+    "master": "assets/items/education/tool-sponge.png",
+    "framePx": [
+      354,
+      428
+    ],
+    "group": "Care tools",
+    "status": "approved"
+  },
+  "tool.bandage": {
+    "master": "assets/items/education/tool-bandage.png",
+    "framePx": [
+      411,
+      173
+    ],
+    "group": "Care tools",
+    "status": "approved"
+  },
+  "tool.waterbowl": {
+    "master": "assets/items/education/tool-waterbowl.png",
+    "framePx": [
+      401,
+      268
+    ],
+    "group": "Care tools",
+    "status": "approved"
+  },
+  "tool.heart": {
+    "master": "assets/items/education/tool-heart.png",
+    "framePx": [
+      365,
+      316
+    ],
+    "group": "Care tools",
+    "status": "approved"
+  },
+  "ground.doormat": {
+    "master": "assets/environment/terrain/doormat.png",
+    "framePx": [
+      403,
+      271
+    ],
+    "group": "Care tools",
+    "status": "approved"
+  },
+  "habitat.farm": {
+    "master": "assets/items/education/habitat-farm.png",
+    "framePx": [
+      459,
+      352
+    ],
+    "group": "Care tools",
+    "status": "approved"
+  },
+  "habitat.pond": {
+    "master": "assets/items/education/habitat-pond.png",
+    "framePx": [
+      448,
+      327
+    ],
+    "group": "Care tools",
+    "status": "approved"
+  },
+  "pet.kitten.sad": {
+    "master": "assets/items/education/pet-kitten-sad.png",
+    "framePx": [
+      257,
+      347
+    ],
+    "group": "Pet care",
+    "status": "approved"
+  },
+  "pet.kitten.happy": {
+    "master": "assets/items/education/pet-kitten-happy.png",
+    "framePx": [
+      264,
+      349
+    ],
+    "group": "Pet care",
+    "status": "approved"
+  },
+  "pet.puppy.sad": {
+    "master": "assets/items/education/pet-puppy-sad.png",
+    "framePx": [
+      314,
+      342
+    ],
+    "group": "Pet care",
+    "status": "approved"
+  },
+  "pet.puppy.happy": {
+    "master": "assets/items/education/pet-puppy-happy.png",
+    "framePx": [
+      318,
+      347
+    ],
+    "group": "Pet care",
+    "status": "approved"
+  },
+  "pet.bunny.sad": {
+    "master": "assets/items/education/pet-bunny-sad.png",
+    "framePx": [
+      209,
+      379
+    ],
+    "group": "Pet care",
+    "status": "approved"
+  },
+  "pet.bunny.happy": {
+    "master": "assets/items/education/pet-bunny-happy.png",
+    "framePx": [
+      208,
+      381
+    ],
+    "group": "Pet care",
+    "status": "approved"
+  },
+  "pet.chick.sad": {
+    "master": "assets/items/education/pet-chick-sad.png",
+    "framePx": [
+      239,
+      325
+    ],
+    "group": "Pet care",
+    "status": "approved"
+  },
+  "pet.chick.happy": {
+    "master": "assets/items/education/pet-chick-happy.png",
+    "framePx": [
+      260,
+      331
+    ],
+    "group": "Pet care",
+    "status": "approved"
+  },
+  "scene.lost_ball": {
+    "master": "assets/items/education/scene-lost_ball.png",
+    "framePx": [
+      439,
+      300
+    ],
+    "group": "Learning scenes",
+    "status": "approved"
+  },
+  "scene.birthday": {
+    "master": "assets/items/education/scene-birthday.png",
+    "framePx": [
+      404,
+      338
+    ],
+    "group": "Learning scenes",
+    "status": "approved"
+  },
+  "scene.fell_down": {
+    "master": "assets/items/education/scene-fell_down.png",
+    "framePx": [
+      407,
+      329
+    ],
+    "group": "Learning scenes",
+    "status": "approved"
+  },
+  "scene.surprise_gift": {
+    "master": "assets/items/education/scene-surprise_gift.png",
+    "framePx": [
+      437,
+      381
+    ],
+    "group": "Learning scenes",
+    "status": "approved"
+  },
+  "scene.bedtime": {
+    "master": "assets/items/education/scene-bedtime.png",
+    "framePx": [
+      392,
+      405
+    ],
+    "group": "Learning scenes",
+    "status": "approved"
+  },
+  "act.help": {
+    "master": "assets/items/education/act-help.png",
+    "framePx": [
+      433,
+      413
+    ],
+    "group": "Learning scenes",
+    "status": "approved"
+  },
+  "act.share": {
+    "master": "assets/items/education/act-share.png",
+    "framePx": [
+      487,
+      402
+    ],
+    "group": "Kind actions",
+    "status": "approved"
+  },
+  "act.hug": {
+    "master": "assets/items/education/act-hug.png",
+    "framePx": [
+      352,
+      470
+    ],
+    "group": "Kind actions",
+    "status": "approved"
+  },
+  "act.wave": {
+    "master": "assets/items/education/act-wave.png",
+    "framePx": [
+      281,
+      497
+    ],
+    "group": "Kind actions",
+    "status": "approved"
+  },
+  "act.ignore": {
+    "master": "assets/items/education/act-ignore.png",
+    "framePx": [
+      520,
+      421
+    ],
+    "group": "Kind actions",
+    "status": "approved"
+  },
+  "sticker.chef_hat": {
+    "master": "assets/ui/icons/chef_hat.png",
+    "framePx": [
+      337,
+      298
+    ],
+    "group": "Book stickers",
+    "status": "approved"
+  },
+  "sticker.kindness": {
+    "master": "assets/ui/icons/kindness.png",
+    "framePx": [
+      346,
+      291
+    ],
+    "group": "Book stickers",
+    "status": "approved"
+  },
+  "sticker.colors": {
+    "master": "assets/ui/icons/colors.png",
+    "framePx": [
+      344,
+      290
+    ],
+    "group": "Book stickers",
+    "status": "approved"
+  },
+  "sticker.shapes": {
+    "master": "assets/ui/icons/shapes.png",
+    "framePx": [
+      333,
+      289
+    ],
+    "group": "Book stickers",
+    "status": "approved"
+  },
+  "sticker.numbers": {
+    "master": "assets/ui/icons/numbers.png",
+    "framePx": [
+      377,
+      191
+    ],
+    "group": "Book stickers",
+    "status": "approved"
+  },
+  "sticker.letters": {
+    "master": "assets/ui/icons/letters.png",
+    "framePx": [
+      333,
+      310
+    ],
+    "group": "Book stickers",
+    "status": "approved"
+  },
+  "sticker.animals": {
+    "master": "assets/ui/icons/animals.png",
+    "framePx": [
+      341,
+      298
+    ],
+    "group": "Book stickers",
+    "status": "approved"
+  },
+  "sticker.rainbow": {
+    "master": "assets/ui/icons/rainbow.png",
+    "framePx": [
+      401,
+      287
+    ],
+    "group": "Book stickers",
+    "status": "approved"
+  },
+  "illustration.town_morning": {
+    "master": "assets/ui/illustrations/town_morning.png",
+    "framePx": [
+      768,
+      512
+    ],
+    "group": "Book illustrations",
+    "status": "approved"
+  },
+  "illustration.bakery_party": {
+    "master": "assets/ui/illustrations/bakery_party.png",
+    "framePx": [
+      768,
+      512
+    ],
+    "group": "Book illustrations",
+    "status": "approved"
+  },
+  "illustration.rainbow_school": {
+    "master": "assets/ui/illustrations/rainbow_school.png",
+    "framePx": [
+      768,
+      512
+    ],
+    "group": "Book illustrations",
+    "status": "approved"
+  },
+  "illustration.picnic_friends": {
+    "master": "assets/ui/illustrations/picnic_friends.png",
+    "framePx": [
+      768,
+      512
+    ],
+    "group": "Book illustrations",
+    "status": "approved"
+  },
+  "backdrop": {
+    "master": "assets/environment/terrain/backdrop.png",
+    "framePx": [
+      1672,
+      941
+    ],
+    "group": "Scenery",
+    "status": "approved"
+  },
+  "face.happy": {
+    "master": "assets/items/education/face-happy.png",
+    "framePx": [
+      507,
+      573
+    ],
+    "group": "Emotions",
+    "status": "approved"
+  },
+  "face.sad": {
+    "master": "assets/items/education/face-sad.png",
+    "framePx": [
+      519,
+      575
+    ],
+    "group": "Emotions",
+    "status": "approved"
+  },
+  "face.surprised": {
+    "master": "assets/items/education/face-surprised.png",
+    "framePx": [
+      526,
+      593
+    ],
+    "group": "Emotions",
+    "status": "approved"
+  },
+  "face.sleepy": {
+    "master": "assets/items/education/face-sleepy.png",
+    "framePx": [
+      528,
+      589
+    ],
+    "group": "Emotions",
+    "status": "approved"
+  },
+  "prop.swings.active-1": {
+    "master": "assets/environment/playground/swings-active-1.png",
+    "framePx": [
+      768,
+      596
+    ],
+    "group": "Playground and park",
+    "status": "approved",
+    "placementId": "swings",
+    "sourceFrame": {
+      "w": 144,
+      "h": 138,
+      "ax": 72,
+      "ay": 131,
+      "frames": 4,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -72 -10 -44 -1",
+      "rect 44 -10 72 -1"
+    ],
+    "sourceUse": "rect -60 -34 60 24",
+    "sourceSort": "-6",
+    "worldHeight": 111.75,
+    "worldWidth": 144.0,
+    "groundAnchorPx": [
+      384,
+      559
+    ]
+  },
+  "prop.swings.active-3": {
+    "master": "assets/environment/playground/swings-active-3.png",
+    "framePx": [
+      768,
+      596
+    ],
+    "group": "Playground and park",
+    "status": "approved",
+    "placementId": "swings",
+    "sourceFrame": {
+      "w": 144,
+      "h": 138,
+      "ax": 72,
+      "ay": 131,
+      "frames": 4,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -72 -10 -44 -1",
+      "rect 44 -10 72 -1"
+    ],
+    "sourceUse": "rect -60 -34 60 24",
+    "sourceSort": "-6",
+    "worldHeight": 111.75,
+    "worldWidth": 144.0,
+    "groundAnchorPx": [
+      384,
+      559
+    ]
+  },
+  "prop.bed.occupied": {
+    "master": "assets/environment/furniture/bed-occupied.png",
+    "framePx": [
+      306,
+      316
+    ],
+    "group": "Home",
+    "status": "approved",
+    "placementId": "bed",
+    "sourceFrame": {
+      "w": 106,
+      "h": 148,
+      "ax": 53,
+      "ay": 145,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -47 -125 47 -6"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 109.46,
+    "worldWidth": 106.0,
+    "groundAnchorPx": [
+      153,
+      307
+    ]
+  },
+  "prop.pet_basket.kitten.unwell": {
+    "master": "assets/environment/furniture/pet_basket-kitten-unwell.png",
+    "framePx": [
+      390,
+      462
+    ],
+    "group": "Clinic pets",
+    "status": "approved",
+    "placementId": "pet_basket",
+    "sourceFrame": {
+      "w": 56,
+      "h": 65,
+      "ax": 28,
+      "ay": 61,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "ellipse 0 -10 24 10"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 65.0,
+    "worldWidth": 54.87,
+    "groundAnchorPx": [
+      195,
+      434
+    ]
+  },
+  "prop.pet_basket.puppy.unwell": {
+    "master": "assets/environment/furniture/pet_basket-puppy-unwell.png",
+    "framePx": [
+      391,
+      462
+    ],
+    "group": "Clinic pets",
+    "status": "approved",
+    "placementId": "pet_basket",
+    "sourceFrame": {
+      "w": 56,
+      "h": 65,
+      "ax": 28,
+      "ay": 61,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "ellipse 0 -10 24 10"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 65.0,
+    "worldWidth": 55.01,
+    "groundAnchorPx": [
+      196,
+      434
+    ]
+  },
+  "prop.pet_basket.bunny.unwell": {
+    "master": "assets/environment/furniture/pet_basket-bunny-unwell.png",
+    "framePx": [
+      394,
+      466
+    ],
+    "group": "Clinic pets",
+    "status": "approved",
+    "placementId": "pet_basket",
+    "sourceFrame": {
+      "w": 56,
+      "h": 65,
+      "ax": 28,
+      "ay": 61,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "ellipse 0 -10 24 10"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 65.0,
+    "worldWidth": 54.96,
+    "groundAnchorPx": [
+      197,
+      437
+    ]
+  },
+  "prop.pet_basket.chick.unwell": {
+    "master": "assets/environment/furniture/pet_basket-chick-unwell.png",
+    "framePx": [
+      394,
+      466
+    ],
+    "group": "Clinic pets",
+    "status": "approved",
+    "placementId": "pet_basket",
+    "sourceFrame": {
+      "w": 56,
+      "h": 65,
+      "ax": 28,
+      "ay": 61,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "ellipse 0 -10 24 10"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 65.0,
+    "worldWidth": 54.96,
+    "groundAnchorPx": [
+      197,
+      437
+    ]
+  },
+  "prop.house_home": {
+    "master": "assets/environment/buildings/house_home.png",
+    "group": "Stage D",
+    "framePx": [
+      1131,
+      1040
+    ],
+    "status": "approved",
+    "worldHeight": 313.2,
+    "worldWidth": 340.61,
+    "groundAnchorPx": [
+      565,
+      1037
+    ],
+    "placementId": "house_home",
+    "sourceFrame": {
+      "w": 254,
+      "h": 260,
+      "ax": 127,
+      "ay": 251,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -110 -144 110 -4"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground"
+  },
+  "prop.tree_round": {
+    "master": "assets/environment/vegetation/tree_round.png",
+    "group": "Stage D",
+    "framePx": [
+      1066,
+      1164
+    ],
+    "status": "approved",
+    "worldHeight": 198.0,
+    "worldWidth": 181.33,
+    "groundAnchorPx": [
+      533,
+      1161
+    ],
+    "placementId": "tree_round",
+    "sourceFrame": {
+      "w": 116,
+      "h": 163,
+      "ax": 58,
+      "ay": 154,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "circle 0 -4 10"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground"
+  },
+  "prop.lamp": {
+    "master": "assets/environment/street/lamp.png",
+    "group": "Stage D",
+    "framePx": [
+      248,
+      1361
+    ],
+    "status": "approved",
+    "worldHeight": 162.0,
+    "worldWidth": 29.52,
+    "groundAnchorPx": [
+      124,
+      1358
+    ],
+    "placementId": "lamp",
+    "sourceFrame": {
+      "w": 50,
+      "h": 123,
+      "ax": 25,
+      "ay": 120,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "circle 0 -4 7"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground"
+  },
+  "prop.signpost": {
+    "master": "assets/environment/street/signpost.png",
+    "group": "Stage D",
+    "framePx": [
+      726,
+      1422
+    ],
+    "status": "approved",
+    "worldHeight": 102.24,
+    "worldWidth": 52.2,
+    "groundAnchorPx": [
+      363,
+      1419
+    ],
+    "placementId": "signpost",
+    "sourceFrame": {
+      "w": 62,
+      "h": 79,
+      "ax": 31,
+      "ay": 76,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "circle 0 -3 4"
+    ],
+    "sourceUse": "rect -40 -34 40 30",
+    "sourceSort": "centre of occupied ground"
+  },
+  "prop.bench": {
+    "master": "assets/environment/furniture/bench.png",
+    "group": "Stage D",
+    "framePx": [
+      1173,
+      704
+    ],
+    "status": "approved",
+    "worldHeight": 56.16,
+    "worldWidth": 93.57,
+    "groundAnchorPx": [
+      586,
+      701
+    ],
+    "placementId": "bench",
+    "sourceFrame": {
+      "w": 86,
+      "h": 43,
+      "ax": 43,
+      "ay": 41,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "rect -33 -13 33 -1"
+    ],
+    "sourceUse": "rect -48 -40 48 26",
+    "sourceSort": "-7"
+  },
+  "prop.dining_table": {
+    "master": "assets/environment/furniture/dining_table.png",
+    "group": "Stage D",
+    "framePx": [
+      916,
+      931
+    ],
+    "status": "approved",
+    "worldHeight": 67.68,
+    "worldWidth": 66.59,
+    "groundAnchorPx": [
+      458,
+      928
+    ],
+    "placementId": "dining_table",
+    "sourceFrame": {
+      "w": 118,
+      "h": 75,
+      "ax": 59,
+      "ay": 75,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "ellipse 0 -17 28 13",
+      "rect -52 -13 -36 -1",
+      "rect 36 -13 52 -1"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground"
+  },
+  "prop.dining_chair": {
+    "master": "assets/environment/furniture/dining_chair.png",
+    "group": "Stage D",
+    "framePx": [
+      694,
+      1034
+    ],
+    "status": "approved",
+    "worldHeight": 54.72,
+    "worldWidth": 36.73,
+    "groundAnchorPx": [
+      347,
+      1031
+    ],
+    "placementId": "dining_table",
+    "sourceFrame": {
+      "w": 118,
+      "h": 75,
+      "ax": 59,
+      "ay": 75,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "ellipse 0 -17 28 13",
+      "rect -52 -13 -36 -1",
+      "rect 36 -13 52 -1"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground"
+  },
+  "prop.easel": {
+    "master": "assets/items/education/easel.png",
+    "group": "Stage D",
+    "framePx": [
+      766,
+      1109
+    ],
+    "status": "approved",
+    "worldHeight": 77.04,
+    "worldWidth": 53.21,
+    "groundAnchorPx": [
+      383,
+      1106
+    ],
+    "placementId": "easel",
+    "sourceFrame": {
+      "w": 47,
+      "h": 78,
+      "ax": 22,
+      "ay": 74,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "poly -15,0 15,0 0,-10"
+    ],
+    "sourceUse": "rect -42 -36 42 26",
+    "sourceSort": "centre of occupied ground"
+  },
+  "ingredient.apple": {
+    "master": "assets/items/food/apple.png",
+    "group": "Stage D",
+    "framePx": [
+      757,
+      905
+    ],
+    "status": "approved",
+    "worldHeight": 10.44,
+    "worldWidth": 8.73,
+    "groundAnchorPx": [
+      378,
+      902
+    ],
+    "inventoryIcon": "assets/ui/icons/ingredient-apple.png"
+  },
+  "prop.pet_basket": {
+    "master": "assets/environment/furniture/pet_basket-kitten.png",
+    "framePx": [
+      390,
+      462
+    ],
+    "group": "Clinic pets",
+    "sharesMasterWith": "prop.pet_basket.kitten",
+    "status": "approved",
+    "placementId": "pet_basket",
+    "sourceFrame": {
+      "w": 56,
+      "h": 65,
+      "ax": 28,
+      "ay": 61,
+      "frames": 1,
+      "flat": false
+    },
+    "sourceSolids": [
+      "ellipse 0 -10 24 10"
+    ],
+    "sourceUse": "default expanded footprint",
+    "sourceSort": "centre of occupied ground",
+    "worldHeight": 65.0,
+    "worldWidth": 54.87,
+    "groundAnchorPx": [
+      195,
+      434
+    ]
+  },
+  "balloon.orange": {
+    "master": "assets/items/education/balloon-orange.png",
+    "group": "Colour activities",
+    "framePx": [
+      223,
+      425
+    ],
+    "status": "approved"
+  },
+  "balloon.yellow": {
+    "master": "assets/items/education/balloon-yellow.png",
+    "group": "Colour activities",
+    "framePx": [
+      223,
+      425
+    ],
+    "status": "approved"
+  },
+  "balloon.green": {
+    "master": "assets/items/education/balloon-green.png",
+    "group": "Colour activities",
+    "framePx": [
+      223,
+      425
+    ],
+    "status": "approved"
+  },
+  "balloon.blue": {
+    "master": "assets/items/education/balloon-blue.png",
+    "group": "Colour activities",
+    "framePx": [
+      223,
+      425
+    ],
+    "status": "approved"
+  },
+  "balloon.purple": {
+    "master": "assets/items/education/balloon-purple.png",
+    "group": "Colour activities",
+    "framePx": [
+      223,
+      425
+    ],
+    "status": "approved"
+  },
+  "balloon.pink": {
+    "master": "assets/items/education/balloon-pink.png",
+    "group": "Colour activities",
+    "framePx": [
+      223,
+      425
+    ],
+    "status": "approved"
+  },
+  "balloon.brown": {
+    "master": "assets/items/education/balloon-brown.png",
+    "group": "Colour activities",
+    "framePx": [
+      223,
+      425
+    ],
+    "status": "approved"
+  },
+  "car.orange": {
+    "master": "assets/items/education/car-orange.png",
+    "group": "Colour activities",
+    "framePx": [
+      419,
+      296
+    ],
+    "status": "approved"
+  },
+  "car.yellow": {
+    "master": "assets/items/education/car-yellow.png",
+    "group": "Colour activities",
+    "framePx": [
+      419,
+      296
+    ],
+    "status": "approved"
+  },
+  "car.green": {
+    "master": "assets/items/education/car-green.png",
+    "group": "Colour activities",
+    "framePx": [
+      419,
+      296
+    ],
+    "status": "approved"
+  },
+  "car.blue": {
+    "master": "assets/items/education/car-blue.png",
+    "group": "Colour activities",
+    "framePx": [
+      419,
+      296
+    ],
+    "status": "approved"
+  },
+  "car.purple": {
+    "master": "assets/items/education/car-purple.png",
+    "group": "Colour activities",
+    "framePx": [
+      419,
+      296
+    ],
+    "status": "approved"
+  },
+  "car.pink": {
+    "master": "assets/items/education/car-pink.png",
+    "group": "Colour activities",
+    "framePx": [
+      419,
+      296
+    ],
+    "status": "approved"
+  },
+  "car.brown": {
+    "master": "assets/items/education/car-brown.png",
+    "group": "Colour activities",
+    "framePx": [
+      419,
+      296
+    ],
+    "status": "approved"
+  },
+  "flower.orange": {
+    "master": "assets/items/education/flower-orange.png",
+    "group": "Colour activities",
+    "framePx": [
+      272,
+      403
+    ],
+    "status": "approved"
+  },
+  "flower.yellow": {
+    "master": "assets/items/education/flower-yellow.png",
+    "group": "Colour activities",
+    "framePx": [
+      272,
+      403
+    ],
+    "status": "approved"
+  },
+  "flower.green": {
+    "master": "assets/items/education/flower-green.png",
+    "group": "Colour activities",
+    "framePx": [
+      272,
+      403
+    ],
+    "status": "approved"
+  },
+  "flower.blue": {
+    "master": "assets/items/education/flower-blue.png",
+    "group": "Colour activities",
+    "framePx": [
+      272,
+      403
+    ],
+    "status": "approved"
+  },
+  "flower.purple": {
+    "master": "assets/items/education/flower-purple.png",
+    "group": "Colour activities",
+    "framePx": [
+      272,
+      403
+    ],
+    "status": "approved"
+  },
+  "flower.pink": {
+    "master": "assets/items/education/flower-pink.png",
+    "group": "Colour activities",
+    "framePx": [
+      272,
+      403
+    ],
+    "status": "approved"
+  },
+  "flower.brown": {
+    "master": "assets/items/education/flower-brown.png",
+    "group": "Colour activities",
+    "framePx": [
+      272,
+      403
+    ],
+    "status": "approved"
+  },
+  "obj.strawberry": {
+    "master": "assets/items/food/strawberry.png",
+    "framePx": [
+      244,
+      301
+    ],
+    "group": "Ingredients",
+    "sharesMasterWith": "ingredient.strawberry",
+    "status": "approved"
+  },
+  "obj.ladybug": {
+    "master": "assets/items/collectibles/ladybug.png",
+    "framePx": [
+      314,
+      323
+    ],
+    "group": "Nature finds",
+    "sharesMasterWith": "collect.ladybug",
+    "status": "approved"
+  },
+  "obj.carrot": {
+    "master": "assets/items/food/carrot.png",
+    "framePx": [
+      181,
+      370
+    ],
+    "group": "Kitchen",
+    "sharesMasterWith": "ingredient.carrot",
+    "status": "approved"
+  },
+  "obj.banana": {
+    "master": "assets/items/food/banana.png",
+    "framePx": [
+      360,
+      293
+    ],
+    "group": "Ingredients",
+    "sharesMasterWith": "ingredient.banana",
+    "status": "approved"
+  },
+  "obj.leaf": {
+    "master": "assets/items/collectibles/leaf.png",
+    "framePx": [
+      278,
+      372
+    ],
+    "group": "Nature finds",
+    "sharesMasterWith": "collect.leaf",
+    "status": "approved"
+  },
+  "obj.frog": {
+    "master": "assets/items/education/animal-frog.png",
+    "framePx": [
+      305,
+      349
+    ],
+    "group": "Animals and habitats",
+    "sharesMasterWith": "animal.frog",
+    "status": "approved"
+  },
+  "obj.blueberry": {
+    "master": "assets/items/food/blueberry.png",
+    "framePx": [
+      235,
+      256
+    ],
+    "group": "Ingredients",
+    "sharesMasterWith": "ingredient.blueberry",
+    "status": "approved"
+  },
+  "obj.grapes": {
+    "master": "assets/items/food/grapes.png",
+    "framePx": [
+      292,
+      360
+    ],
+    "group": "Ingredients",
+    "sharesMasterWith": "ingredient.grapes",
+    "status": "approved"
+  },
+  "obj.pig": {
+    "master": "assets/items/education/animal-pig.png",
+    "framePx": [
+      433,
+      299
+    ],
+    "group": "Learning scenes",
+    "sharesMasterWith": "animal.pig",
+    "status": "approved"
+  },
+  "obj.acorn": {
+    "master": "assets/items/collectibles/acorn.png",
+    "framePx": [
+      281,
+      362
+    ],
+    "group": "Nature finds",
+    "sharesMasterWith": "collect.acorn",
+    "status": "approved"
+  },
+  "obj.teddy": {
+    "master": "assets/environment/playground/deco_teddy.png",
+    "framePx": [
+      271,
+      339
+    ],
+    "group": "Playground and park",
+    "sharesMasterWith": "prop.deco_teddy",
+    "status": "approved"
+  },
+  "obj.window": {
+    "master": "assets/environment/furniture/window.png",
+    "framePx": [
+      412,
+      284
+    ],
+    "group": "Home",
+    "sharesMasterWith": "prop.window",
+    "status": "approved"
+  },
+  "obj.cheese": {
+    "master": "assets/items/food/cheese.png",
+    "framePx": [
+      304,
+      240
+    ],
+    "group": "Ingredients",
+    "sharesMasterWith": "ingredient.cheese",
+    "status": "approved"
+  },
+  "obj.apple": {
+    "master": "assets/items/food/apple.png",
+    "group": "Stage D",
+    "framePx": [
+      757,
+      905
+    ],
+    "status": "approved",
+    "worldHeight": 10.44,
+    "worldWidth": 8.73,
+    "groundAnchorPx": [
+      378,
+      902
+    ],
+    "sharesMasterWith": "ingredient.apple"
+  },
+  "obj.duck": {
+    "master": "assets/environment/street/duck.png",
+    "framePx": [
+      362,
+      246
+    ],
+    "group": "Street and pond",
+    "sharesMasterWith": "prop.duck",
+    "status": "approved"
+  },
+  "obj.fish": {
+    "master": "assets/items/education/animal-fish.png",
+    "framePx": [
+      379,
+      269
+    ],
+    "group": "Animals and habitats",
+    "sharesMasterWith": "animal.fish",
+    "status": "approved"
+  },
+  "obj.flower": {
+    "master": "assets/items/education/flower-pink.png",
+    "group": "Colour activities",
+    "framePx": [
+      272,
+      403
+    ],
+    "sharesMasterWith": "flower.pink",
+    "status": "approved"
+  },
+  "obj.tree": {
+    "master": "assets/environment/vegetation/tree_round.png",
+    "group": "Stage D",
+    "framePx": [
+      1066,
+      1164
+    ],
+    "status": "approved",
+    "worldHeight": 198.0,
+    "worldWidth": 181.33,
+    "groundAnchorPx": [
+      533,
+      1161
+    ],
+    "sharesMasterWith": "prop.tree_round"
+  },
+  "obj.bed": {
+    "master": "assets/environment/furniture/bed.png",
+    "framePx": [
+      306,
+      316
+    ],
+    "group": "Home",
+    "sharesMasterWith": "prop.bed",
+    "status": "approved"
+  },
+  "animal.duck": {
+    "master": "assets/environment/street/duck.png",
+    "framePx": [
+      362,
+      246
+    ],
+    "group": "Street and pond",
+    "sharesMasterWith": "prop.duck",
+    "status": "approved"
+  },
+  "habitat.house": {
+    "master": "assets/environment/buildings/house_home.png",
+    "group": "Stage D",
+    "framePx": [
+      1131,
+      1040
+    ],
+    "status": "approved",
+    "worldHeight": 313.2,
+    "worldWidth": 340.61,
+    "groundAnchorPx": [
+      565,
+      1037
+    ],
+    "sharesMasterWith": "prop.house_home"
+  },
+  "habitat.tree": {
+    "master": "assets/environment/vegetation/tree_round.png",
+    "group": "Stage D",
+    "framePx": [
+      1066,
+      1164
+    ],
+    "status": "approved",
+    "worldHeight": 198.0,
+    "worldWidth": 181.33,
+    "groundAnchorPx": [
+      533,
+      1161
+    ],
+    "sharesMasterWith": "prop.tree_round"
+  },
+  "swatch.red": {
+    "source": "web/scripts/art/pictures.js",
+    "group": "Instructional symbols",
+    "status": "retain exact teaching symbol"
+  },
+  "swatch.orange": {
+    "source": "web/scripts/art/pictures.js",
+    "group": "Instructional symbols",
+    "status": "retain exact teaching symbol"
+  },
+  "swatch.yellow": {
+    "source": "web/scripts/art/pictures.js",
+    "group": "Instructional symbols",
+    "status": "retain exact teaching symbol"
+  },
+  "swatch.green": {
+    "source": "web/scripts/art/pictures.js",
+    "group": "Instructional symbols",
+    "status": "retain exact teaching symbol"
+  },
+  "swatch.blue": {
+    "source": "web/scripts/art/pictures.js",
+    "group": "Instructional symbols",
+    "status": "retain exact teaching symbol"
+  },
+  "swatch.purple": {
+    "source": "web/scripts/art/pictures.js",
+    "group": "Instructional symbols",
+    "status": "retain exact teaching symbol"
+  },
+  "swatch.pink": {
+    "source": "web/scripts/art/pictures.js",
+    "group": "Instructional symbols",
+    "status": "retain exact teaching symbol"
+  },
+  "swatch.brown": {
+    "source": "web/scripts/art/pictures.js",
+    "group": "Instructional symbols",
+    "status": "retain exact teaching symbol"
+  },
+  "shape.circle": {
+    "source": "web/scripts/art/pictures.js",
+    "group": "Instructional symbols",
+    "status": "retain exact teaching symbol"
+  },
+  "shape.square": {
+    "source": "web/scripts/art/pictures.js",
+    "group": "Instructional symbols",
+    "status": "retain exact teaching symbol"
+  },
+  "shape.triangle": {
+    "source": "web/scripts/art/pictures.js",
+    "group": "Instructional symbols",
+    "status": "retain exact teaching symbol"
+  },
+  "shape.rectangle": {
+    "source": "web/scripts/art/pictures.js",
+    "group": "Instructional symbols",
+    "status": "retain exact teaching symbol"
+  },
+  "num.0": {
+    "source": "web/scripts/art/pictures.js",
+    "group": "Instructional symbols",
+    "status": "retain exact teaching symbol"
+  },
+  "num.1": {
+    "source": "web/scripts/art/pictures.js",
+    "group": "Instructional symbols",
+    "status": "retain exact teaching symbol"
+  },
+  "num.2": {
+    "source": "web/scripts/art/pictures.js",
+    "group": "Instructional symbols",
+    "status": "retain exact teaching symbol"
+  },
+  "num.3": {
+    "source": "web/scripts/art/pictures.js",
+    "group": "Instructional symbols",
+    "status": "retain exact teaching symbol"
+  },
+  "num.4": {
+    "source": "web/scripts/art/pictures.js",
+    "group": "Instructional symbols",
+    "status": "retain exact teaching symbol"
+  },
+  "num.5": {
+    "source": "web/scripts/art/pictures.js",
+    "group": "Instructional symbols",
+    "status": "retain exact teaching symbol"
+  },
+  "num.6": {
+    "source": "web/scripts/art/pictures.js",
+    "group": "Instructional symbols",
+    "status": "retain exact teaching symbol"
+  },
+  "num.7": {
+    "source": "web/scripts/art/pictures.js",
+    "group": "Instructional symbols",
+    "status": "retain exact teaching symbol"
+  },
+  "num.8": {
+    "source": "web/scripts/art/pictures.js",
+    "group": "Instructional symbols",
+    "status": "retain exact teaching symbol"
+  },
+  "num.9": {
+    "source": "web/scripts/art/pictures.js",
+    "group": "Instructional symbols",
+    "status": "retain exact teaching symbol"
+  },
+  "num.10": {
+    "source": "web/scripts/art/pictures.js",
+    "group": "Instructional symbols",
+    "status": "retain exact teaching symbol"
+  },
+  "ground.void": {
+    "source": "web/scripts/art/environment.js",
+    "group": "Terrain",
+    "status": "retain blank map boundary"
+  },
+  "ground.wall.home": {
+    "master": "assets/environment/terrain/wall-home.png",
+    "framePx": [
+      384,
+      384
+    ],
+    "group": "Terrain",
+    "status": "approved",
+    "patternWorldSize": [
+      192,
+      192
+    ],
+    "tileWorldSize": [
+      48,
+      48
+    ],
+    "atlasGrid": [
+      4,
+      4
+    ]
+  },
+  "ground.wall.bakery": {
+    "master": "assets/environment/terrain/wall-bakery.png",
+    "framePx": [
+      384,
+      384
+    ],
+    "group": "Terrain",
+    "status": "approved",
+    "patternWorldSize": [
+      192,
+      192
+    ],
+    "tileWorldSize": [
+      48,
+      48
+    ],
+    "atlasGrid": [
+      4,
+      4
+    ]
+  },
+  "ground.wall.school": {
+    "master": "assets/environment/terrain/wall-school.png",
+    "framePx": [
+      384,
+      384
+    ],
+    "group": "Terrain",
+    "status": "approved",
+    "patternWorldSize": [
+      192,
+      192
+    ],
+    "tileWorldSize": [
+      48,
+      48
+    ],
+    "atlasGrid": [
+      4,
+      4
+    ]
+  },
+  "ground.wall.clinic": {
+    "master": "assets/environment/terrain/wall-clinic.png",
+    "framePx": [
+      384,
+      384
+    ],
+    "group": "Terrain",
+    "status": "approved",
+    "patternWorldSize": [
+      192,
+      192
+    ],
+    "tileWorldSize": [
+      48,
+      48
+    ],
+    "atlasGrid": [
+      4,
+      4
+    ]
+  },
+  "sticker.shell": {
+    "master": "assets/ui/icons/sticker-shell.png",
+    "group": "Book stickers",
+    "framePx": [
+      256,
+      256
+    ],
+    "status": "approved"
+  },
+  "sticker.leaf": {
+    "master": "assets/ui/icons/sticker-leaf.png",
+    "group": "Book stickers",
+    "framePx": [
+      256,
+      256
+    ],
+    "status": "approved"
+  },
+  "sticker.feather": {
+    "master": "assets/ui/icons/sticker-feather.png",
+    "group": "Book stickers",
+    "framePx": [
+      256,
+      256
+    ],
+    "status": "approved"
+  },
+  "sticker.pinecone": {
+    "master": "assets/ui/icons/sticker-pinecone.png",
+    "group": "Book stickers",
+    "framePx": [
+      256,
+      256
+    ],
+    "status": "approved"
+  },
+  "sticker.ladybug": {
+    "master": "assets/ui/icons/sticker-ladybug.png",
+    "group": "Book stickers",
+    "framePx": [
+      256,
+      256
+    ],
+    "status": "approved"
+  },
+  "sticker.acorn": {
+    "master": "assets/ui/icons/sticker-acorn.png",
+    "group": "Book stickers",
+    "framePx": [
+      256,
+      256
+    ],
+    "status": "approved"
+  },
+  "sticker.snail": {
+    "master": "assets/ui/icons/sticker-snail.png",
+    "group": "Book stickers",
+    "framePx": [
+      256,
+      256
+    ],
+    "status": "approved"
+  },
+  "sticker.butterfly": {
+    "master": "assets/ui/icons/sticker-butterfly.png",
+    "group": "Book stickers",
+    "framePx": [
+      256,
+      256
+    ],
+    "status": "approved"
+  },
+  "sticker.starstone": {
+    "master": "assets/ui/icons/sticker-starstone.png",
+    "group": "Book stickers",
+    "framePx": [
+      256,
+      256
+    ],
+    "status": "approved"
+  },
+  "sticker.bluebell": {
+    "master": "assets/ui/icons/sticker-bluebell.png",
+    "group": "Book stickers",
+    "framePx": [
+      256,
+      256
+    ],
+    "status": "approved"
+  },
+  "sticker.bear": {
+    "master": "assets/ui/icons/sticker-bear.png",
+    "group": "Book stickers",
+    "framePx": [
+      256,
+      256
+    ],
+    "status": "approved"
+  },
+  "sticker.bunny": {
+    "master": "assets/ui/icons/sticker-bunny.png",
+    "group": "Book stickers",
+    "framePx": [
+      256,
+      256
+    ],
+    "status": "approved"
+  },
+  "sticker.fox": {
+    "master": "assets/ui/icons/sticker-fox.png",
+    "group": "Book stickers",
+    "framePx": [
+      256,
+      256
+    ],
+    "status": "approved"
+  },
+  "sticker.cat": {
+    "master": "assets/ui/icons/sticker-cat.png",
+    "group": "Book stickers",
+    "framePx": [
+      256,
+      256
+    ],
+    "status": "approved"
+  },
+  "sticker.apple_teacher": {
+    "master": "assets/ui/icons/sticker-apple_teacher.png",
+    "group": "Book stickers",
+    "framePx": [
+      256,
+      256
+    ],
+    "status": "approved"
+  },
+  "sticker.puppy": {
+    "master": "assets/ui/icons/sticker-puppy.png",
+    "group": "Book stickers",
+    "framePx": [
+      256,
+      256
+    ],
+    "status": "approved"
+  },
+  "dish.board.bread+strawberry+banana.cut": {
+    "master": "assets/items/food/fruit_sandwich.png",
+    "framePx": [
+      351,
+      284
+    ],
+    "group": "Dishes",
+    "status": "approved",
+    "sharesMasterWith": "recipe.fruit_sandwich"
+  },
+  "dish.board.bread+lettuce+tomato+cucumber.cut": {
+    "master": "assets/items/food/veggie_sandwich.png",
+    "framePx": [
+      358,
+      283
+    ],
+    "group": "Dishes",
+    "status": "approved",
+    "sharesMasterWith": "recipe.veggie_sandwich"
+  },
+  "dish.bowl.apple+grapes+banana+strawberry.cut+mix": {
+    "master": "assets/items/food/fruit_salad.png",
+    "framePx": [
+      326,
+      308
+    ],
+    "group": "Dishes",
+    "status": "approved",
+    "sharesMasterWith": "recipe.fruit_salad"
+  },
+  "dish.pan.flour+egg+milk+honey.mix+cook": {
+    "master": "assets/items/food/pancakes.png",
+    "framePx": [
+      378,
+      318
+    ],
+    "group": "Dishes",
+    "status": "approved",
+    "sharesMasterWith": "recipe.pancakes"
+  },
+  "dish.pot.carrot+potato+tomato.cut+cook": {
+    "master": "assets/items/food/veggie_soup.png",
+    "framePx": [
+      384,
+      310
+    ],
+    "group": "Dishes",
+    "status": "approved",
+    "sharesMasterWith": "recipe.veggie_soup"
+  }
+}

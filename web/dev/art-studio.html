@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Little Town art studio</title>
+<style>body{margin:1.5rem auto;padding:0 1rem;max-width:1200px;background:#faf6ed;color:#503a32;font:16px system-ui}h1,h2{font-family:Georgia,serif}section{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}figure{margin:0;text-align:center}figcaption{border-top:1px solid #baae99;padding:.3rem}label{display:inline-block;margin:0 1rem 1rem 0}canvas{display:block}a{color:#634832}</style>
+<h1>Art review studio</h1><p><a href="lab.html">Walk the collision and perspective test yard</a></p>
+<h2>Character lineup</h2><label>Direction <select id="dir"><option>front</option><option>back</option><option>right</option><option>left</option><option>three_quarter</option></select></label>
+<label>Preview <select id="motion"><option>standing</option><option>idle</option><option selected>walk</option></select></label>
+<label>Size <select id="scale"><option value="1">Gameplay</option><option value="2">2×</option><option value="3">3×</option></select></label>
+<h2>Player runtime comparison</h2>
+<label>Character <select id="body"><option selected value="girl">Mia</option><option value="boy">Theo</option></select></label> <label>Playback <select id="speed"><option value=".5">½×</option><option selected>1×</option><option value="2">2×</option></select></label>
+<label>Travel <select id="travel"><option>In place</option><option>Across scene</option></select></label>
+<button id="pause">Pause</button> <button id="step">Next frame</button>
+<canvas id="prototype"></canvas><p>Original rig (left) and approved player (right). <a id="walk-demo" href="lab.html?walk&amp;body=girl">Watch the player walk four directions in the game renderer</a>.</p>
+<h2>NPC animation</h2>
+<label>Character <select id="npc-review"></select></label> <label>Action <select id="bear-action"><option value="1">Walk</option><option value="0">Idle</option><option value="6">Greet</option><option value="2">Talk</option><option value="9">Activity</option><option value="10">Sit</option><option value="5">Eat</option></select></label>
+<canvas id="bear-preview"></canvas><p><a href="lab.html?bakery">Visit Benny at the bakery counter</a></p>
+<section id="lineup"></section><h2 id="objects">Environment and items</h2><p><a href="lab.html?playground">Try the swing in the town playground</a></p><label>Asset <select id="asset"></select></label><label><input id="object-active" type="checkbox" checked> Preview interaction</label><canvas id="compare"></canvas><script type="module" src="art-studio.js"></script></html>

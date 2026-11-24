@@ -48,6 +48,8 @@ pub fn write_steps(out: &mut String, mask: u8) {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Container {
+    LooseProduce(&'static str),
+    Toy(&'static str),
     Board,
     Bowl,
     Pan,
@@ -63,6 +65,8 @@ impl Container {
 
     pub fn name(self) -> &'static str {
         match self {
+            Container::Toy(_) => "toy",
+            Container::LooseProduce(_) => "produce",
             Container::Board => "board",
             Container::Bowl => "bowl",
             Container::Pan => "pan",
@@ -80,12 +84,23 @@ pub struct Dish {
 }
 
 impl Dish {
+    pub fn is_prepared_food(&self) -> bool {
+        !matches!(self.container, Container::LooseProduce(_) | Container::Toy(_))
+    }
+
     pub fn new(container: Container) -> Dish {
         Dish { container, items: Vec::with_capacity(MAX_ITEMS), steps: 0 }
     }
 
     /// `board bread,strawberry cut` — the format JS uses to paint the dish.
     pub fn describe(&self, book: &RecipeBook, out: &mut String) {
+        if let Container::LooseProduce(crop) | Container::Toy(crop) = self.container {
+            out.push_str(self.container.name());
+            out.push(' ');
+            out.push_str(crop);
+            out.push_str(" -");
+            return;
+        }
         out.push_str(self.container.name());
         out.push(' ');
         if self.items.is_empty() {

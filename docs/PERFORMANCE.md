@@ -1,6 +1,8 @@
 # Performance
 
-## Budget vs. measured
+[Stage F measurements for the illustrated release](STAGE_F_VALIDATION.md) include the mobile-viewport before/after comparison and decoded WebP memory. The measurements below describe the earlier procedural release.
+
+## Earlier release
 
 | Target | Budget | Measured |
 |---|---|---|

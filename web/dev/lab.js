@@ -5,6 +5,7 @@
 import { GameCore, DATA, IN } from '../scripts/engine/wasm.js';
 import { Renderer } from '../scripts/engine/renderer.js';
 import { Input } from '../scripts/engine/input.js';
+import { prepareArt } from '../scripts/art/raster.js';
 import { PROP_ART } from '../scripts/art/environment.js';
 import { CHAR_BOUNDS, ANIMS, DEFAULT_OUTFIT, CLOTHING, PLAYER_OPTIONS, DIRS, paintPlayer } from '../scripts/art/characters.js';
 
@@ -21,12 +22,17 @@ const core = await GameCore.load('game.wasm');
 core.init(7);
 for (const [k, f] of FILES) core.loadData(k, await (await fetch(f)).text());
 core.finish();
-core.cmd('wardrobe preset girl');
-core.cmd('teleport lab 8 11');
+core.cmd(new URLSearchParams(location.search).get('body') === 'girl' ? 'wardrobe preset girl' : 'wardrobe preset boy');
+const bakeryPreview = new URLSearchParams(location.search).has('bakery');
+const playgroundPreview = new URLSearchParams(location.search).has('playground');
+core.cmd(playgroundPreview ? 'teleport town 9 21' : bakeryPreview ? 'teleport bakery 6 6' : 'teleport lab 8 11');
 
 const renderer = new Renderer($('#world'));
 const input = new Input($('#world'), $('#joystick'), renderer);
-renderer.setNpcs([]);
+renderer.setNpcs(core.cmdLines('npcs').map(row => ({ index: +row[1], id: row[2] })));
+if (bakeryPreview || playgroundPreview) {
+  document.querySelectorAll('.legend input').forEach(input => { input.checked = false; });
+}
 const outfit = () => { const o = {}; for (const [s, id] of core.cmdLines('wardrobe get')) o[s] = id; return o; };
 const syncScene = () => { renderer.setScene(core.cmdLines('scene info')); renderer.setOutfit(outfit()); };
 syncScene();
@@ -43,6 +49,8 @@ function readShapes() {
   return g;
 }
 let shapes = readShapes();
+const [navSize, ...navRows] = core.cmd('debug navigation').trim().split('\n');
+const navCell = Number(navSize.split(' ')[1]);
 const props = () => renderer.scene.props.map((p, i) => ({ i, kind: p.kind, x: p.x, y: p.y }));
 
 const segDist = (px, py, ax, ay, bx, by) => {
@@ -112,6 +120,14 @@ function overlay() {
     else if (sh.type === 'capsule') { ctx.lineWidth = n[4] * 2; ctx.moveTo(n[0], n[1]); ctx.lineTo(n[2], n[3]); }
     else { ctx.moveTo(...n[0]); for (const p of n.slice(1)) ctx.lineTo(...p); ctx.closePath(); }
   };
+  if ($('#show-nav').checked) {
+    ctx.fillStyle='rgba(78,173,126,.20)';
+    navRows.forEach((row,y) => {
+      for (let x=0;x<row.length;x++) if (row[x]==='1') ctx.fillRect(x*navCell,y*navCell,navCell,navCell);
+    });
+    ctx.fillStyle='#734593';
+    for (const p of props()) { ctx.beginPath(); ctx.arc(p.x,p.y,3,0,Math.PI*2); ctx.fill(); }
+  }
   if ($('#show-visual').checked) {
     ctx.setLineDash([5, 4]); ctx.strokeStyle = '#c0306a';
     for (const v of Object.values(shapes.visual)) ctx.strokeRect(v[0], v[1], v[2] - v[0], v[3] - v[1]);
@@ -133,10 +149,17 @@ function overlay() {
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
+let demoTime = new URLSearchParams(location.search).has('walk') ? 0 : null;
 function loop(now) {
   if (running) {
     const dt = Math.min(100, now - last);
     input.apply(core);
+    if (demoTime !== null) {
+      const direction = [2, 3, 1, 0][Math.floor(demoTime / 600) % 4];
+      core.input[IN.moveX] = VEC[direction][0];
+      core.input[IN.moveY] = VEC[direction][1];
+      demoTime += dt;
+    }
     const n = core.frame(dt);
     renderer.draw(core, n, dt);
     overlay();
@@ -305,6 +328,16 @@ async function runAll() {
       assert(t < 12, `tap ${i} (${x.toFixed(0)},${y.toFixed(0)}) kept walking`);
       core.cmd('puzzle quit');
     }
+  });
+
+  await check('Player sheets and wardrobe heads decode in every view', async () => {
+    await prepareArt(() => {
+      for (const body of PLAYER_OPTIONS.body) for (let dir = 0; dir < 4; dir++) {
+        for (const variant of [{}, { bottom: 'shorts_red' }, { accessory: 'bow_pink', hairstyle: 'ponytail' }]) {
+          render({ ...DEFAULT_OUTFIT, body, ...variant }, dir, 0, 0);
+        }
+      }
+    });
   });
 
   await check('Four distinct directional views with idle and walk animations', () => {

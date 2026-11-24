@@ -1,3 +1,14 @@
+import { picture } from './raster.js';
+import { FILES } from './atlas.js';
+
+function recipeKey(container, ingredients, steps) {
+  return [container, [...ingredients].sort().join('+'), [...steps].sort().join('+')].join('.');
+}
+const plated = new Map();
+for (const id of Object.keys(FILES).filter(id => id.startsWith('dish.'))) {
+  const [, vessel, ingredients, steps] = id.split('.');
+  plated.set(recipeKey(vessel, ingredients.split('+'), steps.split('+')), id);
+}
 /**
  * food.js — procedural food art for the cafe / cooking activity (Canvas 2D only).
  *
@@ -10,6 +21,7 @@
  *   export function paintIngredient(ctx, id, size)
  *   export function paintContainer(ctx, id, size)
  *   export function paintTool(ctx, id, size)
+ *   export function paintProduce(ctx, crop, size)
  *   export function paintDish(ctx, container, ingredients, steps, size, opts = {})
  *     container   one of CONTAINERS
  *     ingredients ingredient ids in the order added (repeats allowed, first 6 used)
@@ -1089,8 +1101,26 @@ export function paintTool(ctx, id, size) {
   ctx.restore();
 }
 
+export function paintProduce(ctx, crop, size) {
+  const imageId = crop === 'cabbage' ? 'prop.veg_cabbage' : 'ingredient.' + crop;
+  picture(ctx, imageId, size);
+}
+
 export function paintDish(ctx, container, ingredients, steps, size, opts = {}) {
   const S = (opts && opts.size) || size || 100;
+  if (container === 'toy') {
+    picture(ctx, 'obj.' + ingredients[0], S);
+    return;
+  }
+  if (container === 'produce') {
+    paintProduce(ctx, ingredients[0], S);
+    return;
+  }
+  if (opts?.plate) {
+    const id = plated.get(recipeKey(container, ingredients || [], steps || []));
+    if (id && picture(ctx, id, S)) return;
+  }
+  if (!ingredients?.length && picture(ctx, 'container.' + container, S)) return;
   const ing = (ingredients || []).filter((id) => ING[id]).slice(0, 6);
   const st = new Set(steps || []);
   const cut = st.has('cut'), mixed = st.has('mix'), cooked = st.has('cook');

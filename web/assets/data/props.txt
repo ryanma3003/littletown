@@ -21,215 +21,224 @@
 
 # ── town ──
 kind house_home      5 3 enter:home
-  visual -127 -251 127 9
+  visual -171 -313 171 1
   solid rect -110 -144 110 -4
 kind house_bakery    7 3 enter:bakery
-  visual -181 -234 181 9
+  visual -176 -354 175 9
   solid rect -164 -144 164 -4
 kind house_school    7 3 enter:school
-  visual -181 -303 181 9
+  visual -176 -382 175 9
   solid rect -164 -144 164 -4
 kind house_clinic    7 3 enter:clinic
-  visual -181 -232 181 9
+  visual -175 -339 175 10
   solid rect -164 -144 164 -4
 # trees: trunk only (canopy overhangs, walk under/behind it)
 kind tree_round      1 1 -
-  visual -58 -154 58 9
+  visual -91 -198 91 9
   solid circle 0 -4 10
 kind tree_pine       1 1 -
-  visual -36 -150 36 8
+  visual -36 -93 36 8
   solid circle 0 -4 9
 kind tree_blossom    1 1 -
-  visual -54 -152 54 9
+  visual -54 -97 54 9
   solid circle 0 -4 10
 kind bush            1 1 -
-  visual -29 -46 29 6
+  visual -29 -37 29 7
   solid ellipse 0 -8 22 8
 kind flowerbed       2 1 -
-  visual -52 -45 52 3
+  visual -46 -45 46 4
 # bench: four legs at x ±30, front feet y -2, back feet y -12; seat over them
 kind bench           2 1 routine:rest
-  visual -43 -41 43 2
+  visual -47 -56 47 1
   solid rect -33 -13 33 -1
   use rect -48 -40 48 26
   sort -7
 # lamp: pole + 14-wide base
 kind lamp            1 1 -
-  visual -25 -120 25 3
+  visual -15 -162 15 1
   solid circle 0 -4 7
 # fountain: basin ground ellipse; wish from anywhere around the rim
 kind fountain        3 3 wish
-  visual -67 -119 67 -7
-  solid ellipse 0 -48 62 34
+  visual -54 -120 54 -7
+  solid ellipse 0 -19 49 12
   use ellipse 0 -48 92 62
 # signpost: the post; boards are read from all around it
 kind signpost        1 1 map
-  visual -31 -76 31 3
+  visual -27 -103 27 1
   solid circle 0 -3 4
   use rect -40 -34 40 30
 kind fence           1 1 -
-  visual -26 -48 26 3
+  visual -26 -36 26 4
   solid rect -24 -8 24 -1
 kind slide           3 2 play:slide
-  visual -69 -97 74 7
-  solid rect -66 -20 72 -2
+  visual -64 -98 64 7
+  solid rect -60 -18 60 -2
   use rect -90 -46 96 26
 # swings: two A-frame legs; the space between them (under the seats) is open
 kind swings          3 1 play:swing
-  visual -72 -131 72 7
+  visual -72 -105 72 7
   solid rect -72 -10 -44 -1
   solid rect 44 -10 72 -1
   use rect -60 -34 60 24
   sort -6
 kind seesaw          3 1 play:seesaw
-  visual -71 -50 71 6
-  solid capsule -58 -6 58 -6 5
+  visual -61 -57 61 14
+  solid capsule -54 -6 54 -6 5
   use rect -80 -32 80 24
 kind sandbox_toys    1 1 play:sand
-  visual -23 -37 29 4
+  visual -26 -35 26 4
   use rect -36 -30 36 24
 # easel: tripod feet (-14,0) (14,0) (0,-9)
 kind easel           1 1 activity:colors
-  visual -22 -74 25 4
+  visual -27 -77 27 1
   solid poly -15,0 15,0 0,-10
   use rect -42 -36 42 26
-kind veg_carrot      1 1 -
-  visual -20 -36 20 2
+kind harvest_basket  1 1 basket
+  visual -25 -40 25 2
+  solid ellipse 0 -6 16 7
+  use rect -36 -28 36 24
+kind veg_carrot      1 1 harvest:carrot
+  visual -21 -28 20 2
   solid ellipse 0 -6 14 6
-kind veg_cabbage     1 1 -
-  visual -22 -29 22 2
+kind veg_cabbage     1 1 harvest:cabbage
+  visual -21 -30 21 2
   solid ellipse 0 -6 14 6
-kind veg_tomato      1 1 -
-  visual -20 -50 20 2
+kind veg_tomato      1 1 harvest:tomato
+  visual -20 -48 21 2
   solid ellipse 0 -6 14 6
 kind mailbox         1 1 -
-  visual -16 -59 26 3
+  visual -20 -60 20 3
   solid circle 0 -3 4
 kind rock            1 1 -
-  visual -25 -37 26 4
+  visual -26 -23 26 4
   solid ellipse 0 -6 22 8
 # duck swims on the pond (water tiles block); listen from the shore
 kind duck            1 1 sound:duck
-  visual -22 -34 24 7
+  visual -23 -26 23 7
   use circle 0 -12 84
 kind lilypad         1 1 -
-  visual -20 -37 21 0
+  visual -21 -29 21 0
 kind picnic_blanket  2 2 routine:picnic
-  visual -49 -95 47 0
+  visual -49 -49 48 0
   use rect -60 -100 60 14
 
 # ── home ──
 kind bed             2 3 routine:sleep
-  visual -53 -145 53 3
-  solid rect -47 -125 47 -6
+  visual -53 -107 53 4
+  solid rect -47 -84 47 -6
 kind wardrobe        2 1 wardrobe
-  visual -60 -107 60 4
-  solid rect -48 -20 48 -2
-kind toybox          1 1 routine:play
-  visual -25 -52 25 4
+  visual -51 -108 51 5
+  solid rect -40 -20 40 -2
+kind floor_toy       1 1 tidy_toy
+  visual -13 -23 13 1
+  use rect -34 -32 34 24
+kind toybox          1 1 toy_box
+  visual -26 -33 25 5
   solid rect -22 -16 22 -2
 kind bookshelf       2 1 book
-  visual -51 -111 51 4
-  solid rect -46 -18 46 -2
+  visual -44 -111 44 5
+  solid rect -41 -18 41 -2
 kind fridge          1 1 routine:snack
-  visual -25 -101 25 3
+  visual -26 -86 25 4
   solid rect -22 -20 22 -2
 kind stove           1 1 routine:stove
-  visual -25 -94 25 3
+  visual -25 -63 25 3
   solid rect -22 -20 22 -2
 kind kitchen_sink    1 1 routine:wash
-  visual -26 -76 26 3
+  visual -26 -60 26 4
   solid rect -22 -20 22 -2
 # dining table: round top (ground projection) on a pedestal, a chair either side
-kind dining_table    2 2 -
-  visual -59 -75 59 0
+kind dining_table    2 2 surface
+  visual -63 -68 63 1
   solid ellipse 0 -17 28 13
   solid rect -52 -13 -36 -1
   solid rect 36 -13 52 -1
 kind sofa            3 1 routine:rest
-  visual -74 -47 74 5
-  solid rect -70 -14 70 -2
+  visual -52 -48 52 5
+  solid rect -47 -14 47 -2
 kind plant_pot       1 1 -
-  visual -20 -60 20 3
+  visual -20 -45 21 3
   solid circle 0 -6 11
 kind window          2 1 -
-  visual -57 -101 57 -23
+  visual -57 -102 57 -23
 kind deco_plant      1 1 deco
   visual -35 -60 35 4
   solid circle 0 -6 12
 kind deco_fishbowl   1 1 sound:fish
-  visual -22 -66 22 2
+  visual -22 -52 22 3
   solid circle 0 -6 11
 kind deco_starlamp   1 1 deco
-  visual -25 -85 25 2
+  visual -18 -85 18 3
   solid circle 0 -5 9
 kind deco_teddy      1 1 routine:hug
-  visual -18 -39 18 3
+  visual -17 -40 17 3
   solid circle 0 -5 9
 kind deco_painting   2 1 deco
-  visual -27 -81 27 -25
+  visual -28 -79 27 -24
 
 # ── bakery ──
 kind counter         7 1 cook
-  visual -173 -96 173 6
-  solid rect -168 -20 168 -2
+  visual -83 -96 84 7
+  solid rect -79 -19 79 -2
+  use rect -192 -44 192 22
 kind oven            2 1 -
-  visual -51 -112 51 6
+  visual -51 -112 51 7
   solid rect -46 -20 46 -2
 kind flour_shelf     2 1 -
-  visual -51 -107 51 4
+  visual -51 -103 51 4
   solid rect -46 -18 46 -2
 kind display_case    2 1 -
-  visual -51 -74 51 5
+  visual -52 -64 51 6
   solid rect -46 -20 46 -2
-# café table: pedestal under a round top, stools at x ±48 (visitors sit there)
-kind cafe_table      1 1 -
-  visual -61 -61 61 0
+# Café table with stools at x ±28 and seat surfaces at y -25.
+kind cafe_table      1 1 surface
+  sort -16
+  visual -41 -61 41 0
   solid ellipse 0 -10 18 9
-  solid circle -48 -4 8
-  solid circle 48 -4 8
+  solid circle -32 -4 7
+  solid circle 32 -4 7
 
 # ── school ──
 kind blackboard      3 1 activity:numbers
-  visual -61 -93 61 -25
+  visual -51 -94 51 -25
 kind teacher_desk    2 1 -
-  visual -49 -68 49 4
+  visual -49 -63 49 5
   solid rect -44 -16 44 -2
 kind kid_desk        2 1 activity:letters
-  visual -47 -53 47 2
-  solid rect -42 -22 42 -1
+  visual -47 -37 47 2
+  solid rect -41 -18 41 -1
 kind color_easel     1 1 activity:colors
-  visual -22 -74 25 4
+  visual -24 -56 24 5
   solid poly -15,0 15,0 0,-10
   use rect -42 -36 42 26
 kind shape_table     2 1 activity:shapes
-  visual -49 -54 49 4
+  visual -49 -52 50 5
   solid rect -44 -16 44 -2
 kind abacus          1 1 activity:numbers
-  visual -26 -72 26 4
+  visual -26 -40 27 5
   solid rect -22 -12 22 -2
 kind letter_board    1 1 activity:letters
-  visual -25 -81 25 4
+  visual -25 -37 25 4
   solid rect -22 -10 22 -2
 
 # ── clinic ──
 kind reception_desk  3 1 routine:bell
-  visual -75 -67 75 5
-  solid rect -70 -18 70 -2
+  visual -50 -68 50 5
+  solid rect -46 -18 46 -2
 kind waiting_chairs  2 1 routine:rest
-  visual -49 -43 49 4
-  solid rect -44 -16 44 -2
+  visual -34 -43 34 5
+  solid rect -31 -15 31 -2
 kind exam_table      2 1 activity:care
-  visual -49 -44 49 4
+  visual -47 -44 47 4
   solid rect -44 -18 44 -2
 kind pet_basket      1 1 activity:care
-  visual -28 -61 28 4
+  visual -28 -62 28 5
   solid ellipse 0 -10 24 10
 kind clinic_sink     1 1 activity:life
-  visual -26 -77 26 3
+  visual -26 -41 26 4
   solid rect -22 -20 22 -2
 kind med_shelf       2 1 -
-  visual -51 -107 51 4
+  visual -51 -86 51 5
   solid rect -46 -18 46 -2
 kind animal_poster   2 1 activity:animals
-  visual -29 -79 29 -27
+  visual -25 -79 25 -27
