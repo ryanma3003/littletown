@@ -148,14 +148,14 @@ export function outfitPicker(app, { groups, onChange }) {
   const choose = (it) => {
     if (!it.unlocked) {
       app.audio.sfx('tryagain');
-      app.say(t('wardrobe.locked'));
+      app.say(t('wardrobe.locked'), { key: 'wardrobe.locked' });
       return;
     }
     const r = app.cmd(`wardrobe set ${it.slot} ${it.id}`);
     if (!r.startsWith('ok')) return;
     app.refreshOutfit();
-    app.audio.sfx('wardrobe');
     render();
+    app.soundscape.foley('cloth');
     if (onChange) onChange(it);
   };
 
@@ -180,5 +180,5 @@ export function openWardrobe(app, { inWorld }) {
       app.saveNow();
     },
   });
-  app.say(t('wardrobe.hello'));
+  app.say(t('wardrobe.hello'), { key: 'wardrobe.hello' });
 }

@@ -117,6 +117,7 @@ pub fn read(text: &str) -> Result<SaveData, SaveError> {
     let body = migrate(version, body);
 
     let mut d = SaveData::default();
+    let mut has_ambient = false;
     for line in body.lines() {
         let mut t = line.split_whitespace();
         let (Some(verb), Some(a)) = (t.next(), t.next()) else { continue };
@@ -138,10 +139,16 @@ pub fn read(text: &str) -> Result<SaveData, SaveError> {
             ("found", None) if token_ok(a) && !d.progress.found.iter().any(|f| f == a) => d.progress.found.push(a.into()),
             ("met", None) if token_ok(a) && !d.progress.met.iter().any(|f| f == a) => d.progress.met.push(a.into()),
             ("setting", Some(v)) => {
-                d.settings.set(a, v);
+                if d.settings.set(a, v) && a == "ambient" {
+                    has_ambient = true;
+                }
             }
             _ => {}
         }
+    }
+    // Ambience used the effects volume in older saves. Preserve that balance.
+    if !has_ambient {
+        d.settings.ambient = d.settings.sfx;
     }
     Ok(d)
 }
@@ -169,6 +176,22 @@ mod tests {
         d.progress.met.push("benny".into());
         d.settings.set("lang", "id");
         d
+    }
+
+    #[test]
+    fn legacy_saves_keep_their_ambience_level() {
+        for (records, ambient) in [
+            ("setting sfx 25\n", 25),
+            ("setting ambient 0\nsetting sfx 25\n", 0),
+            ("setting sfx 25\nsetting ambient 45\n", 45),
+            ("setting sfx 25\nsetting ambient loud\n", 25),
+        ] {
+            let text = format!("{MAGIC} {VERSION}\nsum {:08x}\n{records}", fnv1a(records.as_bytes()));
+            let save = read(&text).unwrap();
+            assert_eq!(save.settings.sfx, 25);
+            assert_eq!(save.settings.ambient, ambient);
+            assert_eq!(save.settings.animals, 100);
+        }
     }
 
     #[test]

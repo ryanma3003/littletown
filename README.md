@@ -65,7 +65,8 @@ web/
   scripts/engine/          wasm bridge, renderer (Canvas 2D), sprite cache, input
   scripts/ui/              menu, HUD, settings + parents' area, wardrobe, cooking, puzzles, dialogue, book, map, rewards
   scripts/art/             approved raster art, atlas metadata, wardrobe layers and dynamic compositors
-  scripts/audio.js         Web Audio music/ambience/sfx/animal sounds, voice babble, narration
+  scripts/audio.js         Web Audio mixer, music, effects and NPC dialogue playback
+  scripts/soundscape.js    Recorded animal calls, location ambience and spatial emitters
   scripts/i18n.js, storage.js
   assets/data/             scenes/*.txt, props, npcs, recipes, wardrobe, rewards, dialogue.json
   assets/localisation/     en.json, id.json
@@ -88,7 +89,7 @@ docs/                      ARCHITECTURE.md, CHARACTERS.md (sprite spec), WORLD_S
 | a clothing item | `wardrobe.txt` + a layer painter in `art/characters.js` | none |
 | a language | `assets/localisation/<code>.json`, add the code to `LANGUAGES` in `scripts/i18n.js` | none |
 
-All text, including subtitles, instructions and accessibility labels, comes from the localisation files. Recorded voice clips are optional per language: list them in the `_voice` map of a language file (`"key": "assets/audio/id/hello.ogg"`). Lines without a clip fall back to speech synthesis when a voice for that language exists, and subtitles are always shown.
+All text, including subtitles, instructions and accessibility labels, comes from the localisation files. The `_voice` map matches NPC speech by character ID and dialogue key, for example `emma.dlg.emma.greet.1`. Production builds cache the bilingual clips for offline use and decode them when played. General narration still uses browser speech when available. NPC dialogue and educational instructions also appear as text.
 
 ## Testing
 
@@ -98,7 +99,9 @@ All text, including subtitles, instructions and accessibility labels, comes from
 | Collision, scale and four-direction art lab | `/dev/lab.html` (overlays + "Run all" checks) |
 | Browser integration: WASM init, canvas rendering, keyboard, tap and pointer input, localisation coverage in en and id, audio before and after a gesture, IndexedDB round trip, corrupted-save rejection, offline cache | Serve `web/` and open `/dev/tests.html`. The offline check runs when served from a build. |
 | Approved art studio | Serve `web/` and open `/dev/art-studio.html` for turnarounds, animation, scale, props and the playable lab. |
-| Art and audio review | `/dev/gallery-env.html`, `gallery-characters.html`, `gallery-food.html`, `gallery-pictures.html`, `audio-test.html` |
+| Audio Review Studio | Serve `web/` and open `/dev/audio-review.html` for the Phase 8 comparisons. Open `/dev/audio-test.html` for all original sounds. See [the audit](AUDIO_AUDIT.md), [style guide](AUDIO_STYLE_GUIDE.md), [production manifest](web/dev/audio/metadata/production-manifest.json) and [licences](AUDIO_LICENSES.md). |
+| Recorded soundscapes | Production loads the [soundscape manifest](web/assets/audio/environment.json) for wildlife recordings, location beds and spatial sources. The parents' settings show recording credits. |
+| Art galleries | `/dev/gallery-env.html`, `gallery-characters.html`, `gallery-food.html`, `gallery-pictures.html` |
 | Performance | Parents' area → "Performance numbers" overlay: FPS, frame times, WASM and JS memory, cache sizes. The console command `__littleTown.cmd('bench npcs 100')` adds wandering NPCs for load tests. See `docs/PERFORMANCE.md`. |
 
 Offline check: build, load the site once, switch the browser offline (DevTools → Network → Offline), reload. The game boots and plays from the cache.

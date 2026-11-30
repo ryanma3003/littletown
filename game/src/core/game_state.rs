@@ -298,7 +298,6 @@ impl Game {
         self.player.mover.clear_path();
         self.animate_door(scene, 3);
         self.transition = Transition { fade: Fade::Out, t: 0.0, scene, pos, dir, sleep: false };
-        emit!(self.events, "sfx door");
     }
 
     /// Door tile in town for the building leading into `scene`.

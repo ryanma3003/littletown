@@ -17,8 +17,8 @@ export function openBook(app) {
   const tabs = h('div', { class: 'row' });
 
   const renderTabs = () => tabs.replaceChildren(
-    h('button', { class: 'pill' + (tab === 'stickers' ? ' on' : ''), onclick: () => { tab = 'stickers'; app.audio.sfx('page'); render(); } }, icon('star'), ' ', t('book.stickers')),
-    h('button', { class: 'pill' + (tab === 'pictures' ? ' on' : ''), onclick: () => { tab = 'pictures'; app.audio.sfx('page'); render(); } }, icon('book'), ' ', t('book.pictures')),
+    h('button', { class: 'pill' + (tab === 'stickers' ? ' on' : ''), onclick: () => { tab = 'stickers'; render(); app.soundscape.foley('page'); } }, icon('star'), ' ', t('book.stickers')),
+    h('button', { class: 'pill' + (tab === 'pictures' ? ' on' : ''), onclick: () => { tab = 'pictures'; render(); app.soundscape.foley('page'); } }, icon('book'), ' ', t('book.pictures')),
   );
 
   const render = () => {
@@ -52,5 +52,5 @@ export function openBook(app) {
   panel.prepend(iconButton('close', 'ui.close', () => close(), 'close-btn'));
   render();
   close = app.overlays.push(panel, { label: t('book.title') });
-  app.audio.sfx('page');
+  app.soundscape.foley('page');
 }

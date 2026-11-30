@@ -1,5 +1,5 @@
-// Dialogue: portrait, speech bubble with subtitles, character "voice" babble, optional spoken
-// narration, and illustrated answer choices with simple branching. Lines are predefined in
+// Dialogue: portrait, speech bubble with subtitles, recorded character voices,
+// and illustrated answer choices with simple branching. Lines are predefined in
 // assets/data/dialogue.json (structure) and the localisation files (words).
 //
 // dialogue.json: { "<npc>.<topic>": [ variant, … ] }, variant = [ node, … ],
@@ -10,6 +10,7 @@
 import { h, icon, iconButton, pic } from './dom.js';
 import { t } from '../i18n.js';
 import { paintPicture } from '../art/index.js';
+import { paintPortrait } from '../art/characters.js';
 import { openPuzzle } from './puzzle.js';
 import { openMap } from './map.js';
 import { openBook } from './book.js';
@@ -25,21 +26,31 @@ export function openDialogue(app, npcId, topic, variant) {
   let index = 0;
   let react = 'happy';
   let after = null;
+  let voiceKey;
 
   const line = h('p', { class: 'line' });
   const opts = h('div', { class: 'opts' });
   const next = iconButton('arrow-right', 'ui.next', () => advance(), 'next');
   const bubble = h('div', { class: 'bubble' }, h('div', { class: 'name' }, t(`npc.${npcId}`)), line, opts, next);
-  const panel = h('div', { class: 'dialogue' }, pic(150, (c) => paintPicture(c, `npc.${npcId}`, 150), 'portrait'), bubble);
+  const closedMouth = pic(150, (c) => paintPicture(c, `npc.${npcId}`, 150), 'portrait');
+  const openMouth = pic(150, (c) => paintPortrait(c, npcId, 150, null, 2, 1), 'portrait');
+  const showMouth = (open) => { closedMouth.hidden = open; openMouth.hidden = !open; };
+  showMouth(false);
+  const panel = h('div', { class: 'dialogue' }, h('div', {}, closedMouth, openMouth), bubble);
+  const speak = () => app.narrateNpc(npcId, voiceKey, showMouth);
+  const showLine = (key, text) => {
+    voiceKey = key;
+    line.textContent = text;
+    speak();
+  };
 
   const tools = h('div', { class: 'conversation-tools' },
-    iconButton('voice', 'puzzle.replay', () => app.narrate(line.textContent)),
+    iconButton('voice', 'puzzle.replay', speak),
     iconButton('close', 'ui.close', () => end()));
-  bubble.append(tools);
+  bubble.append(tools, h('small', { class: 'voice-credit', 'data-i18n': 'npc.voice_credit' }));
   const offer = () => {
     const prompt = t(`help.${npcId}`);
-    line.textContent = npc.requestIcon + ' ' + prompt;
-    app.narrate(prompt, `help.${npcId}`);
+    showLine(`help.${npcId}`, npc.requestIcon + ' ' + prompt);
     next.hidden = true;
     tools.querySelector('.help-offer')?.remove();
     opts.replaceChildren(
@@ -53,9 +64,7 @@ export function openDialogue(app, npcId, topic, variant) {
   const show = () => {
     const node = nodes[index];
     const text = t(node.t, [`npc.${npcId}`]);
-    line.textContent = text;
-    app.audio.babble(npc.voice, Math.min(14, 3 + Math.round(text.length / 10)));
-    app.narrate(text, node.t);
+    showLine(node.t, text);
     const choices = node.c || [];
     opts.replaceChildren(...choices.map((ch) => h('button', { onclick: () => pick(ch) }, ch.i ? icon(ch.i) : null, t(ch.t))));
     next.hidden = choices.length > 0;
@@ -68,9 +77,7 @@ export function openDialogue(app, npcId, topic, variant) {
     if (verb === 'react') react = arg;
     if (verb === 'activity' || verb === 'open') after = { verb, arg };
     if (verb === 'say') {
-      line.textContent = t(arg, [`npc.${npcId}`]);
-      app.audio.babble(npc.voice, 6);
-      app.narrate(line.textContent, arg);
+      showLine(arg, t(arg, [`npc.${npcId}`]));
       opts.replaceChildren();
       next.hidden = false;
       index = Infinity;

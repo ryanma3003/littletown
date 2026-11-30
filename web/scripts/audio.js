@@ -1,7 +1,8 @@
 /**
  * audio.js — Little Town Adventures sound system (Web Audio synthesis + speech narration).
- * No audio files ship with the game: music, ambience, sfx, animal calls and talk blips are all
- * synthesised at play time. Compressed voice clips can optionally be loaded per language.
+ * SceneMusic and Soundscape route recordings through this mixer's AudioContext.
+ * Bundled dialogue decodes on demand. The review bench still plays the original synthesized cues,
+ * animal calls, ambience and music.
  *
  * API (every method is safe to call at any time, never throws, and is a no-op until unlock()
  * created an AudioContext; with no Web Audio support everything stays a no-op):
@@ -10,20 +11,19 @@
  *   unlock()                          Call from a user gesture. Lazily creates + resumes the
  *                                     AudioContext. Idempotent. Starts music/ambience requested earlier.
  *   ready -> boolean                  Context exists, is running and the page is not suspended.
- *   setVolumes({master, music, sfx, voice, muted})
- *                                     0..100 each (partial objects allowed), muted boolean.
- *                                     Graph: music/sfx/voice buses -> master -> soft compressor ->
- *                                     destination; slider values use a squared (perceptual) taper and
- *                                     ~40 ms smoothing so changes never click. Ambience rides the sfx bus.
+ *   setVolumes(settings)              Accepts partial settings, from 0..100, plus a muted boolean.
+ *                                     Ambience and music have their own levels. Voice scales both
+ *                                     speech channels. Effects scales animals, steps, interaction
+ *                                     and UI channels. Buses sum through the master and compressor.
  *   playMusic(track)                  'menu'|'town'|'home'|'bakery'|'school'|'clinic'|null.
  *                                     1 s crossfade; null fades out. Calls before unlock() are remembered.
  *   setAmbience(kind)                 'town'|'indoor'|null (1 s fade). Remembered before unlock().
  *   sfx(name)                         'step','door','pop','tap','sparkle','collect','yum','cheer',
  *                                     'correct','tryagain','whoosh','swing','slide','splash','chop','mix',
  *                                     'sizzle','plate','wardrobe','reward','page','bell','quack','notice',
- *                                     'sleep','wash','bounce'. Identical names within 40 ms are ignored.
+ *                                     'sleep','wash','bounce'. Repeats and competing decorative cues are limited.
  *   animal(id)                        'cow','dog','cat','duck','sheep','pig','frog','bird','horse','owl',
- *                                     'fish','bee' (0.4–1.2 s each, sfx bus, 150 ms rate limit per id).
+ *                                     'fish','bee' (0.4–1.2 s each, animals bus, 150 ms rate limit per id).
  *   babble(pitch=1, syllables=6) -> number
  *                                     Talk blips on the voice bus; pitch 0.6 (deep bear) .. 1.6 (tiny
  *                                     puppy). Replaces a babble still playing. Returns its duration in
@@ -31,14 +31,13 @@
  *   speak(text, lang='en', opts) -> boolean
  *                                     speechSynthesis narration. opts {rate=0.92, pitch=1.1, onend}.
  *                                     Voice: 'en' -> en-*, 'id' -> id-* or in-* (any BCP-47 base works).
- *                                     Volume = voice*master (taper as above). Cancels the previous
- *                                     utterance/clip and ducks music while talking. Returns false when TTS
- *                                     is unavailable, muted, not unlocked, or no voice exists for `lang`
- *                                     (caller shows subtitles). `onend` fires on end, error or cancel.
- *   stopSpeech()                      Cancels TTS and any playing clip.
- *   async playClip(url) -> boolean    fetch + decodeAudioData (LRU cache of 24 buffers), plays on the
- *                                     voice bus (stops speech/previous clip, ducks music). Resolves true
- *                                     when playback finished or was stopped, false on any failure.
+ *                                     Volume equals the tapered master, voice and narrator levels.
+ *                                     Speech takes over from equal or lower priority clips and ducks
+ *                                     competing audio. `onend` fires on natural completion or error.
+ *   stopSpeech()                      Cancels TTS and pending or playing clips.
+ *   async playClip(url, options)      Plays on the chosen voice channel and ducks competing audio.
+ *                                     onEnd receives true at natural end and false when interrupted.
+ *                                     Resolves false on failure so the caller can try a fallback.
  *   suspend()                         Page hidden: suspends the context, pauses the scheduler, cancels speech.
  *   resume()                          Page visible again.
  *
@@ -90,8 +89,16 @@
 const XFADE = 1.0;        // s, music/ambience crossfade
 const LOOKAHEAD = 0.3;    // s scheduled ahead of ctx.currentTime
 const TICK_MS = 100;      // scheduler period
-const RATE_LIMIT_MS = 40; // identical sfx repeat window
 const CLIP_CACHE = 24;
+const CLIP_CACHE_BYTES = 4 * 1024 * 1024;
+export const SpeechPriority = Object.freeze({ feedback: 1, normal: 2, lesson: 3 });
+const SPEECH_DUCK = { duck: 0.36, environmentDuck: 0.50, animalDuck: 0.46, stepsDuck: 0.56, interactionDuck: 0.62, uiDuck: 0.55 };
+const FX_CHANNELS = ['steps', 'interaction', 'ui'];
+const GUIDANCE_CUES = new Set(['correct', 'tryagain']);
+const CUE_REPEAT_MS = {
+  tap: 75, pop: 125, sparkle: 820, collect: 500, notice: 450, sleep: 1500,
+  correct: 725, tryagain: 660, reward: 1550, cheer: 1000, bell: 1450,
+};
 const MUSIC_LEVEL = 0.55; // keeps music under sfx/voice at equal slider values
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
@@ -238,12 +245,20 @@ function disconnectAll(nodes) {
 }
 
 export class AudioSystem {
-  constructor() {
+  constructor({ localVoicesOnly = false } = {}) {
+    this._localVoicesOnly = localVoicesOnly;
     this.ctx = null;
     this._bus = null;
     this._noise = null;
     this._sfxEcho = null;
-    this._vol = { master: 80, music: 60, sfx: 80, voice: 100, muted: false };
+    this._vol = {
+      master: 80, music: 60, sfx: 80, voice: 100, ambient: 80, npc_voice: 100,
+      narrator: 100, animals: 100, steps: 100, interaction: 100, ui: 100, muted: false,
+    };
+    this._speechPriority = 0;
+    this._speechChannel = 'narrator';
+    this._nextCueAt = 0;
+    this._answerCueUntil = 0;
     this._unlocked = false;
     this._suspended = false;
     this._track = null;
@@ -257,7 +272,10 @@ export class AudioSystem {
     this._lastSfx = new Map();
     this._babble = null;
     this._clip = null;
+    this._clipRequest = null;
+    this._clipDecode = Promise.resolve();
     this._clips = new Map();
+    this._clipBytes = 0;
     this._utter = null;
     this._ttsVoices = [];
     this._ttsPrimed = false;
@@ -276,6 +294,10 @@ export class AudioSystem {
 
   get ready() {
     return !!(this.ctx && this._bus && !this._suspended && this.ctx.state === 'running');
+  }
+
+  get speechActive() {
+    return !!(this._clipRequest || this._utter);
   }
 
   unlock() {
@@ -309,13 +331,13 @@ export class AudioSystem {
   setVolumes(v) {
     try {
       if (!v || typeof v !== 'object') return;
-      for (const k of ['master', 'music', 'sfx', 'voice']) {
+      for (const k of Object.keys(this._vol).filter((key) => key !== 'muted')) {
         const n = Number(v[k]);
         if (v[k] !== undefined && Number.isFinite(n)) this._vol[k] = clamp(n, 0, 100);
       }
       if (v.muted !== undefined) this._vol.muted = !!v.muted;
       this._applyVolumes(false);
-      if (this._utter && this._ttsVolume() <= 0.001) this.stopSpeech();
+      if (this._ttsVolume(this._speechChannel) <= 0.001) this.stopSpeech();
     } catch { /* never throw */ }
   }
 
@@ -344,8 +366,14 @@ export class AudioSystem {
   sfx(name) {
     try {
       const fn = Object.prototype.hasOwnProperty.call(SFX, name) ? SFX[name] : null;
-      if (!fn || !this.ready || !this._limit(name, RATE_LIMIT_MS)) return;
-      fn.call(this, this.ctx.currentTime + 0.01, this._bus.sfx, this._sfxEcho);
+      if (!fn || !this.ready) return;
+      const now = this.ctx.currentTime;
+      const guidance = GUIDANCE_CUES.has(name);
+      if (!guidance && (now < this._nextCueAt || now < this._answerCueUntil)) return;
+      if (!this._limit(name, CUE_REPEAT_MS[name] ?? 110)) return;
+      if (guidance) this._answerCueUntil = now + 0.66;
+      this._nextCueAt = now + (name === 'reward' ? 1.35 : name === 'cheer' ? 0.72 : 0.075);
+      fn.call(this, now + 0.01, this._bus.ui, this._sfxEcho);
     } catch { /* never throw */ }
   }
 
@@ -353,7 +381,7 @@ export class AudioSystem {
     try {
       const fn = Object.prototype.hasOwnProperty.call(ANIMALS, id) ? ANIMALS[id] : null;
       if (!fn || !this.ready || !this._limit('animal:' + id, 150)) return;
-      fn.call(this, this.ctx.currentTime + 0.01, this._bus.sfx, this._sfxEcho);
+      fn.call(this, this.ctx.currentTime + 0.01, this._bus.animalDuck);
     } catch { /* never throw */ }
   }
 
@@ -423,19 +451,25 @@ export class AudioSystem {
     }
   }
 
+  canSpeak(priority = SpeechPriority.normal) {
+    return priority >= this._speechPriority;
+  }
+
   speak(text, lang = 'en', opts = {}) {
     try {
       const ss = globalThis.speechSynthesis;
       const U = globalThis.SpeechSynthesisUtterance;
       if (!this._unlocked || this._suspended || !ss || !U || text == null || text === '') return false;
-      this.stopSpeech();
-      const vol = this._ttsVolume();
+      const priority = opts?.priority ?? SpeechPriority.normal;
+      if (!this.canSpeak(priority)) return false;
+      const vol = this._ttsVolume('narrator');
       if (vol <= 0.001) return false;
       const code = String(lang || 'en').toLowerCase().replace('_', '-');
       const voice = this._pickVoice(code);
       const base = code.split('-')[0];
       // Voice list may still be loading (Chrome): only trust the default voice for English.
-      if (!voice && (this._ttsVoices.length > 0 || base !== 'en')) return false;
+      if (!voice && (this._localVoicesOnly || this._ttsVoices.length > 0 || base !== 'en')) return false;
+      this.stopSpeech();
       const o = opts || {};
       const u = new U(String(text));
       u.lang = voice ? voice.lang : 'en-US';
@@ -444,20 +478,27 @@ export class AudioSystem {
       u.pitch = Number.isFinite(o.pitch) ? o.pitch : 1.1;
       u.volume = vol;
       const done = () => {
-        if (this._utter === u) {
-          this._utter = null;
-          this._duck(false);
-        }
+        if (this._utter !== u) return;
+        this._utter = null;
+        this._speechPriority = 0;
+        this._duck(false);
         if (typeof o.onend === 'function') {
           try { o.onend(); } catch { /* caller error */ }
         }
       };
       u.onend = done;
       u.onerror = done;
-      this._utter = u; // keep a reference: Chrome may GC utterances and drop onend
+      this._utter = u; // Keep a reference so Chrome delivers onend.
+      this._speechPriority = priority;
+      this._speechChannel = 'narrator';
       this._duck(true);
-      if (typeof ss.resume === 'function') ss.resume();
-      ss.speak(u);
+      try {
+        if (typeof ss.resume === 'function') ss.resume();
+        ss.speak(u);
+      } catch (error) {
+        this.stopSpeech();
+        throw error;
+      }
       return true;
     } catch {
       return false;
@@ -466,57 +507,115 @@ export class AudioSystem {
 
   stopSpeech() {
     try {
+      this._clipRequest?.abort();
+      this._clipRequest = null;
+      this._speechPriority = 0;
       const ss = globalThis.speechSynthesis;
       if (this._utter) {
         this._utter = null;
         if (ss) ss.cancel();
       }
       if (this._clip) {
-        const src = this._clip;
-        this._clip = null;
-        try { src.stop(); } catch { /* not started */ }
+        const clip = this._clip;
+        clip.finish(false);
+        try { clip.source.stop(); } catch { /* not started */ }
       }
       this._duck(false);
     } catch { /* never throw */ }
   }
 
-  async playClip(url) {
+  async playClip(url, { onStart, onEnd, channel = 'narrator', priority = SpeechPriority.normal } = {}) {
+    if (!this.canSpeak(priority)) return true;
+    if (!this.ctx || !this._bus || !url || !this._unlocked || this._suspended || this._ttsVolume(channel) <= 0.001) return false;
+    this.stopSpeech();
+    const request = new AbortController();
+    this._clipRequest = request;
+    this._speechPriority = priority;
+    this._speechChannel = channel;
+    const { signal } = request;
     try {
-      if (!this.ctx || !this._bus || !url || typeof fetch !== 'function') return false;
+      const c = this.ctx;
+      // Web Audio decodes cannot be interrupted once started.
+      await this._clipDecode;
+      if (signal.aborted) return true;
       let buf = this._clips.get(url);
       if (buf) {
         this._clips.delete(url);
         this._clips.set(url, buf);
       } else {
-        const res = await fetch(url);
+        const res = await fetch(url, { signal });
         if (!res.ok) return false;
-        buf = await this._decode(await res.arrayBuffer());
+        const data = await res.arrayBuffer();
+        if (signal.aborted) return true;
+        const decode = this._decode(data);
+        this._clipDecode = decode.then(() => {});
+        buf = await decode;
+        if (signal.aborted) return true;
         if (!buf) return false;
-        this._clips.set(url, buf);
-        while (this._clips.size > CLIP_CACHE) this._clips.delete(this._clips.keys().next().value);
+        this._cacheClip(url, buf);
       }
       if (!this.ready) return false;
-      this.stopSpeech();
-      const c = this.ctx;
       const src = c.createBufferSource();
       src.buffer = buf;
-      src.connect(this._bus.voice);
+      src.connect(this._bus[channel]);
       return await new Promise((resolve) => {
-        src.onended = () => {
+        const clip = { url, source: src, samples: buf.getChannelData(0), rate: buf.sampleRate, start: c.currentTime };
+        clip.finish = (completed) => {
+          src.onended = null;
           src.disconnect();
-          if (this._clip === src) {
+          if (this._clip === clip) {
             this._clip = null;
+            if (this._clipRequest === request) {
+              this._clipRequest = null;
+              this._speechPriority = 0;
+            }
             this._duck(false);
           }
           resolve(true);
+          try { onEnd?.(completed); } catch { /* caller error */ }
         };
-        this._clip = src;
+        src.onended = () => clip.finish(true);
+        src.start(clip.start);
+        this._clip = clip;
         this._duck(true);
-        src.start(c.currentTime + 0.01);
+        try { onStart?.(); } catch { /* caller error */ }
       });
     } catch {
-      return false;
+      return signal.aborted;
+    } finally {
+      if (this._clipRequest === request) {
+        this._clipRequest = null;
+        this._speechPriority = 0;
+      }
     }
+  }
+
+  _cacheClip(url, buffer) {
+    const bytes = (b) => b.length * b.numberOfChannels * Float32Array.BYTES_PER_ELEMENT;
+    const size = bytes(buffer);
+    if (size > CLIP_CACHE_BYTES) return;
+    while (this._clips.size >= CLIP_CACHE || this._clipBytes + size > CLIP_CACHE_BYTES) {
+      const oldest = this._clips.keys().next().value;
+      this._clipBytes -= bytes(this._clips.get(oldest));
+      this._clips.delete(oldest);
+    }
+    this._clips.set(url, buffer);
+    this._clipBytes += size;
+  }
+
+  /** Sample a short window of the active recording for the existing two-frame mouth pose. */
+  mouthOpen() {
+    const clip = this._clip;
+    if (!clip) return false;
+    const start = Math.max(0, Math.floor((this.ctx.currentTime - clip.start) * clip.rate));
+    const end = Math.min(start + Math.floor(clip.rate * 0.025), clip.samples.length);
+    let sum = 0;
+    let count = 0;
+    for (let i = start; i < end; i += 8) {
+      sum += clip.samples[i] ** 2;
+      count++;
+    }
+    return count > 0 && sum / count > 0.0008;
   }
 
   suspend() {
@@ -565,8 +664,24 @@ export class AudioSystem {
     sfx.connect(master);
     const voice = c.createGain();
     voice.connect(master);
-    this._bus = { out: comp, master, music, duck, sfx, voice };
-    this._sfxEcho = this._makeEcho(sfx, 0.19, 0.25, 0.22).input;
+    const bus = { out: comp, master, music, duck, sfx, voice };
+    const gainTo = (destination) => {
+      const gain = c.createGain();
+      gain.connect(destination);
+      return gain;
+    };
+    bus.environmentDuck = gainTo(master);
+    bus.ambient = gainTo(bus.environmentDuck);
+    bus.animals = gainTo(sfx);
+    bus.animalDuck = gainTo(bus.animals);
+    bus.npc_voice = gainTo(voice);
+    bus.narrator = gainTo(voice);
+    for (const key of FX_CHANNELS) {
+      bus[`${key}Duck`] = gainTo(sfx);
+      bus[key] = gainTo(bus[`${key}Duck`]);
+    }
+    this._bus = bus;
+    this._sfxEcho = this._makeEcho(bus.ui, 0.19, 0.25, 0.22).input;
     const len = Math.floor(c.sampleRate * 2);
     const nb = c.createBuffer(1, len, c.sampleRate);
     const data = nb.getChannelData(0);
@@ -588,16 +703,22 @@ export class AudioSystem {
     set(b.music.gain, taper(v.music));
     set(b.sfx.gain, taper(v.sfx));
     set(b.voice.gain, taper(v.voice));
+    for (const key of ['ambient', 'npc_voice', 'narrator', 'animals', ...FX_CHANNELS]) {
+      set(b[key].gain, taper(v[key]));
+    }
   }
 
-  _ttsVolume() {
+  _ttsVolume(channel) {
     const v = this._vol;
-    return v.muted ? 0 : clamp(taper(v.voice) * taper(v.master), 0, 1);
+    return v.muted ? 0 : clamp(taper(v.voice) * taper(v.master) * taper(v[channel]), 0, 1);
   }
 
   _duck(on) {
     if (!this.ctx || !this._bus) return;
-    this._bus.duck.gain.setTargetAtTime(on ? 0.45 : 1, this.ctx.currentTime, 0.15);
+    const now = this.ctx.currentTime;
+    for (const [key, level] of Object.entries(SPEECH_DUCK)) {
+      this._bus[key].gain.setTargetAtTime(on ? level : 1, now, on ? 0.075 : 0.28);
+    }
   }
 
   /** Feedback echo: input -> delay -> lowpass -> (feedback) ; lowpass -> wet -> dest. */
@@ -629,15 +750,21 @@ export class AudioSystem {
 
   _primeTTS() {
     if (this._ttsPrimed) return;
-    this._ttsPrimed = true;
     try {
       const ss = globalThis.speechSynthesis;
       const U = globalThis.SpeechSynthesisUtterance;
       if (!ss || !U || ss.speaking) return;
       // iOS Safari only allows speech after a speak() inside a user gesture.
       const u = new U(' ');
+      if (this._localVoicesOnly) {
+        const local = ss.getVoices().find((voice) => voice.localService);
+        if (!local) return;
+        u.voice = local;
+        u.lang = local.lang;
+      }
       u.volume = 0;
       ss.speak(u);
+      this._ttsPrimed = true;
     } catch { /* ignore */ }
   }
 
@@ -652,6 +779,7 @@ export class AudioSystem {
     let best = null;
     let bestScore = -1;
     for (const v of voices) {
+      if (this._localVoicesOnly && !v.localService) continue;
       const l = String(v.lang || '').toLowerCase().replace('_', '-');
       if (!bases.some((b) => l === b || l.startsWith(b + '-'))) continue;
       if (NOVELTY_VOICE.test(v.name || '')) continue;
@@ -879,7 +1007,7 @@ export class AudioSystem {
     const gain = c.createGain();
     gain.gain.setValueAtTime(0, t);
     gain.gain.linearRampToValueAtTime(1, t + XFADE);
-    gain.connect(this._bus.sfx);
+    gain.connect(this._bus.ambient);
     const src = c.createBufferSource();
     src.buffer = this._noise;
     src.loop = true;

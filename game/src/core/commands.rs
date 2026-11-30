@@ -369,7 +369,7 @@ impl Game {
                         .map(|r| book.recipes[r].id.clone())
                         .unwrap_or_else(|| "-".into());
                     emit!(self.events, "carry {} {}", desc, looks);
-                    emit!(self.events, "sfx plate");
+                    emit!(self.events, "foley plate");
                     self.player.carrying = Some(d);
                     let _ = writeln!(out, "plated {looks}");
                     return;

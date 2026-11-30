@@ -348,7 +348,12 @@ export class Renderer {
         case 3: { // npc
           const npc = this.npcs[id];
           if (!npc) break;
-          const sp = this.charSprite(`n|${npc.id}|${dir}|${anim}|${frame}`, NPC_BOUNDS, (c) => paintNpc(c, npc.id, dir, anim, frame));
+          const interacting = anim === 2 && this.npcSpeech !== undefined;
+          const speaking = this.npcSpeech?.id === npc.id;
+          const pose = interacting && !speaking ? 0 : anim;
+          const poseFrame = interacting ? (speaking ? Number(this.npcSpeech.open) : frame) : frame;
+          const sp = this.charSprite(`n|${npc.id}|${dir}|${pose}|${poseFrame}`, NPC_BOUNDS,
+            (c) => paintNpc(c, npc.id, dir, pose, poseFrame));
           this.blit(ctx, sp, x, y);
           if (flags & FLAG_HIGHLIGHT) highlight = { x, y: y + headTop(npc.id) - 4 };
           break;

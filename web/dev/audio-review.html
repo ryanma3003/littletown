@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Town Audio Review Studio</title>
+<style>
+  :root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #3e302b; background: #faf6ed; }
+  body { max-width: 60rem; padding: 0 1rem 2rem; margin: 1.5rem auto; }
+  h1, h2 { font-family: Georgia, serif; line-height: 1.15; }
+  a { color: #694439; }
+  section { border: 1px solid #dfcdb8; background: #fffdf7; border-radius: 1rem; padding: 1rem; margin-block: 1rem; }
+  h2 { margin: 0 0 .7rem; }
+  .gallery { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 1rem; }
+  .controls { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
+  label { display: grid; gap: .25rem; max-width: 100%; }
+  button, select { font: inherit; padding: .4rem .65rem; border: 1px solid #a98979; border-radius: .55rem; background: #fff; color: inherit; max-width: 100%; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; opacity: .53; }
+  .primary { background: #724b40; color: white; border-color: #724b40; }
+  canvas { display: block; border-radius: .7rem; background: #f7e9d7; }
+  blockquote { margin: .8rem 0; padding: .3rem .65rem; border-left: 3px solid #c5967c; }
+  #status { min-height: 1.5em; }
+  #metrics { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  @media (max-width: 34rem) { .gallery { grid-template-columns: 1fr; } }
+</style>
+<script type="module" src="audio-review.js"></script>
+</head>
+<body>
+<nav><a href="art-studio.html">Art Review Studio</a> · <a href="audio-test.html">Original audio test bench</a></nav>
+<h1>Audio Review Studio</h1>
+<p>Review bilingual voices, animal recordings, location soundscapes, Foley, and music.</p>
+
+<section aria-labelledby="voice-title">
+  <h2 id="voice-title">Voice gallery</h2>
+  <div class="gallery">
+    <canvas id="portrait" width="128" height="128" aria-hidden="true"></canvas>
+    <div>
+      <div class="controls">
+        <label>Character <select id="character"></select></label>
+        <label>Language <select id="language"><option value="en">English</option><option value="id">Bahasa Indonesia</option></select></label>
+        <label>Dialogue and emotion <select id="line"></select></label>
+      </div>
+      <p id="profile"></p>
+      <blockquote id="transcript"></blockquote>
+      <p id="voice-source"></p>
+      <div class="controls">
+        <button id="old-voice" disabled>Play original voice</button>
+        <button id="new-voice" class="primary" disabled>Play candidate voice</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="animal-title">
+  <h2 id="animal-title">Animal sound gallery</h2>
+  <div class="gallery">
+    <canvas id="pet" width="128" height="128" aria-hidden="true"></canvas>
+    <div>
+      <div class="controls">
+        <label>Animal <select id="species"></select></label>
+        <label>Recording <select id="variation"></select></label>
+      </div>
+      <p id="animal-source"></p>
+      <div class="controls">
+        <button id="old-animal">Play original cat sound</button>
+        <button id="new-animal" class="primary">Play recording</button>
+        <a href="audio-test.html#animals">Original animal sounds</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="ambience-title">
+  <h2 id="ambience-title">Location soundscapes</h2>
+  <div class="controls">
+    <label>Location recording <select id="environment"></select></label>
+    <button id="play-environment" class="primary">Play ambience</button>
+  </div>
+  <p id="environment-source"></p>
+</section>
+
+<section aria-labelledby="foley-title">
+  <h2 id="foley-title">Footsteps and Foley</h2>
+  <div class="controls">
+    <label>Category <select id="foley-category"></select></label>
+    <label>Recording <select id="foley-recording"></select></label>
+    <button id="play-foley" class="primary">Play recording</button>
+  </div>
+  <p id="foley-source"></p>
+</section>
+
+<section id="music" aria-labelledby="music-title">
+  <h2 id="music-title">Scene music</h2>
+  <div class="controls">
+    <label>Scene <select id="music-track"></select></label>
+    <button id="play-music" class="primary">Play arrangement</button>
+    <a href="audio-test.html#music">Compare original music</a>
+  </div>
+  <p>Approved in Stage F · Acoustic samples from <a href="https://versilian-studios.com/vsco-community/">VSCO 2 CE</a> and <a href="https://versilian-studios.com/vcsl/">VCSL</a> · CC0</p>
+</section>
+
+<section aria-labelledby="playback-title">
+  <h2 id="playback-title">Playback</h2>
+  <div class="controls">
+    <button id="stop" disabled>Stop</button>
+    <button id="replay" disabled>Replay</button>
+    <label>Review volume <input id="volume" type="range" min="0" max="100" value="80"></label>
+  </div>
+  <p id="status" role="status">Ready to review.</p>
+  <p id="metrics"></p>
+</section>
+
+<section aria-labelledby="preview-title">
+  <h2 id="preview-title">Original sound effects and in-game preview</h2>
+  <p><a href="audio-test.html">Audition original footsteps, doors, kitchen, wardrobe, toys, ambience, music, UI and feedback</a>.</p>
+  <p><a href="../">Play the existing game</a> · <a href="lab.html?bakery">Bakery scene</a> · <a href="lab.html?playground">Playground scene</a></p>
+</section>
+</body>
+</html>

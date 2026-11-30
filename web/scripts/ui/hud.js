@@ -42,11 +42,12 @@ export class Hud {
     if (!this.owner) return;
     const id = this.owner.id;
     const prompt = t(`help.${id}`);
-    const speaker = () => this.app.narrate(prompt, `help.${id}`);
+    const speaker = () => this.app.narrateNpc(id, `help.${id}`);
     let close;
     const panel = h('div', { class: 'panel help-card' },
       pic(88, (c) => paintPicture(c, `npc.${id}`, 88)),
       h('p', {}, this.owner.requestIcon, ' ', prompt),
+      h('small', { class: 'voice-credit', 'data-i18n': 'npc.voice_credit' }),
       h('button', { onclick: speaker }, t('puzzle.replay')),
       h('button', { onclick: () => { this.app.cmd('request pause'); close(); } }, t('help.pause')),
       h('button', { onclick: () => close() }, t('ui.close')));

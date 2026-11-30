@@ -177,8 +177,11 @@ for (const lang of ['en', 'id']) {
           for (let guard = 0; guard < 8; guard++) {
             const get = (k) => (st.find((l) => l[0] === k) || []).slice(1).filter((x) => x !== '-');
             const variant = get('variant')[0];
-            need(`puzzle.${cat}.${variant}`);
-            for (const p of get('params')) need(p);
+            const key = `puzzle.${cat}.${variant}`;
+            const params = get('params');
+            need(key);
+            for (const p of params) need(p);
+            assert(i18n.clip(key, params), `Missing lesson clip: ${lang}/${key} (${params.join(', ')})`);
             for (const c of get('choices')) {
               const warn = console.warn;
               console.warn = (m, k) => missing.add(k);
@@ -194,10 +197,26 @@ for (const lang of ['en', 'id']) {
         }
       }
     }
+    assert(i18n.clip('puzzle.animals.match_picture'), `Missing quiet quiz instruction: ${lang}`);
+    const recipes = (await (await fetch('assets/data/recipes.txt')).text()).matchAll(/^recipe\s+(\S+)/gm);
+    for (const [,id] of recipes) {
+      assert(i18n.clip('cook.order', [`recipe.${id}`]), `Missing cafe order: ${lang}/${id}`);
+    }
     const dlg = await (await fetch('assets/data/dialogue.json')).json();
-    for (const variants of Object.values(dlg)) for (const nodes of variants) for (const n of nodes) {
-      need(n.t);
-      for (const c of n.c || []) { need(c.t); if ((c.a || '').startsWith('say:')) need(c.a.slice(4)); }
+    for (const [topic, variants] of Object.entries(dlg)) {
+      const id = topic.split('.')[0];
+      const cast = id === 'visitor' ? ['pip', 'coco', 'kiki', 'bun'] : [id];
+      const needVoice = (key) => {
+        need(key);
+        for (const speaker of cast) assert(i18n.npcClip(speaker, key), `Missing voice: ${lang}/${speaker}/${key}`);
+      };
+      for (const nodes of variants) for (const n of nodes) {
+        needVoice(n.t);
+        for (const c of n.c || []) {
+          need(c.t);
+          if ((c.a || '').startsWith('say:')) needVoice(c.a.slice(4));
+        }
+      }
     }
     const en = await (await fetch('assets/localisation/en.json')).json();
     const cur = await (await fetch(`assets/localisation/${lang}.json`)).json();
@@ -210,10 +229,23 @@ await test('Audio system is silent and safe before a user gesture', async () => 
   const a = new AudioSystem();
   a.sfx('pop'); a.animal('cow'); a.playMusic('town'); a.babble(1, 3);
   assert(a.ready === false, 'audio must not start before interaction');
-  document.querySelector('#audio-btn').onclick = () => {
+  document.querySelector('#audio-btn').onclick = async () => {
     a.unlock();
+    if (a.ctx?.state === 'suspended') await a.ctx.resume();
     a.sfx('reward');
     report('Audio unlock after click', a.ready ? 'pass' : 'fail');
+    await test('Cancelling a pending NPC recording clears speech and replay starts the selected clip', async () => {
+      const clip = i18n.npcClip('emma', 'dlg.emma.greet.2');
+      let started = 0;
+      let ended = 0;
+      const hooks = { onStart: () => started++, onEnd: () => ended++ };
+      const pending = a.playClip(clip, hooks);
+      a.stopSpeech();
+      await pending;
+      assert(started === 0 && ended === 0, 'cancelled clip must remain silent');
+      assert(await a.playClip(clip, hooks), 'replayed clip should finish');
+      assert(started === 1 && ended === 1 && !a.mouthOpen(), 'playback hooks should run once and clear the talk pose');
+    });
   };
 });
 

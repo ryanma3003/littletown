@@ -7,12 +7,15 @@
 import { GameCore, DATA } from './engine/wasm.js';
 import { Renderer } from './engine/renderer.js';
 import { Input } from './engine/input.js';
-import { AudioSystem } from './audio.js';
+import { AudioSystem, SpeechPriority } from './audio.js';
+import { SceneMusic } from './music.js';
+import { Soundscape } from './soundscape.js';
+import { AnimationAudio } from './animation-audio.js';
 import { i18n, t } from './i18n.js';
 import { storage, prefs } from './storage.js';
 import { Overlays, repaint } from './ui/dom.js';
 import { paintPicture } from './art/index.js';
-import { paintProp } from './art/environment.js';
+import { paintProp, TILE } from './art/environment.js';
 import { openMainMenu } from './ui/menu.js';
 import { Hud } from './ui/hud.js';
 import { openDialogue } from './ui/dialogue.js';
@@ -44,8 +47,12 @@ const $ = (s) => document.querySelector(s);
 class App {
   constructor() {
     this.canvas = $('#world');
-    this.audio = new AudioSystem();
+    this.audio = new AudioSystem({ localVoicesOnly: true });
+    this.music = new SceneMusic(this.audio);
+    this.soundscape = new Soundscape(this.audio);
+    this.animationAudio = new AnimationAudio(this.soundscape);
     this.renderer = new Renderer(this.canvas);
+    this.renderer.npcSpeech = null;
     this.input = new Input(this.canvas, $('#joystick'), this.renderer);
     this.overlays = new Overlays($('#overlays'), (open) => this.onOverlayChange(open));
     this.rewards = new RewardQueue(this);
@@ -54,6 +61,7 @@ class App {
     this.recipes = [];
     this.outfit = null;
     this.dialogueData = {};
+    this.npcSpeech = null;
     this.scene = '';
     this.running = false;
     this.playing = false;
@@ -83,7 +91,10 @@ class App {
       const texts = await Promise.all(DATA_FILES.map(([, url]) => fetch(url).then((r) => { if (!r.ok) throw new Error(url); return r.text(); })));
       texts.forEach((text, i) => core.loadData(DATA_FILES[i][0], text));
       core.finish();
-      this.dialogueData = await (await fetch('assets/data/dialogue.json')).json();
+      [this.dialogueData, this.soundscape.data] = await Promise.all([
+        fetch('assets/data/dialogue.json').then((r) => r.json()),
+        fetch('assets/audio/environment.json').then((r) => r.json()).catch(() => null),
+      ]);
       progress(0.7);
       this.core = core;
       await this.loadSave();
@@ -150,13 +161,15 @@ class App {
 
   async applySettings(langChanged) {
     const s = this.readSettings();
-    this.audio.setVolumes({ master: +s.master, music: +s.music, sfx: +s.sfx, voice: +s.voice, muted: s.muted === '1' });
+    this.audio.setVolumes({ ...s, muted: s.muted === '1' });
+    if (s.narration !== '1') this.audio.stopSpeech();
     document.documentElement.classList.toggle('reduce-motion', s.reduce_motion === '1');
     document.documentElement.classList.toggle('large-text', s.large_text === '1');
     $('#joystick').hidden = !(s.movement === 'joystick' && this.playing);
     const q = s.quality === 'auto' ? this.autoQuality() : s.quality;
     if (q !== this.renderer.quality) this.renderer.setQuality(q);
     if (langChanged && s.lang !== i18n.lang) {
+      this.audio.stopSpeech();
       await i18n.load(s.lang);
       prefs.set('lang', i18n.lang);
       if (this.hud) { this.hud.setScene(this.scene); this.hud.refreshRequest(); }
@@ -224,6 +237,11 @@ class App {
     const n = this.core.frame(dt);
     const t1 = performance.now();
     this.flushEvents();
+    this.updateNpcSpeech(t1);
+    if (this.playing) {
+      this.soundscape.update(this.core.header[6], this.core.header[7], TILE);
+      this.animationAudio.update(this.core, this.renderer.scene, n);
+    }
     this.renderer.draw(this.core, n, dt);
     if (this.hud) this.hud.update(this.core.header);
     const t2 = performance.now();
@@ -250,16 +268,41 @@ class App {
       if (p.on) {
         const r = this.renderer.stats();
         const heap = performance.memory ? (performance.memory.usedJSHeapSize / 1048576).toFixed(1) + ' MB' : 'n/a';
+        const sound = this.audioStats();
         $('#perf').textContent =
           `fps ${p.fps.toFixed(0)}  worst ${p.worst.toFixed(0)} ms\n` +
           `sim ${(p.sim / p.frames).toFixed(2)} ms  draw ${(p.draw / p.frames).toFixed(2)} ms\n` +
           `entries ${n}  quality ${this.renderer.quality}\n` +
           `wasm ${(this.core.memoryBytes() / 1048576).toFixed(1)} MB  js heap ${heap}\n` +
-          `decoded art ${(r.decodedBytes / 1048576).toFixed(1)} MB · sprites ${r.sprites} (${(r.spriteBytes / 1048576).toFixed(1)} MB)  ground ${r.chunks} (${(r.groundBytes / 1048576).toFixed(1)} MB)`;
+          `decoded art ${(r.decodedBytes / 1048576).toFixed(1)} MB · sprites ${r.sprites} (${(r.spriteBytes / 1048576).toFixed(1)} MB)  ground ${r.chunks} (${(r.groundBytes / 1048576).toFixed(1)} MB)\n` +
+          `decoded audio ${(sound.decodedBytes / 1048576).toFixed(1)} MiB · ${sound.effects.length} effects · ${sound.music.length} music streams`;
       }
       this.perfSample = { fps: p.fps, worst: p.worst, sim: p.sim / p.frames, draw: p.draw / p.frames, entries: n };
       p.frames = 0; p.acc = 0; p.worst = 0; p.sim = 0; p.draw = 0;
     }
+  }
+
+  audioStats() {
+    const { audio, soundscape, music } = this;
+    const effects = Object.values(soundscape).filter((value) => value?.source?.buffer);
+    const buffers = new Set([
+      ...audio._clips.values(), ...soundscape.cache.values(),
+      ...effects.map((track) => track.source.buffer),
+      audio._noise, audio._clip?.source.buffer,
+    ]);
+    let decodedBytes = 0;
+    for (const buffer of buffers) {
+      if (buffer) decodedBytes += buffer.length * buffer.numberOfChannels * Float32Array.BYTES_PER_ELEMENT;
+    }
+    return {
+      decodedBytes,
+      speechCacheBytes: audio._clipBytes,
+      effectsCacheBytes: soundscape.cacheBytes,
+      speech: audio._clip?.url ?? (audio._utter ? 'device narration' : null),
+      effects: [...new Set(effects)].map((track) => track.id),
+      music: music.decks.filter((deck) => deck.track && !deck.media.paused).map((deck) => deck.track),
+      levels: { ...audio._vol },
+    };
   }
 
   setPerfOverlay(on) {
@@ -280,15 +323,30 @@ class App {
     switch (kind) {
       case 'scene': this.onScene(a); break;
       case 'sfx': this.audio.sfx(a); break;
-      case 'animal': this.audio.animal(a); break;
-      case 'notice': {
-        const npc = this.npcByName(a);
-        if (npc) this.audio.babble(npc.voice, 3);
+      case 'foley': this.soundscape.foley(a); break;
+      case 'footstep':
+        if (!this.playing || this.overlays.open) break;
+        if (a === 'player') {
+          this.soundscape.footstep(c, b);
+        } else {
+          const h = this.core.header;
+          const x = +d, y = +e[5];
+          const view = this.renderer.viewWorld();
+          if (x >= h[1] && x <= h[1] + view.w && y >= h[2] && y <= h[2] + view.h) {
+            this.soundscape.footstep(c, b, { x, y }, { x: h[6], y: h[7] });
+          }
+        }
         break;
-      }
+      case 'animal':
+        this.soundscape.animal(a, {
+          position: { x: +b, y: +c },
+          listener: { x: this.core.header[6], y: this.core.header[7] },
+        });
+        break;
+      case 'notice': this.audio.sfx('notice'); break;
       case 'request':
         if (a === 'changed') this.hud?.refreshRequest();
-        if (a === 'done') this.say(t('help.thanks', [`npc.${b}`]), { picture: `npc.${b}` });
+        if (a === 'done') this.say(t('help.thanks', [`npc.${b}`]), { speaker: b, key: 'help.thanks', picture: `npc.${b}` });
         break;
       case 'dialogue': openDialogue(this, a, b, +c); break;
       case 'open':
@@ -301,14 +359,13 @@ class App {
       case 'reward': this.rewards.add(a, b); if (a === 'recipe') this.refreshRecipes(); if (a === 'decoration') this.reloadScene(); break;
       case 'collect': this.say(t('collect.found', [`sticker.${a}`]), { picture: `sticker.${a}` }); break;
       case 'served': this.onServed(a, b, c, d); break;
-      case 'customer': {
-        const npc = this.npcByName(a);
-        if (npc) this.audio.babble(npc.voice, 5);
-        break;
-      }
       case 'surface': {
         const prop = this.renderer.scene?.props[+b];
-        if (prop) prop.dish = a === 'placed' ? e.slice(3).join(' ') : null;
+        if (prop) {
+          const dish = a === 'placed' ? e.slice(3).join(' ') : prop.dish;
+          this.soundscape.foley(dish?.startsWith('produce ') ? 'produce' : 'plate');
+          prop.dish = a === 'placed' ? dish : null;
+        }
         break;
       }
       case 'carry':
@@ -322,11 +379,11 @@ class App {
         break;
       case 'tidy':
         this.reloadScene();
+        if (a === 'stored' || a === 'complete') this.soundscape.foley('toybox');
         this.say(t('tidy.' + a, [b]), { picture: a === 'carry' ? 'prop.toybox' : 'obj.teddy' });
         break;
       case 'routine': this.onRoutine(a, b); break;
       case 'play':
-        this.audio.sfx(a === 'swing' ? 'swing' : a === 'slide' ? 'slide' : 'bounce');
         this.say(t(`play.${a}`));
         break;
       case 'outfit': this.refreshOutfit(); break;
@@ -334,11 +391,12 @@ class App {
   }
 
   onScene(name) {
+    this.audio.stopSpeech();
+    this.animationAudio.reset();
     this.scene = name;
     this.reloadScene();
     if (this.playing) {
-      this.audio.playMusic(MUSIC[name] || 'town');
-      this.audio.setAmbience(name === 'town' ? 'town' : 'indoor');
+      this.music.play(MUSIC[name] || 'town');
     }
     if (this.hud) this.hud.setScene(name);
     this.canvas.setAttribute('aria-label', t(`place.${name}.desc`));
@@ -346,16 +404,20 @@ class App {
 
   reloadScene() {
     this.renderer.setScene(this.core.cmdLines('scene info'));
+    if (this.playing) this.soundscape.setScene(this.renderer.scene);
   }
 
   onServed(npcId, verdict, recipe, other) {
-    const npc = this.npcByName(npcId);
-    if (npc) this.audio.babble(npc.voice, 6);
     this.renderer.setCarry(null);
     this.hud.setCarry(null);
     this.audio.sfx('cheer');
+    this.soundscape.foley('plate');
     const params = [`npc.${npcId}`, `recipe.${recipe}`, other !== '-' ? `recipe.${other}` : ''];
-    this.say(t(`served.${verdict}`, params), { picture: `npc.${npcId}` });
+    const dish = verdict === 'perfect' ? recipe : other;
+    const key = `served.${verdict}`;
+    const caption = dish === 'pancakes' ? `${key}.plural` : key;
+    const clip = verdict === 'new' ? key : `${key}.${dish}`;
+    this.say(t(caption, params), { speaker: npcId, key: clip, picture: `npc.${npcId}` });
   }
 
   onRoutine(name, arg) {
@@ -374,7 +436,7 @@ class App {
   // --- narration & subtitles ----------------------------------------------------------------
 
   /** Show a subtitle and (if narration is on) read it aloud. */
-  say(text, { picture, key } = {}) {
+  say(text, { picture, key, speaker, params } = {}) {
     const box = $('#subtitle');
     box.querySelector('p').textContent = text;
     const c = box.querySelector('canvas');
@@ -386,23 +448,65 @@ class App {
     box.style.animation = '';
     clearTimeout(this.subtitleTimer);
     this.subtitleTimer = setTimeout(() => { box.hidden = true; }, 2200 + text.length * 60);
-    this.narrate(text, key);
+    if (speaker) this.narrateNpc(speaker, key);
+    else this.narrate(text, key, undefined, params);
   }
 
-  narrate(text, key) {
-    if (this.settings.narration !== '1') return;
-    const clip = key && i18n.clip(key);
-    if (clip) {
-      this.audio.playClip(clip).then((ok) => { if (!ok) this.audio.speak(text, i18n.meta.speech || i18n.lang); });
-    } else {
-      this.audio.speak(text, i18n.meta.speech || i18n.lang);
+  narrate(text, key, onEnd, params) {
+    if (this.settings.narration !== '1') {
+      onEnd?.();
+      return;
     }
+    let priority = SpeechPriority.normal;
+    const feedback = /^(praise|tryagain)\./.test(key || '');
+    if (key?.startsWith('puzzle.') || key === 'cook.order') priority = SpeechPriority.lesson;
+    else if (feedback) priority = SpeechPriority.feedback;
+    if (!this.audio.canSpeak(priority)) return;
+    const clip = key && i18n.clip(key, params);
+    const fallback = () => {
+      // Lesson and cooking instructions have local recordings and visible text.
+      if (priority === SpeechPriority.lesson || feedback || key?.startsWith('cook.')
+        || !this.audio.speak(text, i18n.meta.speech || i18n.lang, { onend: onEnd, priority })) onEnd?.();
+    };
+    if (clip) {
+      this.audio.playClip(clip, { onEnd: (completed) => { if (completed) onEnd?.(); }, priority })
+        .then((ok) => { if (!ok && this.audio.canSpeak(priority)) fallback(); });
+    } else {
+      fallback();
+    }
+  }
+
+  narrateNpc(id, key, showMouth) {
+    if (this.settings.narration !== '1') return;
+    const clip = i18n.npcClip(id, key);
+    if (!clip) return;
+    const speech = { id, showMouth, open: false, updateAt: 0 };
+    this.audio.playClip(clip, {
+      channel: 'npc_voice',
+      onStart: () => { this.npcSpeech = speech; },
+      onEnd: () => {
+        if (this.npcSpeech !== speech) return;
+        this.npcSpeech = null;
+        this.renderer.npcSpeech = null;
+        showMouth?.(false);
+      },
+    });
+  }
+
+  updateNpcSpeech(now) {
+    const speech = this.npcSpeech;
+    if (!speech || now < speech.updateAt) return;
+    speech.updateAt = now + 75;
+    speech.open = this.settings.reduce_motion !== '1' && this.audio.mouthOpen();
+    this.renderer.npcSpeech = speech;
+    speech.showMouth?.(speech.open);
   }
 
   // --- flow --------------------------------------------------------------------------------
 
   unlockAudio() {
     this.audio.unlock();
+    this.music.unlock(true);
   }
 
   play() {
@@ -411,16 +515,17 @@ class App {
     this.overlays.closeAll();
     $('#hud').hidden = false;
     this.applySettings(false);
-    this.audio.playMusic(MUSIC[this.scene] || 'home');
-    this.audio.setAmbience(this.scene === 'town' ? 'town' : 'indoor');
+    this.music.play(MUSIC[this.scene] || 'home');
+    this.soundscape.setScene(this.renderer.scene);
   }
 
   pauseToMenu() {
     this.playing = false;
     $('#hud').hidden = true;
     $('#joystick').hidden = true;
-    this.audio.playMusic('menu');
-    this.audio.setAmbience(null);
+    this.music.play('menu');
+    this.soundscape.setScene(null);
+    this.animationAudio.reset();
     this.saveNow();
     openMainMenu(this);
   }
@@ -486,10 +591,14 @@ document.addEventListener('visibilitychange', () => {
   if (!app.core) return;
   if (document.hidden) {
     app.stop();
+    app.soundscape.suspend();
+    app.animationAudio.reset();
+    app.music.suspend();
     app.audio.suspend();
     app.saveNow();
   } else {
     app.audio.resume();
+    app.music.resume();
     app.start();
   }
 });

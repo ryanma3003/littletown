@@ -87,5 +87,5 @@ export function openMap(app) {
   const panel = h('div', { class: 'panel map' }, h('h2', { 'data-i18n': 'map.title' }), box);
   panel.prepend(iconButton('close', 'ui.close', () => close(), 'close-btn'));
   close = app.overlays.push(panel, { label: t('map.title') });
-  app.say(t('map.hello'));
+  app.say(t('map.hello'), { key: 'map.hello' });
 }

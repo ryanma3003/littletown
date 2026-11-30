@@ -104,8 +104,8 @@ impl Game {
             }
         }
         self.moved = moving;
-        if self.player.update_anim(moving, dt) {
-            emit!(self.events, "sfx step");
+        if let Some(contact) = self.player.update_anim(moving, dt) {
+            self.events.footstep(&self.data.scenes[self.scene.index], self.player.mover.pos, contact, false);
         }
         if !blocking {
             self.check_doors();
@@ -205,8 +205,14 @@ impl Game {
                 npc.lod_acc = 0.0;
             }
             let mut ctx = Ctx { grid: &self.scene, nav: &mut self.nav, rng: &mut self.rng, player, player_free: !blocking };
+            let previous = npc.anim;
             if behaviour::update(npc, def, &mut ctx, step_dt) == Outcome::Noticed {
                 emit!(self.events, "notice {}", def.id);
+            }
+            if !blocking && npc.mover.pos.dist(player) < LOD_DISTANCE {
+                if let Some(contact) = npc.anim.foot_contact(previous, true) {
+                    self.events.footstep(&self.data.scenes[scene_idx], npc.mover.pos, contact, true);
+                }
             }
         }
     }
@@ -390,7 +396,6 @@ impl Game {
                     self.data.recipes.recipes[order].id,
                     other
                 );
-                emit!(self.events, "sfx yum");
                 let pos = self.npcs[i].mover.pos - Vec2::new(0.0, 60.0);
                 let mut r = || self.rng.unit();
                 self.effects.burst(EffectKind::Heart, pos, 5, &mut r);
@@ -496,6 +501,7 @@ impl Game {
                     if packed & (1 << slot) != 0 { return; }
                     self.player.carrying = Some(Dish::new(Container::Toy(toy)));
                     emit!(self.events, "carry toy {} - -", toy);
+                    emit!(self.events, "foley toy");
                     emit!(self.events, "tidy carry");
                 } else if let Some(Container::Toy(toy)) = held {
                     let Some(slot) = HOME_TOYS.iter().position(|&id| id == toy) else { return };
@@ -543,14 +549,14 @@ impl Game {
                 }
                 self.apply_scene_states();
                 self.mark_dirty();
-                emit!(self.events, "sfx collect");
+                emit!(self.events, "foley produce");
             }
             Interaction::Harvest(crop) => {
                 if self.player.carrying.is_none() {
                     self.player.carrying = Some(Dish::new(Container::LooseProduce(crop)));
                     self.player.pose(Anim::CarryIdle, 0.25);
                     emit!(self.events, "carry produce {} - -", crop);
-                    emit!(self.events, "sfx collect");
+                    emit!(self.events, "foley produce");
                 }
             }
             Interaction::Inspect => {
@@ -588,7 +594,6 @@ impl Game {
                     }
                 }
                 self.player.pose(Anim::Interact, 0.35);
-                emit!(self.events, "sfx plate");
             }
             Interaction::Enter(scene) => {
                 if let Some(s) = self.data.scene_index(&scene) {
@@ -626,7 +631,7 @@ impl Game {
                 self.scene.props[i].state = 1;
                 self.scene.props[i].timer = 0.55;
                 self.effects.spawn(EffectKind::Note, above, Vec2::new(10.0, -40.0), 1.2);
-                emit!(self.events, "animal {}", animal);
+                emit!(self.events, "animal {} {:.1} {:.1}", animal, pr.anchor.x, pr.anchor.y);
             }
             Interaction::Play(name) => {
                 self.scene.props[i].state = 1;
@@ -680,26 +685,26 @@ impl Game {
                 self.player.pose(Anim::Eat, 2.0);
                 rnd_effects(self, EffectKind::Heart, 3);
                 emit!(self.events, "routine {}", r.name());
-                emit!(self.events, "sfx yum");
             }
             Routine::Wash => {
                 self.player.pose(Anim::Interact, 1.6);
                 rnd_effects(self, EffectKind::Bubble, 6);
                 emit!(self.events, "routine wash");
-                emit!(self.events, "sfx wash");
             }
             Routine::Rest => {
                 self.player.pose(Anim::Sit, 3.0);
-                if matches!(self.data.props[self.scene.props[prop].kind].id.as_str(), "waiting_chairs" | "sofa" | "bench") {
+                let seat = self.data.props[self.scene.props[prop].kind].id.as_str();
+                if matches!(seat, "waiting_chairs" | "sofa" | "bench") {
                     self.player.ride = Some(prop);
                 }
+                emit!(self.events, "foley {}", if matches!(seat, "sofa" | "waiting_chairs") { "cloth" } else { "seat" });
                 emit!(self.events, "routine rest");
             }
             Routine::Play | Routine::Hug => {
                 self.player.pose(Anim::Happy, 1.6);
                 rnd_effects(self, if r == Routine::Hug { EffectKind::Heart } else { EffectKind::Star }, 4);
                 emit!(self.events, "routine {}", r.name());
-                emit!(self.events, "sfx bounce");
+                emit!(self.events, "foley {}", if r == Routine::Hug { "cloth" } else { "ball" });
             }
             Routine::Stove | Routine::Bell => {
                 self.player.pose(Anim::Interact, 0.8);

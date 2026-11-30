@@ -47,6 +47,7 @@ export function openSettings(app) {
     slider(app, 'music', 'music'),
     slider(app, 'sfx', 'sparkle'),
     slider(app, 'voice', 'voice'),
+    slider(app, 'ambient', 'sound'),
     h('div', { class: 'setting' }, icon('mute'), choiceRow(app, 'muted', [['0', 'settings.sound_on'], ['1', 'settings.sound_off']])),
     h('div', { class: 'setting' }, icon('hand'), choiceRow(app, 'movement', [['tap', 'settings.move_tap'], ['joystick', 'settings.move_joystick']])),
     h('div', { class: 'setting' }, icon('star'), choiceRow(app, 'quality', [['auto', 'settings.q_auto'], ['high', 'settings.q_high'], ['low', 'settings.q_low']])),
@@ -70,7 +71,7 @@ export function openLanguage(app) {
       await app.setSetting('lang', l);
       app.audio.sfx('pop');
       i18n.apply(document);
-      app.say(t('lang.hello'));
+      app.say(t('lang.hello'), { key: 'lang.hello' });
       render();
     },
   }, t(`lang.${l}`))));
@@ -117,6 +118,17 @@ export function openParent(app) {
   const offlineLine = !off.supported ? 'parent.offline_unsupported' : off.ready ? 'parent.offline_ready' : 'parent.offline_pending';
   const perfBtn = h('button', { class: 'pill', onclick: () => { app.setPerfOverlay(!app.perf.on); perfBtn.classList.toggle('on', app.perf.on); } }, t('parent.perf'));
   perfBtn.classList.toggle('on', app.perf.on);
+  const assets = Object.values(app.soundscape.data?.assets || {});
+  const recordings = new Map(assets.map((entry) => [entry.source, entry]));
+  const credits = h('details', { class: 'note' }, h('summary', { 'data-i18n': 'parent.audio_credits' }),
+    h('p', { 'data-i18n': 'parent.audio_edits' }),
+    h('p', {}, h('span', { 'data-i18n': 'parent.music_credits' }), ' ',
+      h('a', { href: 'https://versilian-studios.com/vsco-community/', target: '_blank', rel: 'noopener noreferrer' }, 'VSCO 2 CE'),
+      ' · ', h('a', { href: 'https://versilian-studios.com/vcsl/', target: '_blank', rel: 'noopener noreferrer' }, 'VCSL'),
+      ' · ', h('a', { href: 'https://creativecommons.org/publicdomain/zero/1.0/', target: '_blank', rel: 'noopener noreferrer' }, 'CC0')),
+    h('ul', {}, [...recordings.values()].map((entry) => h('li', {}, entry.creator, ' · ',
+      h('a', { href: entry.source, target: '_blank', rel: 'noopener noreferrer' }, new URL(entry.source).hostname + ' · ' + entry.original),
+      ' · ', h('a', { href: entry.licenseURL, target: '_blank', rel: 'noopener noreferrer' }, entry.license)))));
   const panel = h('div', { class: 'panel parent' },
     h('h2', { 'data-i18n': 'parent.title' }),
     h('p', { 'data-i18n': 'parent.intro' }),
@@ -124,6 +136,16 @@ export function openParent(app) {
       h('label', { 'data-i18n': 'parent.difficulty' }),
       choiceRow(app, 'difficulty', [['1', 'parent.level1'], ['2', 'parent.level2'], ['3', 'parent.level3']]))),
     toggle(app, 'narration', 'parent.narration'),
+    h('p', { class: 'note', 'data-i18n': 'audio.voice_credit' }),
+    h('details', { class: 'note' },
+      h('summary', { 'data-i18n': 'settings.audio_mix' }),
+      slider(app, 'npc_voice', 'voice'),
+      slider(app, 'narrator', 'voice'),
+      slider(app, 'animals', 'sound'),
+      slider(app, 'steps', 'sound'),
+      slider(app, 'interaction', 'hand'),
+      slider(app, 'ui', 'sound')),
+    credits,
     toggle(app, 'reduce_motion', 'parent.reduce_motion'),
     toggle(app, 'large_text', 'parent.large_text'),
     h('p', { class: 'note' }, t(storageLine), ' ', t(offlineLine)),

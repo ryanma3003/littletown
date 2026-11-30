@@ -31,6 +31,24 @@ const TABLE: [(u8, f32); 11] = [
     (2, 2.0),
 ];
 
+pub const NPC_WALK_FPS: f32 = 12.0;
+pub const NPC_WALK_FRAMES: u8 = 8;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FootContact {
+    Left,
+    Right,
+}
+
+impl FootContact {
+    pub fn marker(self) -> &'static str {
+        match self {
+            Self::Left => "foot_contact_left",
+            Self::Right => "foot_contact_right",
+        }
+    }
+}
+
 impl Anim {
     pub fn frames(self) -> u8 {
         TABLE[self as usize].0
@@ -75,6 +93,23 @@ impl AnimState {
     pub fn frame(&self) -> u8 {
         ((self.t * self.anim.fps()) as u32 % self.anim.frames() as u32) as u8
     }
+
+    /// Contact poses are at frames 0 and 2 on the child strip, and 0 and 4 on the NPC rigs.
+    /// Return the latest crossed contact if a reduced-detail tick skips a passing frame.
+    pub fn foot_contact(self, previous: Self, npc: bool) -> Option<FootContact> {
+        if !matches!(self.anim, Anim::Walk | Anim::CarryWalk) {
+            return None;
+        }
+        let (frames, fps) = if npc { (NPC_WALK_FRAMES, NPC_WALK_FPS) }
+            else { (self.anim.frames(), self.anim.fps()) };
+        let half = u32::from(frames / 2);
+        let contact = (self.t * fps) as u32 / half;
+        let prior = (previous.t * fps) as u32 / half;
+        if self.anim == previous.anim && contact == prior {
+            return None;
+        }
+        Some(if contact % 2 == 0 { FootContact::Left } else { FootContact::Right })
+    }
 }
 
 #[cfg(test)]
@@ -95,5 +130,20 @@ mod tests {
         assert!(seen.iter().all(|&f| f < 4));
         let threes = seen.iter().filter(|&&f| f == 3).count();
         assert!((14..=16).contains(&threes), "{threes}");
+    }
+
+    #[test]
+    fn contacts_follow_the_child_strip_and_eight_frame_npc_cycle() {
+        for (npc, contact_frame, fps) in [(false, 2, 8.0), (true, NPC_WALK_FRAMES / 2, NPC_WALK_FPS)] {
+            let idle = AnimState::default();
+            let first = AnimState { anim: Anim::Walk, t: 0.01 };
+            assert_eq!(first.foot_contact(idle, npc), Some(FootContact::Left));
+            let passing = AnimState { anim: Anim::Walk, t: (f32::from(contact_frame) - 0.25) / fps };
+            assert_eq!(passing.foot_contact(first, npc), None);
+            let contact = AnimState { anim: Anim::Walk, t: (f32::from(contact_frame) + 0.25) / fps };
+            assert_eq!(contact.foot_contact(passing, npc), Some(FootContact::Right));
+            assert_eq!(contact.foot_contact(contact, npc), None);
+            assert_eq!(idle.foot_contact(contact, npc), None);
+        }
     }
 }

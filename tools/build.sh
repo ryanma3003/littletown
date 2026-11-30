@@ -34,11 +34,23 @@ cp "$DIST/game.wasm" web/game.wasm
 echo "▸ stamping service worker"
 cd "$DIST"
 FILES=$(find . -type f ! -name 'service-worker.js' ! -name '*.gz' ! -name '*.br' | sed 's|^\./||' | LC_ALL=C sort)
-VERSION=$(echo "$FILES" | xargs cat | shasum -a 256 | cut -c1-12)
+VERSION=$({ cat service-worker.js; printf '%s\n' "$FILES"; echo "$FILES" | xargs cat; } | shasum -a 256 | cut -c1-12)
 PRECACHE=$(echo "$FILES" | awk 'BEGIN{printf "["} {printf "%s\"%s\"", (NR>1?",":""), $0} END{printf "]"}')
 python3 - "$VERSION" "$PRECACHE" <<'PY'
 import sys
-version, precache = sys.argv[1], sys.argv[2]
+import json
+version, precache = sys.argv[1:]
+files = set(json.loads(precache))
+with open('assets/audio/environment.json') as f:
+    required = {asset['file'] for asset in json.load(f)['assets'].values()}
+for language in ('en', 'id'):
+    with open(f'assets/localisation/{language}.json') as f:
+        required.update(json.load(f)['_voice'].values())
+required.update(f'assets/audio/music/{name}.mp3'
+                for name in ('menu', 'town', 'home', 'bakery', 'school', 'clinic', 'silence'))
+missing = sorted(required - files)
+if missing:
+    sys.exit('Missing offline audio assets:\n' + '\n'.join(missing))
 p = 'service-worker.js'
 s = open(p).read()
 s = s.replace("const VERSION = 'dev';", f"const VERSION = '{version}';")

@@ -40,6 +40,25 @@ function handler(req, res) {
     'X-Content-Type-Options': 'nosniff',
     'Vary': 'Accept-Encoding',
   };
+  if (headers['Content-Type'].startsWith('audio/')) {
+    headers['Accept-Ranges'] = 'bytes';
+    if (req.headers.range) {
+      const size = fs.statSync(file).size;
+      const range = /^bytes=(\d*)-(\d*)$/i.exec(req.headers.range.trim());
+      const start = range?.[1] ? Number(range[1]) : Math.max(0, size - Number(range?.[2]));
+      const end = range?.[1] && range[2] ? Math.min(size - 1, Number(range[2])) : size - 1;
+      if (!range || (!range[1] && !range[2]) || !Number.isSafeInteger(start) || start > end) {
+        res.writeHead(416, { 'Content-Range': `bytes */${size}` }).end();
+        return;
+      }
+      headers['Content-Range'] = `bytes ${start}-${end}/${size}`;
+      headers['Content-Length'] = end - start + 1;
+      res.writeHead(206, headers);
+      if (req.method === 'HEAD') res.end();
+      else fs.createReadStream(file, { start, end }).pipe(res);
+      return;
+    }
+  }
   const accept = req.headers['accept-encoding'] || '';
   let body = file;
   if (/\bbr\b/.test(accept) && fs.existsSync(file + '.br')) { body = file + '.br'; headers['Content-Encoding'] = 'br'; }

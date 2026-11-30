@@ -1883,7 +1883,7 @@ export function headTop(id) {
 }
 
 // ---------------------------------------------------------------- portraits and icons
-export function paintPortrait(ctx, id, size, outfit) {
+export function paintPortrait(ctx, id, size, outfit, anim = 0, frame = 0) {
   if (!NPC_DEFS[id] && usesPlayerSheet(outfit)) {
     const image = playerSheet(outfit?.body, 0, 0);
     if (image) ctx.drawImage(image, 0, 0, image.width / 2, image.height * .48, 0, 0, size, size);
@@ -1903,7 +1903,7 @@ export function paintPortrait(ctx, id, size, outfit) {
   ctx.clip();
   ctx.translate(size / 2, height * scale);
   ctx.scale(scale, scale);
-  paintNpc(ctx, id, 0, 0, 0);
+  paintNpc(ctx, id, 0, anim, frame);
   ctx.restore();
 }
 

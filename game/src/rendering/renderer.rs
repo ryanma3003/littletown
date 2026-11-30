@@ -162,9 +162,9 @@ impl Game {
                 frame: if self.data.npcs[n.def].id == "mimi" && n.anim.anim == crate::character::animation::Anim::Work {
                     ((n.anim.t * 8.0) as u32 % 12) as f32
                 } else if n.anim.anim == crate::character::animation::Anim::Walk || self.data.npcs[n.def].id == "benny" {
-                    use crate::character::animation::Anim;
+                    use crate::character::animation::{Anim, NPC_WALK_FPS, NPC_WALK_FRAMES};
                     let (count, fps) = match n.anim.anim {
-                        Anim::Walk => (8, 12.0),
+                        Anim::Walk => (NPC_WALK_FRAMES, NPC_WALK_FPS),
                         Anim::Wave => (8, 9.0),
                         Anim::Work => (4, 5.0),
                         _ => (n.anim.anim.frames(), n.anim.anim.fps()),

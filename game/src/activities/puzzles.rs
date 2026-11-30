@@ -42,8 +42,9 @@ const ANIMALS: [(&str, &str); 12] = [
     ("bird", "tree"),
     ("horse", "farm"),
     ("owl", "tree"),
-    ("fish", "pond"),
     ("bee", "hive"),
+    // Fish appear in picture and habitat rounds, since the fishbowl cue is water movement.
+    ("fish", "pond"),
 ];
 const HABITATS: [&str; 5] = ["farm", "pond", "tree", "hive", "house"];
 const WORDS: [(&str, &str); 12] = [
@@ -370,8 +371,6 @@ fn numbers(level: Level, practice: u16, n: usize, rng: &mut Rng) -> Question {
 
 fn animals(level: Level, practice: u16, round: usize, n: usize, rng: &mut Rng) -> Question {
     let span = if level == Level::Little && practice < 3 { 6 } else { ANIMALS.len() };
-    let (a, home) = *rng.pick(&ANIMALS[..span]);
-    let animal_ids: Vec<String> = ANIMALS[..span].iter().map(|(x, _)| format!("animal.{x}")).collect();
     let variant = match level {
         Level::Little => "sound",
         Level::Growing => {
@@ -389,6 +388,9 @@ fn animals(level: Level, practice: u16, round: usize, n: usize, rng: &mut Rng) -
             }
         }
     };
+    let eligible = if variant == "sound" && span == ANIMALS.len() { span - 1 } else { span };
+    let (a, home) = *rng.pick(&ANIMALS[..eligible]);
+    let animal_ids: Vec<String> = ANIMALS[..eligible].iter().map(|(x, _)| format!("animal.{x}")).collect();
     match variant {
         "sound" => {
             let ans = format!("animal.{a}");
@@ -562,6 +564,20 @@ mod tests {
             let b: i32 = s.question.params[1][4..].parse().unwrap();
             assert_eq!(s.question.choices[s.question.correct], format!("num.{}", a + b));
         }
+    }
+
+    #[test]
+    fn fish_appears_in_picture_rounds_and_stays_out_of_sound_rounds() {
+        let mut rng = Rng::new(11);
+        let mut fish_in_pictures = false;
+        for _ in 0..100 {
+            let sound = animals(Level::Growing, 6, 0, 4, &mut rng);
+            assert_ne!(sound.target, "fish");
+            assert!(sound.choices.iter().all(|choice| choice != "animal.fish"));
+            let picture = animals(Level::Big, 6, 1, 4, &mut rng);
+            fish_in_pictures |= picture.target == "fish";
+        }
+        assert!(fish_in_pictures);
     }
 
     #[test]

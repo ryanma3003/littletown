@@ -161,11 +161,15 @@ impl Cafe {
                 (None, _) if moving && npc.mover.pos.dist(npc.mover.prev) > 0.01 => Anim::Walk,
                 _ => Anim::Idle,
             };
+            let previous = npc.anim;
             npc.anim.set(anim);
             let elapsed = if anim == Anim::Walk {
                 npc.mover.pos.dist(npc.mover.prev) / crate::npc::npc::NPC_SPEED
             } else { dt };
             npc.anim.update(elapsed);
+            if let Some(contact) = npc.anim.foot_contact(previous, true) {
+                ev.footstep(&data.scenes[scene.index], npc.mover.pos, contact, true);
+            }
             if remove {
                 npc.scene = None;
                 npc.bubble = None;

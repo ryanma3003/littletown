@@ -26,6 +26,13 @@ pub struct Settings {
     pub music: u8,
     pub sfx: u8,
     pub voice: u8,
+    pub ambient: u8,
+    pub npc_voice: u8,
+    pub narrator: u8,
+    pub animals: u8,
+    pub steps: u8,
+    pub interaction: u8,
+    pub ui: u8,
     pub muted: bool,
     pub movement: Movement,
     pub quality: Quality,
@@ -44,6 +51,13 @@ impl Default for Settings {
             music: 50,
             sfx: 80,
             voice: 90,
+            ambient: 80,
+            npc_voice: 100,
+            narrator: 100,
+            animals: 100,
+            steps: 100,
+            interaction: 100,
+            ui: 100,
             muted: false,
             movement: Movement::Tap,
             quality: Quality::Auto,
@@ -81,6 +95,13 @@ impl Settings {
             "music" => self.music = match parse_volume(value) { Some(v) => v, None => return false },
             "sfx" => self.sfx = match parse_volume(value) { Some(v) => v, None => return false },
             "voice" => self.voice = match parse_volume(value) { Some(v) => v, None => return false },
+            "ambient" => self.ambient = match parse_volume(value) { Some(v) => v, None => return false },
+            "npc_voice" => self.npc_voice = match parse_volume(value) { Some(v) => v, None => return false },
+            "narrator" => self.narrator = match parse_volume(value) { Some(v) => v, None => return false },
+            "animals" => self.animals = match parse_volume(value) { Some(v) => v, None => return false },
+            "steps" => self.steps = match parse_volume(value) { Some(v) => v, None => return false },
+            "interaction" => self.interaction = match parse_volume(value) { Some(v) => v, None => return false },
+            "ui" => self.ui = match parse_volume(value) { Some(v) => v, None => return false },
             "muted" => self.muted = match parse_bool(value) { Some(v) => v, None => return false },
             "reduce_motion" => self.reduce_motion = match parse_bool(value) { Some(v) => v, None => return false },
             "narration" => self.narration = match parse_bool(value) { Some(v) => v, None => return false },
@@ -118,6 +139,13 @@ impl Settings {
         let _ = writeln!(out, "music {}", self.music);
         let _ = writeln!(out, "sfx {}", self.sfx);
         let _ = writeln!(out, "voice {}", self.voice);
+        let _ = writeln!(out, "ambient {}", self.ambient);
+        let _ = writeln!(out, "npc_voice {}", self.npc_voice);
+        let _ = writeln!(out, "narrator {}", self.narrator);
+        let _ = writeln!(out, "animals {}", self.animals);
+        let _ = writeln!(out, "steps {}", self.steps);
+        let _ = writeln!(out, "interaction {}", self.interaction);
+        let _ = writeln!(out, "ui {}", self.ui);
         let _ = writeln!(out, "muted {}", b(self.muted));
         let _ = writeln!(
             out,

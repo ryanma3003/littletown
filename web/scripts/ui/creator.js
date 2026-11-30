@@ -52,7 +52,7 @@ export function openCreator(app, { onDone }) {
         onclick: () => {
           if (!app.cmd(`wardrobe preset ${body}`).startsWith('ok')) return;
           app.refreshOutfit();
-          app.audio.sfx('wardrobe');
+          app.soundscape.foley('cloth');
           dressUp();
         },
       }, c, h('span', { 'aria-hidden': 'true' }, t(`item.${body}`)));
@@ -82,7 +82,7 @@ export function openCreator(app, { onDone }) {
       h('div', { class: 'body-cards' }, cards),
     );
     cards[0].focus({ preventScroll: true });
-    app.say(t('creator.who'));
+    app.say(t('creator.who'), { key: 'creator.who' });
   };
 
   // ---- step 2: dress up
@@ -98,7 +98,7 @@ export function openCreator(app, { onDone }) {
       preview.el,
       picker.el,
     );
-    app.say(t('creator.dress'));
+    app.say(t('creator.dress'), { key: 'creator.dress' });
   };
 
   const confirm = () => {

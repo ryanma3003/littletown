@@ -8,7 +8,13 @@ import { paintPicture, dishId } from '../art/index.js';
 import { bitmap } from '../art/raster.js';
 import { paintDish } from '../art/food.js';
 
-const TOOL_SFX = { cut: 'chop', mix: 'mix', cook: 'sizzle' };
+const TOOL_CONTACTS = {
+  cut: [['chop', 160], ['chop', 480]],
+  mix: [['mix', 55]],
+  cook: [['boil', 80]],
+  fry: [['fry', 80]],
+  pour: [['pour', 0]],
+};
 
 function parseState(lines) {
   const s = { order: null, dish: null, shelf: [], hints: false, looksLike: null };
@@ -58,7 +64,12 @@ export function openCooking(app) {
       class: d.container === c ? 'on' : '',
       'aria-label': t(`container.${c}`),
       'aria-pressed': String(d.container === c),
-      onclick: () => { run(`cook container ${c}`); app.audio.sfx('tap'); render(); },
+      onclick: () => {
+        if (run(`cook container ${c}`)[0]?.[0] === 'err') return;
+        clearUtensil();
+        render();
+        app.soundscape.foley(c === 'bowl' || c === 'pot' ? 'bowl' : 'produce');
+      },
     }, pic(64, (ctx) => paintPicture(ctx, `container.${c}`, 64)))));
 
     const need = state.order && state.hints ? state.order : null;
@@ -82,8 +93,21 @@ export function openCooking(app) {
   };
 
   let activeUtensil;
-  function animateUtensil(action) {
+  let activeMotion;
+  let contactFrame;
+  function clearUtensil() {
+    cancelAnimationFrame(contactFrame);
+    if (activeMotion) {
+      activeMotion.onfinish = null;
+      activeMotion.cancel();
+    }
     activeUtensil?.remove();
+    activeUtensil = activeMotion = null;
+    app.soundscape.stopFoley('toolFoley');
+  }
+
+  function animateUtensil(action) {
+    clearUtensil();
     const overlay = pic(WS, (c) => {
       if (action === 'cook') {
         c.strokeStyle='#cda887';c.lineWidth=4;
@@ -108,25 +132,39 @@ export function openCooking(app) {
     const motion=action==='mix' ? ['translate(-2%,0)','translate(2%,-1%)','translate(2%,1%)','translate(-2%,0)']
       : action==='cut' ? ['translateY(-3%)','translateY(2%)','translateY(-3%)']
       : action==='cook' ? ['translateY(2%)','translateY(-4%)'] : ['rotate(-3deg)','rotate(3deg)'];
-    const animation=overlay.animate(motion.map(transform=>({transform})),{duration:action==='pour'?460:320,iterations:action==='pour'?1:2});
-    animation.onfinish=()=>overlay.remove();
+    const animation = overlay.animate(motion.map(transform => ({ transform })),
+      { duration: action === 'pour' ? 460 : 320, iterations: action === 'pour' ? 1 : 2 });
+    activeMotion = animation;
+    const contacts = TOOL_CONTACTS[action === 'cook' && state.dish.container === 'pan' ? 'fry' : action];
+    let index = 0;
+    const update = () => {
+      if (activeMotion !== animation) return;
+      if (animation.currentTime >= contacts[index][1]) {
+        app.soundscape.foley(contacts[index++][0], { scope: 'toolFoley' });
+      }
+      if (index < contacts.length) contactFrame = requestAnimationFrame(update);
+    };
+    contactFrame = requestAnimationFrame(update);
+    animation.onfinish = clearUtensil;
   }
 
   const add = (ing) => {
     const r = run(`cook add ${ing}`);
     if (r.length && r[0][0] === 'err') {
-      app.say(t('cook.full'));
+      app.say(t('cook.full'), { key: 'cook.full' });
       return;
     }
-    app.audio.sfx('pop');
     if (ing === 'milk') animateUtensil('pour');
+    else {
+      clearUtensil();
+      app.soundscape.foley('produce');
+    }
     render();
     if (state.looksLike && state.order && state.looksLike === state.order.id && state.dish.items.length) app.audio.sfx('sparkle');
   };
 
   const useTool = (tool) => {
     if (run(`cook step ${tool}`)[0]?.[0] === 'err') return;
-    app.audio.sfx(TOOL_SFX[tool]);
     animateUtensil(tool);
     render();
   };
@@ -175,18 +213,21 @@ export function openCooking(app) {
   let close;
   const plate = () => {
     if (!state.dish.items.length) {
-      app.say(t('cook.empty'));
+      app.say(t('cook.empty'), { key: 'cook.empty' });
       return;
     }
     const r = app.core.cmdLines('cook plate');
     if (r[0]?.[0] === 'err') {
-      app.say(t('cook.hands_full'));
+      app.say(t('cook.hands_full'), { key: 'cook.hands_full' });
       return;
     }
     app.flushEvents();
     close();
     const looks = r[0] && r[0][1];
-    app.say(looks && looks !== '-' ? t('cook.done', [`recipe.${looks}`]) : t('cook.done_new'));
+    const known = looks && looks !== '-';
+    const key = known ? 'cook.done' : 'cook.done_new';
+    const params = known ? [`recipe.${looks}`] : [];
+    app.say(t(key, params), { key, params });
   };
 
   const panel = h('div', { class: 'panel cook' },
@@ -194,14 +235,19 @@ export function openCooking(app) {
     h('div', { class: 'cook-mid' },
       workspace,
       h('div', { class: 'cook-side' }, tools,
-        iconButton('undo', 'cook.undo', () => { run('cook undo'); app.audio.sfx('tap'); render(); }),
-        iconButton('trash', 'cook.clear', () => { run('cook clear'); app.audio.sfx('whoosh'); render(); }),
+        iconButton('undo', 'cook.undo', () => { clearUtensil(); run('cook undo'); app.audio.sfx('tap'); render(); }),
+        iconButton('trash', 'cook.clear', () => { clearUtensil(); run('cook clear'); app.audio.sfx('whoosh'); render(); }),
         h('button', { class: 'plate-btn', 'aria-label': t('cook.plate'), onclick: plate }, icon('plate')))),
     shelf,
+    h('small', { class: 'voice-credit', 'data-i18n': 'audio.narration_credit' }),
   );
   panel.prepend(iconButton('close', 'ui.close', () => close(), 'close-btn'));
   render();
-  close = app.overlays.push(panel, { label: t('cook.title') });
-  if (state.order) app.say(t('cook.order', [`recipe.${state.order.id}`]), { picture: dishId(`${state.order.container} ${state.order.ingredients.join(',')} ${state.order.steps.join(',') || '-'}`) });
-  else app.say(t('cook.free'));
+  close = app.overlays.push(panel, { label: t('cook.title'), onClose: clearUtensil });
+  if (state.order) {
+    const key = 'cook.order';
+    const params = [`recipe.${state.order.id}`];
+    const picture = dishId(`${state.order.container} ${state.order.ingredients.join(',')} ${state.order.steps.join(',') || '-'}`);
+    app.say(t(key, params), { key, params, picture });
+  } else app.say(t('cook.free'), { key: 'cook.free' });
 }

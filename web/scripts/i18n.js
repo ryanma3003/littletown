@@ -2,8 +2,8 @@
 // come from assets/localisation/<lang>.json. Gameplay code only passes keys.
 //
 // Each language file may contain `_meta` (name, speech language tag) and `_voice` (optional
-// map of key -> compressed voice clip URL); clips are optional per language, and when a clip is
-// missing the speech synthesiser (if any) reads the subtitle instead.
+// map of key -> compressed voice clip URL). NPC keys include the character ID because
+// several characters share the same dialogue text.
 
 export const LANGUAGES = ['en', 'id'];
 const FALLBACK = 'en';
@@ -49,8 +49,16 @@ class I18n {
   }
 
   /** Optional recorded clip for a key in this language. */
-  clip(key) {
-    return this.voice[key] || null;
+  clip(key, params = []) {
+    const template = this.dict[key] ?? this.fallback[key] ?? '';
+    const argumentsInOrder = new Set(Array.from(template.matchAll(/\{(\d)\}/g), (match) => Number(match[1])));
+    const indexes = [...argumentsInOrder].sort((a, b) => a - b);
+    const variant = [key, ...indexes.map((index) => params[index])].join('|');
+    return this.voice[variant] || null;
+  }
+
+  npcClip(character, key) {
+    return this.clip(`${character}.${key}`);
   }
 
   /** Fill `data-i18n` (text) and `data-i18n-aria` (aria-label) attributes in `root` and below. */

@@ -17,7 +17,7 @@ export function openMainMenu(app) {
       btn('globe', 'menu.language', () => { app.unlockAudio(); openLanguage(app); }),
     ),
   );
-  app.audio.playMusic('menu');
+  app.music.play('menu');
   app.overlays.push(panel, { label: t('game.title') });
   // Small and out of the way: grown-ups only (behind a gate).
   const parent = h('button', { class: 'parent-corner', 'data-i18n-aria': 'menu.parents', onclick: () => openParentGate(app) }, icon('parent'));

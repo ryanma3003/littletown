@@ -1,6 +1,6 @@
 //! The child's character: movement, current target and pose.
 
-use super::animation::{Anim, AnimState};
+use super::animation::{Anim, AnimState, FootContact};
 use super::movement::{Dir, Mover};
 use crate::activities::cooking::Dish;
 use crate::core::math::{Rect, Vec2};
@@ -30,12 +30,11 @@ pub struct Player {
     pub target: Option<Target>,
     pub ride: Option<usize>,
     pub carrying: Option<Dish>,
-    step_t: f32,
 }
 
 impl Player {
     pub fn new(pos: Vec2) -> Player {
-        Player { mover: Mover::new(pos, PLAYER_SPEED), anim: AnimState::default(), pose: None, target: None, ride: None, carrying: None, step_t: 0.0 }
+        Player { mover: Mover::new(pos, PLAYER_SPEED), anim: AnimState::default(), pose: None, target: None, ride: None, carrying: None }
     }
 
     pub fn pose(&mut self, anim: Anim, seconds: f32) {
@@ -57,8 +56,8 @@ impl Player {
         self.ride = None;
     }
 
-    /// Choose the animation for this step. Returns true when a footstep sound is due.
-    pub fn update_anim(&mut self, moving: bool, dt: f32) -> bool {
+    /// Choose the pose and advance the walk cycle by the distance the mover actually travelled.
+    pub fn update_anim(&mut self, moving: bool, dt: f32) -> Option<FootContact> {
         if let Some((a, left)) = self.pose.as_mut() {
             *left -= dt;
             let a = *a;
@@ -67,9 +66,11 @@ impl Player {
             } else {
                 self.anim.set(a);
                 self.anim.update(dt);
-                return false;
+                return None;
             }
         }
+        let distance = self.mover.pos.dist(self.mover.prev);
+        let moving = moving && distance > 0.01;
         let carrying = self.carrying.is_some();
         let a = match (moving, carrying) {
             (true, true) => Anim::CarryWalk,
@@ -77,17 +78,9 @@ impl Player {
             (false, true) => Anim::CarryIdle,
             (false, false) => Anim::Idle,
         };
+        let previous = self.anim;
         self.anim.set(a);
-        self.anim.update(dt);
-        if moving {
-            self.step_t += dt;
-            if self.step_t >= 0.3 {
-                self.step_t = 0.0;
-                return true;
-            }
-        } else {
-            self.step_t = 0.25;
-        }
-        false
+        self.anim.update(if moving { distance / PLAYER_SPEED } else { dt });
+        self.anim.foot_contact(previous, false)
     }
 }
