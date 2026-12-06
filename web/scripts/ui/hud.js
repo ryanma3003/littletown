@@ -6,6 +6,8 @@ import { h, pic, repaint } from './dom.js';
 import { paintPicture, dishId } from '../art/index.js';
 import { openMap } from './map.js';
 import { openBook } from './book.js';
+import { openHarvestGuide } from './farming.js';
+import { openPondGuide } from './pond.js';
 
 const HINT_CLASS = ['', 'talk', 'use', 'door', 'use', 'serve'];
 const HINT_ICON = ['hand', 'voice', 'hand', 'door', 'sparkle', 'plate'];
@@ -20,12 +22,32 @@ export class Hud {
     this.carry = document.querySelector('#carry');
     this.request = document.querySelector('#request-reminder');
     this.request.onclick = () => this.showRequest();
+    this.farm = document.querySelector('#farm-reminder');
+    this.farm.onclick = () => openHarvestGuide(app);
+    this.pond = document.querySelector('#pond-reminder');
+    this.pond.onclick = () => openPondGuide(app);
+    this.refreshFarm();
+    this.refreshPond();
     this.refreshRequest();
     this.hint = -1;
     document.querySelector('#btn-menu').onclick = () => app.pauseToMenu();
     document.querySelector('#btn-map').onclick = () => openMap(app);
     document.querySelector('#btn-book').onclick = () => openBook(app);
     this.act.addEventListener('click', () => app.input.pressInteract());
+  }
+
+  refreshFarm() {
+    const status = this.app.core.cmdLines('farm adventure status')[0]?.[1];
+    this.farm.hidden = status !== 'active';
+    this.farm.textContent = '🥕';
+    this.farm.setAttribute('aria-label', t('farm.adventure'));
+  }
+
+  refreshPond() {
+    const row = this.app.core.cmdLines('pond album').find((line) => line[0] === 'adventure');
+    this.pond.hidden = row?.[1] !== 'active';
+    this.pond.textContent = '🐟';
+    this.pond.setAttribute('aria-label', t('pond.adventure'));
   }
 
   refreshRequest() {

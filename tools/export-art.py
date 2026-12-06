@@ -62,6 +62,8 @@ for i, line in enumerate(lines):
     if not line.startswith('kind '):
         continue
     kind = line.split()[1]
+    if kind in ('farm_plot', 'farm_yard', 'fishing_spot'):
+        continue  # Procedural activity props have authored bounds in props.txt.
     x0, y0, w0, h0 = layouts['prop.' + kind]
     x1, y1 = x0 + w0, y0 + h0
     for key, (x, y, w, h) in layouts.items():

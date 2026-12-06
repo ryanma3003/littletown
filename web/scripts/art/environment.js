@@ -1731,6 +1731,199 @@ const PETS = {
   bunny: { col: '#f4eef4', ear: 'long' },
   chick: { col: PAL.yellow, ear: 'none' },
 };
+function farmPlot(ctx, variant, stage) {
+  shadow(ctx, 0, -2, 19, 4);
+  rbox(ctx, -22, -15, 44, 15, 6, '#bb885b', 1.2);
+  rbox(ctx, -19, -15, 38, 9, 5, '#926348', 0.8);
+  if (stage === 0) {
+    for (const [x, y] of [[-12, -11], [6, -9], [15, -12]]) oval(ctx, x, y, 2.2, 1.4, '#bd8e63', 0);
+    return;
+  }
+  for (const y of [-13, -10, -7]) seg(ctx, -13, y, 13, y, 0.85, '#a7805a');
+  if (stage === 2) {
+    for (const x of [-10, 0, 10]) oval(ctx, x, -12, 1.2, 0.8, '#e5bc79', 0);
+  }
+  if (stage < 3) return;
+  for (const x of [-11, 0, 11]) {
+    const height = stage === 3 ? 6 : stage === 4 ? 13 : 18;
+    const base = -12 + Math.abs(x) * .10;
+    seg(ctx, x, base, x, base - height, 1.3, '#629060');
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(x + side * height * .21, base - height * .61);
+      ctx.rotate(side * .52);
+      oval(ctx, 0, 0, height * .19, height * .32, side > 0 ? '#91ad68' : '#78a066', .55);
+      ctx.restore();
+    }
+    if (stage === 5) oval(ctx, x, base - 1, 3.6, 2.1, '#e79555', .65);
+  }
+}
+
+export function paintFarmTool(ctx, key, size) {
+  ctx.save();
+  ctx.scale(size / 46, size / 46);
+  if (key === 'carrot') {
+    rbox(ctx, 10, 4, 26, 37, 4, '#ead7a7', 1.6);
+    seg(ctx, 11, 10, 35, 10, 1.2, '#a98963');
+    ctx.translate(14, 13);
+    paintProduce(ctx, 'carrot', 19);
+  } else if (key === 'prepare') {
+    seg(ctx, 14, 34, 31, 12, 3.4, '#ae825d');
+    rbox(ctx, 27, 5, 9, 10, 4, '#e5caa0', 1.3);
+    ctx.translate(13, 33);
+    ctx.rotate(.70);
+    rbox(ctx, -6, -4, 12, 12, 4, '#a5b9bd', 1.4);
+  } else {
+    oval(ctx, 11, 24, 7, 8, '#b3d4dc', 1.5);
+    oval(ctx, 11, 24, 4, 5, '#f4f5e5', 0);
+    seg(ctx, 29, 24, 40, 13, 5, '#92bbc6');
+    oval(ctx, 40, 13, 3, 4, '#91b6bd', 1.3);
+    rbox(ctx, 12, 16, 21, 19, 5, '#a5cbd1', 1.5);
+    oval(ctx, 22, 16, 7, 3, '#8db5bd', 1);
+    oval(ctx, 42, 23, 1.6, 2.5, '#78b3c8', 0);
+  }
+  ctx.restore();
+}
+
+// Feet share the same ground line throughout a stride. Head and neck rotate into
+// the feed and water dishes while the torso settles instead of moving as a cutout.
+export function paintFarmAnimal(ctx, animal, { stride = 0, step = 0, dip = 0, blink = false } = {}) {
+  const sheep = animal === 'sheep', duck = animal === 'duck';
+  const body = sheep ? '#ede0ca' : duck ? '#f8ebd9' : '#c8794c';
+  const face = sheep ? '#78665a' : duck ? '#fff3dd' : '#e6aa69';
+  const feet = sheep ? '#75645b' : '#be7e46';
+  const sway = Math.abs(stride) * step * 1.2;
+  shadow(ctx, 0, -1, sheep ? 20 : 14, 3);
+  for (const [i, x] of (sheep ? [-13, 9, -9, 13] : [-3, 5]).entries()) {
+    const travel = (i % 2 ? -stride : stride) * step;
+    const lift = Math.max(0, travel) * 2.4;
+    const knee = x + travel * 2;
+    const toe = x + travel * 4.4;
+    seg(ctx, x, sheep ? -13 : -8, knee, -4.8 - lift, sheep ? 3.5 : 2.1, feet);
+    seg(ctx, knee, -4.8 - lift, toe, -1.8 - lift, sheep ? 3 : 1.7, feet);
+    oval(ctx, toe + (sheep ? 0 : 1.5), -1.3 - lift, sheep ? 2.5 : 3.2, 1.5, feet, .45);
+  }
+
+  ctx.save(); ctx.translate(0, -sway);
+  if (sheep) {
+    oval(ctx, -17, -16, 4.8, 3.6, '#d8c4a9', .8);
+    ctx.beginPath(); ctx.moveTo(-18, -12);
+    ctx.bezierCurveTo(-24,-14,-22,-22,-17,-23);
+    ctx.bezierCurveTo(-17,-29,-8,-32,-5,-28);
+    ctx.bezierCurveTo(-1,-33,7,-32,9,-27);
+    ctx.bezierCurveTo(17,-29,22,-21,17,-17);
+    ctx.bezierCurveTo(20,-11,13,-7,7,-9);
+    ctx.bezierCurveTo(3,-4,-3,-4,-6,-8);
+    ctx.bezierCurveTo(-13,-5,-18,-7,-18,-12);
+    ctx.closePath(); fs(ctx, body, 1.05);
+    for (const [x, y, r] of [[-13,-20,3.1],[-4,-24,3.3],[6,-21,3.5],[-7,-13,3.4],[6,-13,2.9]]) {
+      ctx.beginPath(); ctx.arc(x,y,r,Math.PI*.9,Math.PI*1.86); pen(ctx,.85,'#ceba9e'); ctx.stroke();
+    }
+  } else {
+    poly(ctx, [-7,-12, -18,duck ? -16 : -21, -14,duck ? -9 : -23, -8,-17],
+      duck ? '#d9d1c0' : '#97543c', .9);
+    oval(ctx, -1, -12, duck ? 14 : 13, duck ? 8.6 : 10.5, body, 1);
+    ctx.save(); ctx.translate(-3, -13); ctx.rotate(-.24 + stride * step * .09);
+    oval(ctx, 0, 0, 8.5, 4.9, duck ? '#e9d9c2' : '#b56844', .65);
+    seg(ctx, -5, 1, 1, 2, .55, duck ? '#c6b7a2' : '#8e543e');
+    ctx.restore();
+  }
+
+  ctx.save(); ctx.translate(sheep ? 12 : 7, sheep ? -23 : -17);
+  ctx.rotate(dip * (sheep ? .99 : 1.08));
+  oval(ctx, 2, -1, sheep ? 5.8 : 4.7, sheep ? 7 : 6.8, face, .65);
+  if (sheep) {
+    oval(ctx, -2.7, -7, 4.4, 2.3, '#a88d78', .65);
+    oval(ctx, 5, -5, 7, 5.6, face, .85);
+    oval(ctx, 8.4, -2.5, 4.2, 3.2, '#9b8272', .55);
+    oval(ctx, 1, -9, 4.9, 3.1, body, .6);
+  } else {
+    oval(ctx, 4, -7, duck ? 5.7 : 5.4, duck ? 5.1 : 6, face, .9);
+    if (duck) {
+      ctx.beginPath(); ctx.moveTo(8.1, -8.1);
+      ctx.bezierCurveTo(10.4, -7.8, 13.5, -6.4, 16.6, -6.7);
+      ctx.quadraticCurveTo(18.2, -6.5, 17.4, -5.1);
+      ctx.bezierCurveTo(15.7, -3.1, 10.2, -3.5, 8.1, -4.8);
+      ctx.quadraticCurveTo(7.4, -6.4, 8.1, -8.1);
+      ctx.closePath(); fs(ctx, '#e8a152', .76);
+      ctx.beginPath(); ctx.moveTo(8.6, -5.9);
+      ctx.quadraticCurveTo(13, -4.8, 17, -5.6);
+      pen(ctx, .46, '#9e633c'); ctx.stroke();
+      oval(ctx, 11.15, -6.55, .4, .28, '#92583a', 0);
+    } else {
+      oval(ctx, 6.6, -2.8, 1.75, 2.15, '#aa5b51', .55);
+      ctx.beginPath(); ctx.moveTo(8.1, -8.75);
+      ctx.quadraticCurveTo(10.3, -8.6, 12.8, -7.15);
+      ctx.quadraticCurveTo(13.3, -6.8, 13.1, -6.05);
+      ctx.lineTo(12.4, -6.24);
+      ctx.quadraticCurveTo(10.8, -4.98, 8.2, -5.42);
+      ctx.quadraticCurveTo(7.7, -7, 8.1, -8.75);
+      ctx.closePath(); fs(ctx, '#efb766', .69);
+      ctx.beginPath(); ctx.moveTo(8.5, -6.73);
+      ctx.quadraticCurveTo(10.3, -7.03, 12.4, -6.24);
+      pen(ctx, .43, '#97633c'); ctx.stroke();
+      for (const [x, y] of [[1,-12],[3.8,-14],[6,-12.8]]) oval(ctx, x, y, 1.65, 2.8, '#bf6758', .48);
+    }
+  }
+  oval(ctx, 6.1, -7.5, 1.05, blink ? .25 : 1.25, '#493a34', 0);
+  if (!blink) oval(ctx, 6.4, -7.8, .32, .4, '#fff9eb', 0);
+  ctx.restore(); ctx.restore();
+}
+
+function farmNest(ctx, eggs) {
+  oval(ctx, 0, 0, 13, 5.2, '#bd9562', .85);
+  for (const [x, y] of [[-8,0],[-2,2],[5,1],[8,-1]]) seg(ctx, x-3, y+1, x+3, y-1, .75, '#e3bb80');
+  for (let i = 0; i < eggs; i++) oval(ctx, -4 + i*7, -3, 3.5, 4.5, '#fff0d0', .65);
+}
+
+export function paintFarmYard(ctx, animal = 'hen', state = 0, time = 0, remaining = 0, still = false) {
+  shadow(ctx, 0, -3, 43, 7);
+  oval(ctx, 0, -18, 45, 20, animal === 'sheep' ? '#b5ba7b' : '#d6c18e', 0);
+  for (const y of [-49, -41]) rbox(ctx, -44, y, 88, 5.3, 2, '#c19464', .75);
+  for (const x of [-43,-20,20,43]) rbox(ctx, x-2, -55, 4.7, 20, 2, '#d5ab76', .7);
+  for (const [x,y] of [[-36,-29],[-19,-34],[18,-35],[40,-15]]) {
+    seg(ctx, x, y, x-2, y-4, .8, '#83936c'); seg(ctx, x, y, x+2, y-5, .8, '#83936c');
+  }
+  if (animal === 'hen') {
+    ctx.save(); ctx.translate(30,-30); farmNest(ctx, Math.max(0, 2 - ((state >> 2) & 3))); ctx.restore();
+  }
+  const motion = state >> 4;
+  const elapsed = remaining > 0 ? 2.4 - remaining : 0;
+  const progress = motion ? Math.max(0, Math.min(1, elapsed / .48, remaining / .48)) : 0;
+  const blend = progress * progress * (3 - 2 * progress);
+  const clock = still ? 0 : time - elapsed;
+  const phase = clock * .92 + (animal === 'duck' ? 1.3 : animal === 'sheep' ? 2.7 : 0);
+  const pace = still ? 0 : Math.abs(Math.cos(phase)) * (1 - blend);
+  const facing = blend > .4 ? (motion === 2 ? -1 : 1) : Math.cos(phase) < 0 ? -1 : 1;
+  const x = Math.sin(phase) * 15 * (1 - blend) + (motion === 2 ? -14 : 14) * blend;
+  const dip = blend * (still ? .65 : .64 + .30 * Math.sin(elapsed * 10));
+  ctx.save(); ctx.translate(x, -15); ctx.scale(facing, 1);
+  paintFarmAnimal(ctx, animal, { stride: still ? 0 : Math.sin(time * 12), step: pace, dip, blink: !still && time % 4.7 > 4.59 });
+  ctx.restore();
+
+  rbox(ctx, -42, -12, 25, 10, 3, '#89a8aa', 1);
+  oval(ctx, -29.5, -11.6, 10.8, 3.1, state & 2 ? '#9bd1e7' : '#a8cbd3', .7);
+  if ((state & 2) || motion === 2) seg(ctx, -35, -11, -25, -11, .8, '#e4f5f1');
+  rbox(ctx, 19, -11, 22, 9, 3, '#be925c', 1);
+  oval(ctx, 30, -10.4, 9.2, 2.8, '#8d6747', .75);
+  if (state & 1) for (const x of [24,28,31,35]) oval(ctx, x, -11, 1.55, .8, animal === 'sheep' ? '#dac27b' : '#eac38c', 0);
+}
+
+export function paintCareFeed(ctx, feed, size) {
+  ctx.save(); ctx.scale(size / 46, size / 46);
+  if (feed === 'hay') {
+    rbox(ctx, 5, 13, 36, 24, 5, '#e1c375', 1.5);
+    for (const y of [19,24,31]) seg(ctx, 7, y, 39, y - 2, .95, '#a98446');
+    for (const x of [15,31]) seg(ctx, x, 13, x, 36, 1.85, '#b0805a');
+  } else {
+    rbox(ctx, 9, 5, 28, 36, 6, feed === 'hen_feed' ? '#e9c6a3' : '#bdd9dc', 1.55);
+    seg(ctx, 10, 12, 36, 12, 1.2, '#967c62');
+    ctx.translate(22, 34); ctx.scale(.56,.56);
+    paintFarmAnimal(ctx, feed === 'hen_feed' ? 'hen' : 'duck');
+  }
+  ctx.restore();
+}
+
 function harvestBasket(ctx, variant, contents) {
   const wicker = '#cc9658', edge = '#805131';
   shadow(ctx, 0, -2, 20, 4);
@@ -1839,6 +2032,16 @@ function animalPoster(ctx) {
 // ── prop table ──
 // [w, h, ax, ay, frames, flat, painter(ctx, variant, state, frame)]
 const P = (w, h, ay, painter, frames = 1, flat = false, ax = w / 2) => ({ w, h, ax, ay, frames, flat, painter });
+
+function fishingSpot(ctx) {
+  shadow(ctx, 0, 0, 22, 5);
+  rbox(ctx, -3, -34, 6, 35, 2, '#986d4e', .9);
+  rbox(ctx, -20, -36, 40, 25, 7, '#b4d1ca', 1.35);
+  oval(ctx, -2, -23.7, 8.4, 4.5, '#638c8b', .7);
+  poly(ctx, [4,-24, 11,-28, 11,-19], '#638c8b', .7);
+  dot(ctx, -6, -24.8, .83, '#fff8e5');
+  seg(ctx, -15, -31, 15, -31, .6, '#e4e8d7');
+}
 const PROPS = {
   house_home: P(254, 260, 251, houseHome),
   house_bakery: P(362, 243, 234, houseBakery),
@@ -1860,6 +2063,9 @@ const PROPS = {
   sandbox_toys: P(52, 41, 37, sandboxToys, 1, false, 23),
   easel: P(47, 78, 74, easel, 1, false, 22),
   harvest_basket: P(50, 42, 40, harvestBasket),
+  farm_plot: P(46, 37, 34, farmPlot),
+  farm_yard: P(94, 60, 56, (c, v) => paintFarmYard(c, v || 'hen', 0, 0, 0, true)),
+  fishing_spot: P(50, 49, 42, fishingSpot),
   veg_carrot: P(40, 38, 36, vegCarrot),
   veg_cabbage: P(44, 31, 29, vegCabbage),
   veg_tomato: P(40, 52, 50, vegTomato),

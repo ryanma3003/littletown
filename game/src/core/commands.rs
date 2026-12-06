@@ -199,6 +199,9 @@ impl Game {
                 }
             }
             ("cook", _) => self.cook_command(a, b, out),
+            ("farm", _) => self.farm_command(a, b, out),
+            ("farm_care", _) => self.farm_care_command(a, b, out),
+            ("pond", _) => self.pond_command(a, b, out),
             ("puzzle", "start") => match crate::education::learning::Category::parse(b) {
                 Some(cat) => {
                     let practice = self.progress.value(cat.counter());
@@ -344,9 +347,13 @@ impl Game {
 
     fn cook_command(&mut self, op: &str, arg: &str, out: &mut String) {
         let book = &self.data.recipes;
+        let holding_harvest = self.player.carrying.as_ref().is_some_and(|dish| dish.farm_carrot().is_some());
+        let using_harvest = self.kitchen.harvest.is_some();
         let ok = match op {
             "state" => true,
             "add" => book.ingredient(arg).map_or(false, |i| self.kitchen.add(i)),
+            "harvest" if holding_harvest => book.ingredient("carrot").is_some_and(|i| self.kitchen.add_harvest(i)),
+            "cancel" => { self.kitchen.clear(); out.push_str("ok\n"); return; }
             "undo" => {
                 self.kitchen.remove_last();
                 true
@@ -357,7 +364,11 @@ impl Game {
             }
             "step" => step_bit(arg).map_or(false, |s| self.kitchen.step(s)),
             "container" => Container::parse(arg).map(|c| self.kitchen.set_container(c)).is_some(),
-            "plate" if self.player.carrying.is_some() => {
+            "plate" if self.player.carrying.is_some() && !(holding_harvest && using_harvest) => {
+                out.push_str("err hands_full\n");
+                return;
+            }
+            "plate" if using_harvest && !holding_harvest => {
                 out.push_str("err hands_full\n");
                 return;
             }
@@ -371,6 +382,10 @@ impl Game {
                     emit!(self.events, "carry {} {}", desc, looks);
                     emit!(self.events, "foley plate");
                     self.player.carrying = Some(d);
+                    if using_harvest {
+                        self.mark_dirty();
+                        emit!(self.events, "farm changed");
+                    }
                     let _ = writeln!(out, "plated {looks}");
                     return;
                 }
@@ -383,6 +398,10 @@ impl Game {
             return;
         }
         self.kitchen.describe(book, self.settings.difficulty, out);
+        if holding_harvest {
+            let state = if self.kitchen.harvest.is_some() { "added" } else { "available" };
+            let _ = writeln!(out, "harvest {state}");
+        }
     }
 
     fn puzzle_command(&mut self, op: &str, arg: &str, out: &mut String) {

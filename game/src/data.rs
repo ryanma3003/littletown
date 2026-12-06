@@ -544,8 +544,23 @@ impl GameData {
                 return Err(format!("missing scene {name}"));
             }
         }
+        let mut farm_plots = std::collections::BTreeSet::new();
+        let mut farm_yards = std::collections::BTreeSet::new();
         for s in &self.scenes {
             for p in &s.props {
+                if self.props[p.kind].interact == Interaction::FarmPlot
+                    && (p.variant.is_empty() || p.variant.len() > 48
+                        || !p.variant.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+                        || !farm_plots.insert(p.variant.as_str()))
+                {
+                    return Err(format!("scene {}: invalid or duplicate farm plot ID {}", s.name, p.variant));
+                }
+                if self.props[p.kind].interact == Interaction::FarmYard
+                    && (crate::activities::farm_care::Animal::parse(&p.variant).is_none()
+                        || !farm_yards.insert(p.variant.as_str()))
+                {
+                    return Err(format!("scene {}: invalid or duplicate farm yard {}", s.name, p.variant));
+                }
                 if let Interaction::Enter(target) = &self.props[p.kind].interact {
                     if self.scene_index(target).is_none() {
                         return Err(format!("scene {}: door to unknown scene {target}", s.name));
@@ -614,7 +629,7 @@ mod tests {
     fn repository_data_parses_and_validates() {
         let d = GameData::for_tests();
         assert_eq!(d.scenes.len(), 5);
-        assert_eq!(d.npcs.iter().filter(|n| n.scene.is_some()).count(), 6);
+        assert_eq!(d.npcs.iter().filter(|n| n.scene.is_some()).count(), 9);
         assert_eq!(d.recipes.recipes.len(), 5);
         let town = &d.scenes[d.scene_index("town").unwrap()];
         assert_eq!((town.w, town.h), (40, 30));

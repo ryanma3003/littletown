@@ -10,12 +10,14 @@
 //! ignored, invalid values are dropped and the game falls back to safe defaults.
 //! JS keeps the previous good save as a backup and tries it if the primary fails.
 
+use crate::activities::farming::{Adventure, Farm, Plot};
 use crate::education::progression::{Progress, RewardKind};
 use crate::persistence::settings::Settings;
+use std::collections::BTreeMap;
 use std::fmt::Write;
 
 pub const MAGIC: &str = "LTSAVE";
-pub const VERSION: u32 = 1;
+pub const VERSION: u32 = 2;
 /// Saves are a few KB; anything huge is certainly not ours.
 pub const MAX_LEN: usize = 256 * 1024;
 
@@ -46,6 +48,9 @@ pub struct SaveData {
     pub outfit: Vec<(String, String)>,
     pub progress: Progress,
     pub settings: Settings,
+    pub farm: Farm,
+    pub farm_held: Option<bool>,
+    pub farm_surfaces: BTreeMap<String, bool>,
 }
 
 pub fn fnv1a(bytes: &[u8]) -> u32 {
@@ -75,6 +80,17 @@ pub fn write(data: &SaveData, out: &mut String) {
     }
     for id in &data.progress.met {
         let _ = writeln!(body, "met {id}");
+    }
+    for (id, plot) in &data.farm.plots {
+        let _ = writeln!(body, "farm_plot {id} {}", plot.name());
+    }
+    let _ = writeln!(body, "farm_basket {}", data.farm.basket);
+    let _ = writeln!(body, "farm_adventure {}", data.farm.adventure.name());
+    if let Some(basketed) = data.farm_held {
+        let _ = writeln!(body, "farm_hand {}", u8::from(basketed));
+    }
+    for (id, basketed) in &data.farm_surfaces {
+        let _ = writeln!(body, "farm_surface {id} {}", u8::from(*basketed));
     }
     let mut s = String::new();
     data.settings.describe(&mut s);
@@ -138,6 +154,23 @@ pub fn read(text: &str) -> Result<SaveData, SaveError> {
             }
             ("found", None) if token_ok(a) && !d.progress.found.iter().any(|f| f == a) => d.progress.found.push(a.into()),
             ("met", None) if token_ok(a) && !d.progress.met.iter().any(|f| f == a) => d.progress.met.push(a.into()),
+            ("farm_plot", Some(stage)) if version >= 2 && token_ok(a) => {
+                if let Some(plot) = Plot::parse(stage) { d.farm.plots.insert(a.into(), plot); }
+            }
+            ("farm_basket", None) if version >= 2 => {
+                if let Ok(count) = a.parse() { d.farm.basket = count; }
+            }
+            ("farm_adventure", None) if version >= 2 => {
+                d.farm.adventure = match a {
+                    "active" => Adventure::Active,
+                    "complete" => Adventure::Complete,
+                    _ => Adventure::Optional,
+                };
+            }
+            ("farm_hand", None) if version >= 2 => d.farm_held = farm_flag(a),
+            ("farm_surface", Some(flag)) if version >= 2 && token_ok(a) => {
+                if let Some(basketed) = farm_flag(flag) { d.farm_surfaces.insert(a.into(), basketed); }
+            }
             ("setting", Some(v)) => {
                 if d.settings.set(a, v) && a == "ambient" {
                     has_ambient = true;
@@ -153,9 +186,12 @@ pub fn read(text: &str) -> Result<SaveData, SaveError> {
     Ok(d)
 }
 
-/// Upgrade an older body to the current record format, one version at a time.
-/// Version 1 is the first release, so every accepted body is already current. A future
-/// version 2 adds the 1 → 2 conversion here (and keeps it, so any old save still loads).
+fn farm_flag(value: &str) -> Option<bool> {
+    match value { "0" => Some(false), "1" => Some(true), _ => None }
+}
+
+/// Version 2 adds optional farm records. Version 1 progress and settings
+/// already use the current syntax, so existing saves get an empty farm.
 fn migrate(version: u32, body: &str) -> std::borrow::Cow<'_, str> {
     debug_assert!(version <= VERSION);
     std::borrow::Cow::Borrowed(body)
@@ -211,8 +247,21 @@ mod tests {
         assert_eq!(read(""), Err(SaveError::Empty));
         assert_eq!(read("hello\nworld"), Err(SaveError::BadMagic));
         assert_eq!(read(&text[..text.len() / 2]), Err(SaveError::Checksum));
-        let future = text.replacen("LTSAVE 1", "LTSAVE 99", 1);
+        let future = text.replacen(&format!("LTSAVE {VERSION}"), "LTSAVE 99", 1);
         assert_eq!(read(&future), Err(SaveError::UnsupportedVersion(99)));
+    }
+
+    #[test]
+    fn version_one_restores_legacy_crops_and_progress_into_an_empty_farm() {
+        let body = "counter basket_carrot 4\ncounter help_mimi 1\nunlock recipe veggie_soup\nsetting lang id\n";
+        let text = format!("LTSAVE 1\nsum {:08x}\n{body}", fnv1a(body.as_bytes()));
+        let data = read(&text).unwrap();
+        assert_eq!(data.farm, Farm::default());
+        assert_eq!(data.farm_held, None);
+        assert_eq!(data.progress.value("basket_carrot"), 4);
+        assert_eq!(data.progress.value("help_mimi"), 1);
+        assert!(data.progress.has(RewardKind::Recipe, "veggie_soup"));
+        assert_eq!(data.settings.lang, "id");
     }
 
     #[test]

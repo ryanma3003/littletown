@@ -10,7 +10,7 @@ import { makeCanvas } from '../engine/sprites.js';
 
 const PLACE_ICON = {
   home: 'prop.house_home', bakery: 'prop.house_bakery', school: 'prop.house_school', clinic: 'prop.house_clinic',
-  square: 'prop.fountain', playground: 'prop.slide', garden: 'prop.veg_tomato', pond: 'prop.duck',
+  square: 'prop.fountain', playground: 'prop.slide', garden: 'prop.veg_tomato', farmyard: 'animal.hen', pond: 'prop.duck',
 };
 const SCALE = 0.5;
 let townImage = null;

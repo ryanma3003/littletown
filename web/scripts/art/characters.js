@@ -1,9 +1,10 @@
 import { paintProduce } from './food.js';
 import { approvedHead } from './player-head.js';
 import { animalProfile, sideStride } from './animal-profile.js';
-import { residentArm, residentLeg, emmaProfile } from './resident-anatomy.js';
+import { residentArm, residentLeg, townLeg, emmaProfile } from './resident-anatomy.js';
 import { paintBenny } from './benny.js';
 import { bitmap, picture } from './raster.js';
+import { articulateResidentWalk } from './resident-gait.js';
 import { NPC } from './atlas.js';
 /**
  * characters.js — procedural chibi characters for Little Town Adventures (Canvas 2D, no assets).
@@ -70,6 +71,12 @@ export const ANIMS = [
   { name: 'wave', frames: 2, fps: 5 }, { name: 'carry_idle', frames: 2, fps: 2 }, { name: 'carry_walk', frames: 4, fps: 8 },
   { name: 'work', frames: 2, fps: 3 }, { name: 'sit', frames: 2, fps: 2 },
 ];
+export const PROTOTYPE_ACTIONS = {
+  pickup: { name: 'pickup', frames: 6, fps: 6 },
+  give: { name: 'give', frames: 6, fps: 6 },
+  receive: { name: 'receive', frames: 6, fps: 6 },
+  play: { name: 'play', frames: 6, fps: 8 },
+};
 export const PLAYER_OPTIONS = {
   body: ['boy', 'girl'],
   skin: ['skin1', 'skin2', 'skin3', 'skin4', 'skin5', 'skin6'],
@@ -93,7 +100,7 @@ export const DEFAULT_OUTFIT = {
   top: 'tee_sun', bottom: 'jeans_blue', dress: 'none', shoes: 'sneakers_white',
   hat: 'none', glasses: 'none', backpack: 'none', accessory: 'none',
 };
-export const NPC_IDS = ['benny', 'mimi', 'oliver', 'luna', 'emma', 'max', 'pip', 'coco', 'kiki', 'bun'];
+export const NPC_IDS = ['benny', 'mimi', 'oliver', 'luna', 'emma', 'max', 'pip', 'coco', 'kiki', 'bun', 'leo'];
 
 const HAIR_COLORS = { brown: '#9b6b4a', dark: '#5a4250', blonde: '#f3d38a', ginger: '#e99a5c', lavender: '#c9a8e8', mint: '#9fdcc4' };
 
@@ -230,12 +237,36 @@ function elbowFor(S, H, len, out) {
   return { x: (S.x + H.x) / 2 + px * bend, y: (S.y + H.y) / 2 + py * bend };
 }
 
+function waveArm(sh, restHand, length, frame, gesture) {
+  const restElbow = elbowFor(sh, restHand, length, { x: 1, y: .35 });
+  const angle = (from, to) => Math.atan2(to.x - from.x, to.y - from.y);
+  const reach = (from, a, distance) => ({ x: from.x + Math.sin(a) * distance, y: from.y + Math.cos(a) * distance });
+  // Raise the arm, wave from the forearm and wrist, then ease back to rest.
+  const t = Math.min(1, frame / 3, (12 - frame) / 3);
+  const raised = t * t * (3 - 2 * t);
+  const swing = Math.sin((frame - 3) * TAU / 6);
+  const aim = (rest, raisedAngle) => rest + (raisedAngle - rest) * raised;
+  const upper = aim(angle(sh, restElbow), gesture.upper + .04 * swing);
+  const lower = aim(angle(restElbow, restHand), gesture.forearm + .22 * swing);
+  const segment = Math.hypot(restElbow.x - sh.x, restElbow.y - sh.y);
+  const el = reach(sh, upper, segment);
+  return { sh, el, hand: reach(el, lower, segment), layer: raised ? 'front' : 'back',
+    handPose: raised > .7 ? 'palm' : null, palmTurn: .14 * swing * raised };
+}
+
+function rotateOffset(x, y, angle) {
+  return { x: x * Math.cos(angle) - y * Math.sin(angle), y: x * Math.sin(angle) + y * Math.cos(angle) };
+}
+
+const canHandle = [-1, -5.7];
+const canSupport = [-7, 1];
+
 /**
  * Pose rig for (dir, anim, frame). Indices [0]/[1] of legs/arms are screen-left/right (dir 0/1) or
  * far/near (side). arm.layer: 'back' (before torso), 'front' (after torso), 'over' (after face).
  */
 export function rigFor(dir, anim, frame, b = CHILD, resident = false) {
-  const AN = ANIMS[anim] || ANIMS[0];
+  const AN = ANIMS[anim] || PROTOTYPE_ACTIONS[anim] || ANIMS[0];
   const name = AN.name, nf = AN.frames;
   const f = (((frame | 0) % nf) + nf) % nf;
   let d = dir === 1 || dir === 2 || dir === 3 ? dir : 0;
@@ -253,6 +284,8 @@ export function rigFor(dir, anim, frame, b = CHILD, resident = false) {
   const restY = shDY + b.armLen * 0.9;
   const hand = side ? [{ x: -1 * s, y: restY }, { x: 2 * s, y: restY }] : [{ x: -(tw / 2 + 3.2 * s), y: restY }, { x: tw / 2 + 3.2 * s, y: restY }];
   const layer = side ? ['back', 'front'] : ['back', 'back'];
+  const handPoses = [null, null];
+  const elbows = [null, null];
   const g = b.legGap;
   const hip = side ? [{ x: -1.2 * s, y: b.hipY }, { x: 1.2 * s, y: b.hipY }] : [{ x: -g, y: b.hipY }, { x: g, y: b.hipY }];
   const foot = side ? [{ x: -1 * s, y: 0 }, { x: 1.5 * s, y: 0 }] : [{ x: -g, y: 0 }, { x: g, y: 0 }];
@@ -316,14 +349,22 @@ export function rigFor(dir, anim, frame, b = CHILD, resident = false) {
       else if (up) setHands({ x: -(tw / 2), y: shY + 9 * a }, { x: tw / 2, y: shY + 9 * a });
       else { setHands({ x: -(5 + 1.5 * f) * a, y: dy - 3 * s + f * 1.5 * s }, { x: (5 + 1.5 * f) * a, y: dy - 3 * s + f * 1.5 * s }, 'front', 'front'); R.prop = { kind: 'dough', x: 0, y: dy, sq: f }; }
     } else if (W === 'water') {
-      const phase = (frame % 12) / 12;
+      const count = b.smoothPose ? 24 : 12;
+      const phase = (frame % count) / count;
       const pour = (1 - Math.cos(phase * TAU)) / 2;
-      const grip = { x: (side ? 10 : tw / (2*a)) * a + 3 * pour * s, y: shY + (10 - 5 * pour) * a };
+      const twoHanded = b.smoothPose;
+      const grip = { x: (side ? 10 * a : twoHanded ? 5 * s : tw / 2) + 3 * pour * s, y: shY + (10 - 5 * pour) * a };
       torsoX += 1.4 * pour * s;
       headDX += 2 * pour * s;
       headDY += pour * s;
-      setHands({ x: grip.x + 3*s, y: grip.y + 6*s }, grip, 'back', 'front');
-      R.prop = { kind: 'can', tilt: .05 + .98 * pour, drops: pour > .45, phase };
+      const tilt = .05 + .98 * pour;
+      if (twoHanded) {
+        const offset = rotateOffset((canSupport[0] - canHandle[0])*s, (canSupport[1] - canHandle[1])*s, tilt);
+        const pass = up ? 'back' : 'front';
+        setHands({ x: grip.x + offset.x, y: grip.y + offset.y }, grip, pass, pass);
+        handPoses.fill('grip');
+      } else setHands({ x: grip.x + 3*s, y: grip.y + 6*s }, grip, 'back', 'front');
+      R.prop = { kind: 'can', tilt, drops: pour > .45, phase, twoHanded };
     } else if (W === 'binoculars') {
       const sx = f ? 1.5 * s : -1 * s;
       if (side) setHands({ x: headDX + hr * 0.85, y: hY + hr * 0.3 }, { x: headDX + hr * 0.6, y: hY + hr * 0.45 }, 'back', 'over');
@@ -346,6 +387,53 @@ export function rigFor(dir, anim, frame, b = CHILD, resident = false) {
       else if (up) setHands(null, { x: tw / 2 + 3 * a, y: shY + (f ? 1 : 8) * a });
       else setHands(null, { x: tw / 2 + (f ? 5 : 4) * a, y: shY + (f ? 1 : 10) * a }, null, 'front');
       R.prop = { kind: 'ball', x: bx + (f ? s : 0), y: f ? shY - 6 * a : -4.5 * s, abs: true };
+    } else if (W === 'check_crop') {
+      const bend = Math.sin(Math.PI * (frame % 16) / 16) ** 2;
+      bob = 4.8 * bend * s;
+      headDY = 2.4 * bend * s;
+      torsoX += (side ? 2.8 : 1) * bend * s;
+      headDX += side ? 2 * bend * s : 0;
+      for (const i of [0, 1]) {
+        knee[i] = { x: hip[i].x + (side ? 3.8 : (i ? 1.2 : -1.2)) * bend * s,
+          y: (hip[i].y + foot[i].y) * .5 + bend * s };
+      }
+      if (side) sh[1].x = tw * .17;
+      setHands({ x: (side ? 6 : -9) * s, y: restY - 2 * bend * s },
+        { x: (side ? 12 : 10) * s + 2 * bend * s, y: restY - 5 * bend * s }, 'back', up ? 'back' : 'front');
+      R.prop = { kind: 'crop' };
+    } else if (W === 'rod') {
+      const phase = (frame % 24) / 24;
+      const ease = t => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u); };
+      const windup = ease(phase / .28) - ease((phase - .28) / .17);
+      const cast = ease((phase - .28) / .21) - ease((phase - .69) / .31);
+      headDY = -.8 * windup + 1.1 * cast;
+      if (side) {
+        torsoX += 3 * (cast - windup) * s;
+        headDX += 2 * (cast - windup) * s;
+        sh[1].x = tw * .19;
+        setHands({ x: hand[0].x + torsoX + cast * s, y: restY - (1 + 3 * cast) * s },
+          { x: torsoX + (18 + 4 * windup + 4 * cast) * s, y: shY + (13 - 9 * windup - 2 * cast) * s });
+        handPoses[1] = 'grip';
+        R.prop = { kind: 'rod', grip: 1, angle: -.62 - .93 * windup + .42 * cast, reach: 31, cast, lineSide: 1 };
+      } else if (up) {
+        // The cast goes away from the camera. His casting paw is screen-left here.
+        torsoX -= .8 * cast * s;
+        setHands({ x: torsoX - (18 + 4 * windup + cast) * s, y: shY + (15 - 4 * windup - 10 * cast) * s },
+          { x: hand[1].x + cast * s, y: restY - 2 * cast * s });
+        elbows[0] = { x: -(14 + 4 * windup + 2 * cast) * s, y: hand[0].y + 6 * s };
+        handPoses[0] = 'rod-grip';
+        R.prop = { kind: 'rod', grip: 0, angle: -Math.PI + .68 + .44 * windup + .42 * cast,
+          reach: 19 + 3 * windup - 7 * cast, cast, lineSide: -1 };
+      } else {
+        // Project the rod toward the camera as it pitches forward, with very little side travel.
+        torsoX += .7 * cast * s;
+        setHands({ x: hand[0].x - 2 * cast * s, y: restY - 5 * cast * s },
+          { x: torsoX + (20 + 3 * windup - 2 * cast) * s, y: shY + (13 - 8 * windup + 7 * cast) * s }, 'back', 'front');
+        elbows[1] = { x: (14 + 4 * windup + 2 * cast) * s, y: hand[1].y + (6 - 4 * cast) * s };
+        handPoses[1] = 'rod-grip';
+        R.prop = { kind: 'rod', grip: 1, cast, towardCamera: true, lineSide: 1,
+          tip: { x: (4 + windup - 3 * cast) * s, y: (-14 - 8 * windup + 23 * cast) * s } };
+      }
     } else {
       bob = f ? 0.6 * s : 0;
       if (side) setHands({ x: (12 - 2 * f) * a, y: shY + (5 + 2 * f) * a }, { x: (10 + 2 * f) * a, y: shY + (7 - 2 * f) * a }, 'back', 'front');
@@ -355,19 +443,53 @@ export function rigFor(dir, anim, frame, b = CHILD, resident = false) {
   };
 
   switch (name) {
-    case 'idle': bob = f ? 0.8 * s : 0; break;
+    case 'idle':
+      if (b.smoothPose) {
+        bob = .38 * Math.sin(frame / 16 * TAU);
+        if (frame % 16 === 13) R.eyes = 'blink';
+      } else bob = f ? 0.8 * s : 0;
+      break;
     case 'walk': walkLegs(); break;
     case 'interact':
       if (resident) R.mouth = f ? 'open' : 'smile';
       headDY = 0.8 * s;
-      if (side) setHands(null, { x: (11 + 3 * f) * a, y: shY + 6 * a }, null, 'front');
+      if (b.work === 'rod') {
+        const pulse = Math.sin(Math.PI * (frame % 12) / 12) ** 2;
+        if (side) {
+          setHands(null, { x: (2 + 11 * pulse) * s, y: restY - 10 * pulse * s });
+          if (pulse > .35) handPoses[1] = 'paw-edge';
+        } else if (up) {
+          setHands({ x: hand[0].x - 3 * pulse * s, y: restY - 5 * pulse * s }, null);
+          if (pulse > .35) handPoses[0] = 'paw-back';
+        } else {
+          const reply = Math.sin(Math.PI * ((frame + 10) % 12) / 12) ** 2 * .65;
+          for (const [i, lift] of [reply, pulse].entries()) {
+            const sign = i ? 1 : -1;
+            const rest = elbowFor(sh[i], hand[i], b.armLen, { x: sign, y: .35 });
+            elbows[i] = {
+              x: rest.x + (sh[i].x + sign * 2 * s - rest.x) * lift,
+              y: rest.y + (shDY + 10 * s - rest.y) * lift,
+            };
+          }
+          setHands({ x: hand[0].x - 4 * reply * s, y: restY - 16 * reply * s },
+            { x: hand[1].x + 4 * pulse * s, y: restY - 16 * pulse * s }, 'front', 'front');
+          if (reply > .24) handPoses[0] = 'paw-open';
+          if (pulse > .35) handPoses[1] = 'paw-open';
+        }
+      } else if (side) setHands(null, { x: (11 + 3 * f) * a, y: shY + 6 * a }, null, 'front');
       else if (up) setHands(null, { x: Math.max(tw / 2 + 4 * s, hr * 1.05), y: shY - (1 + 2.5 * f) * a });
       else setHands(null, { x: tw * 0.32 + f * 0.5 * s, y: shY + (11 + 2.5 * f) * a }, null, 'front');
       break;
     case 'happy':
       R.eyes = 'happy'; R.mouth = 'grin';
       if (b.sitEat && side) { sitLegs(); headDY = -f * s; break; }
-      if (f) {
+      if (b.smoothPose) {
+        const jump = Math.sin(Math.PI * (frame % 12) / 12) ** 2;
+        lift = 6 * jump * s;
+        bob = 1.6 * (1 - jump) * s;
+        setHands({ x: -(tw / 2 + (2 + 4 * jump) * s), y: restY - 12 * jump * s },
+          { x: tw / 2 + (2 + 4 * jump) * s, y: restY - 12 * jump * s });
+      } else if (f) {
         lift = 9 * s;
         setHands({ x: -(hr + 3 * s), y: shY - 10 * a }, { x: hr + 3 * s, y: shY - 10 * a });
         foot[0] = { x: foot[0].x * 0.8, y: -1.5 * s }; foot[1] = { x: foot[1].x * 0.8, y: -1.5 * s };
@@ -393,8 +515,25 @@ export function rigFor(dir, anim, frame, b = CHILD, resident = false) {
       }
       break;
     case 'wave':
-      R.eyes = f ? 'happy' : 'open';
-      setHands(null, { x: hr + (f ? 7 : 3) * s, y: hY + (f ? 0.1 : -0.35) * hr });
+      if (b.wave) {
+        const raised = Math.sin(Math.PI * (frame % 12) / 12);
+        R.eyes = frame % 12 >= 3 && frame % 12 <= 8 ? 'happy' : 'open';
+        headDY = .7 * raised * s;
+        headDX = -.9 * raised * s;
+        torsoX -= .6 * raised * s;
+      } else if (b.smoothPose) {
+        const t = (frame % 12) / 12;
+        const reach = Math.sin(Math.PI * t) ** .7;
+        const wave = Math.sin(t * TAU * 2);
+        R.eyes = t > .22 && t < .77 ? 'happy' : 'open';
+        headDY = 1.0 * reach * s;
+        torsoX -= 1.2 * reach * s;
+        setHands(null, { x: hand[1].x + (4 + 2.6 * wave) * reach * s,
+          y: restY + (hY - 2 * s - restY + 2.1 * s * wave) * reach }, null, 'front');
+      } else {
+        R.eyes = f ? 'happy' : 'open';
+        setHands(null, { x: hr + (f ? 7 : 3) * s, y: hY + (f ? 0.1 : -0.35) * hr });
+      }
       break;
     case 'carry_idle': case 'carry_walk': {
       if (name === 'carry_walk') walkLegs();
@@ -407,6 +546,35 @@ export function rigFor(dir, anim, frame, b = CHILD, resident = false) {
     }
     case 'work': workPose(); break;
     case 'sit': sitLegs(); break;
+    case 'pickup': case 'give': case 'receive': {
+      const p = f / (nf - 1);
+      const reach = name === 'pickup' ? Math.sin(p * Math.PI) : name === 'give' ? p : 1 - p;
+      bob = reach * (name === 'pickup' ? 10 : 2) * s;
+      headDY = bob * .35;
+      const x = (side ? 9 : 8) * s + 6 * reach * s;
+      const y = shY + (name === 'pickup' ? 14 + 12 * reach : 12 - reach * 4) * s;
+      setHands({ x: side ? x - 5 * s : -x, y }, { x, y }, 'back', up ? 'back' : 'front');
+      if (name === 'receive' || (name === 'pickup' ? f >= 3 : f < 5)) R.prop = { kind: 'crop' };
+      break;
+    }
+    case 'play': {
+      const rise = Math.sin(Math.PI * f / (nf - 1));
+      lift = 5 * rise * s;
+      if (b.work === 'rod') {
+        const x = (side ? 12 : 0) * s;
+        const y = shY + (15 - 5 * rise) * s;
+        const spread = (5 + 2 * rise) * s;
+        const pass = up ? 'back' : 'front';
+        setHands({ x: x - spread, y }, { x: x + spread, y }, pass, pass);
+        handPoses.fill('palm');
+        R.prop = { kind: 'ball', x, y: y - (3 + 11 * rise) * s };
+        break;
+      }
+      const x = (side ? 9 : 12) * s;
+      setHands(null, { x, y: shY + (12 - 13 * rise) * s }, null, 'front');
+      R.prop = { kind: 'ball', x, y: shY + (7 - 24 * rise) * s, abs: true };
+      break;
+    }
     default: break;
   }
 
@@ -424,7 +592,16 @@ export function rigFor(dir, anim, frame, b = CHILD, resident = false) {
   R.arms = [0, 1].map((i) => {
     const S = { x: sh[i].x + torsoX, y: sh[i].y + ub };
     const H = { x: hand[i].x, y: hand[i].y + ub };
-    return { sh: S, hand: H, el: elbowFor(S, H, b.armLen, outward(i)), layer: layer[i] };
+    if (i === 1 && name === 'wave' && b.wave) {
+      H.x += torsoX;
+      return waveArm(S, H, b.armLen, frame % 12, b.wave);
+    }
+    const casting = R.prop?.kind === 'rod' && i === R.prop.grip;
+    const speaking = name === 'interact' && b.work === 'rod';
+    const seamlessSleeve = !up && (casting || (i === 1 && name === 'work' && b.work === 'check_crop'));
+    const bend = casting || (speaking && side && i === 1) ? { x: up ? .3 : -.3, y: 1 } : outward(i);
+    const el = elbows[i] ? { x: elbows[i].x + torsoX, y: elbows[i].y + ub } : elbowFor(S, H, b.armLen, bend);
+    return { sh: S, hand: H, el, layer: layer[i], seamlessSleeve, handPose: handPoses[i] };
   });
   if (R.prop && !R.prop.abs && R.prop.y != null) R.prop.y += ub;
   return R;
@@ -621,8 +798,12 @@ function paintPants(ctx, R, color, { frac = 1, stop = null, cuff = false } = {})
     limb(ctx, polyPath(ctx, cutRange(pts, 0, t)), w, c);
     if (cuff) limb(ctx, polyPath(ctx, cutRange(pts, Math.max(0, t - (2.4 * s) / len), t)), w + 0.8 * s, light(c, 0.28));
   }
+  paintPantsWaist(ctx, R, color);
+}
+function paintPantsWaist(ctx, R, color) {
   blob(ctx, () => pelvisPath(ctx, R), color, { shade: 1.5 * R.s, hl: 0 });
   if (!R.up && !R.side && !R.icon) {
+    const s = R.s;
     line(ctx, () => { ctx.moveTo(R.torsoX, R.waistY + 2 * s); ctx.lineTo(R.torsoX, R.hipY + 3 * s); }, dark(color, 0.18), 1 * s);
   }
 }
@@ -775,7 +956,9 @@ function paintEyes(ctx, R, kind, eyeY = 0.1) {
       ctx.moveTo(out * 0.9 * k, y - 0.5 * k); ctx.lineTo(out * 1.9 * k, y - 2.2 * k);
       ctx.stroke();
     };
-    if (st === 'happy') {
+    if (st === 'blink') {
+      line(ctx, () => { ctx.moveTo(-2.6 * k, 0); ctx.quadraticCurveTo(0, 1.6 * k, 2.6 * k, 0); }, PAL.eye, 1.4 * k);
+    } else if (st === 'happy') {
       ctx.lineWidth = 1.8 * k; ctx.beginPath(); ctx.moveTo(-2.6 * k, 0.9 * k); ctx.quadraticCurveTo(0, -3.2 * k, 2.6 * k, 0.9 * k); ctx.stroke();
       lashes(-0.6 * k);
     } else if (kind === 'sleepy' && st === 'open') {
@@ -1251,6 +1434,7 @@ function paintPlayerRig(ctx, L, R, opt = {}) {
     }
     layerGlasses(ctx, R, L.glasses, L);
     layerHat(ctx, R, L.hat, L);
+    opt.held?.(ctx);
     layerHands(ctx, R, L.dress !== 'none' ? L.dress : L.top, L);
     layerAccessory(ctx, R, L.accessory, L);
     layerBackpackTop(ctx, R, L.backpack, L);
@@ -1328,6 +1512,51 @@ export function paintPlayer(ctx, outfit, dir, anim, frame, crop = null) {
   const scale = 72 / 603;
   drawCharacterFrame(ctx, image, frame % count, count,
     -148 * scale, -603 * scale, 296 * scale, 613 * scale);
+}
+
+/** Paint the child at the west bank and return the rod tip in local coordinates. */
+export function paintFishingPlayer(ctx, outfit, stage, progress, clock) {
+  const { L, R } = storyPose(outfit, 2, 0, 0);
+  if (stage === 'choose' || stage === 'done') {
+    paintPlayerRig(ctx, L, R, { noShadow: true, approved: true });
+    return null;
+  }
+  const release = stage === 'releasing' ? Math.sin(Math.PI * progress) : 0;
+  const crank = stage === 'reeling' ? Math.sin(progress * TAU * 2) : 0;
+  const swing = stage === 'casting' ? Math.sin(Math.PI * progress) : 0;
+  const showing = stage === 'observe' || stage === 'identified' || stage === 'releasing';
+  const angle = showing ? -.54
+    : stage === 'casting' ? -.43 - 1.07 * swing + .27 * progress
+    : stage === 'ready' ? -.43 : stage === 'reeling' ? -.23 - .15 * crank : -.16 + .018 * Math.sin(clock * 2.7);
+  const near = R.arms[1], far = R.arms[0];
+  near.hand = { x: (showing ? 14 : 12) + 3.5 * release + 1.5 * crank - 2 * swing,
+    y: R.shoulderY + 15 - 6 * swing + 5.5 * release - 2 * crank };
+  far.hand = { x: near.hand.x - 5 + .8 * crank, y: near.hand.y + 3 + 2 * crank };
+  for (const [i, arm] of R.arms.entries()) {
+    arm.el = { x: arm.sh.x + (arm.hand.x - arm.sh.x) * .32, y: arm.hand.y + (i ? 3 : 2) };
+    arm.layer = i ? 'over' : 'front';
+  }
+  R.head.x += 1.4 * release;
+  R.head.y += 2.4 * release;
+  if (showing) {
+    paintPlayerRig(ctx, L, R, { noShadow: true, approved: true });
+    return null;
+  }
+  const {x, y} = near.hand;
+  const dx = Math.cos(angle), dy = Math.sin(angle);
+  const tip = { x: x + 40 * dx, y: y + 40 * dy + 2.6 * crank };
+  const held = (c) => {
+    const shaft = () => {
+      c.moveTo(x - dx * 7, y - dy * 7);
+      c.lineTo(x, y);
+      c.quadraticCurveTo(x + 23 * dx, y + 23 * dy, tip.x, tip.y);
+    };
+    line(c, shaft, '#71513d', 2.25);
+    line(c, shaft, '#c89564', 1.32);
+    blob(c, () => ell(c, x - 3.4 * dx, y - 3.4 * dy + 3, 2.3, 2.1), '#789a9b', { shade: .45, lw: .66 });
+  };
+  paintPlayerRig(ctx, L, R, { noShadow: true, approved: true, held });
+  return tip;
 }
 
 // The clinic chairs and home sofa face the camera. Keep the hips fixed as the feet idle.
@@ -1519,7 +1748,19 @@ function paintTail(ctx, R, sp) {
   const base = side ? { x: x - hw * 0.85, y: y - 3 * s } : { x: x + (up ? 0 : hw * 0.4), y: y - 2 * s };
   const dirx = side ? -1 : 1;
   const tc = sp.tailCol || sp.fur;
-  if (t === 'fox') {
+  if (t === 'otter') {
+    const sweep = side ? -1 : R.dir === 0 ? -1 : 1;
+    const tipX = base.x + (side ? 23 : 12) * sweep * s + w * 2 * s;
+    const tipY = -2.5 * s;
+    blob(ctx, () => {
+      ctx.moveTo(base.x - 3 * s, base.y);
+      ctx.bezierCurveTo(base.x + 3 * sweep * s, base.y + 9 * s,
+        tipX - 4 * sweep * s, tipY - 3 * s, tipX, tipY);
+      ctx.quadraticCurveTo(tipX + 3 * sweep * s, tipY + 3 * s, tipX - 2 * sweep * s, tipY + 3 * s);
+      ctx.quadraticCurveTo(base.x, tipY + 6 * s, base.x + 4 * s, base.y - 1 * s);
+      ctx.closePath();
+    }, tc, { shade: 1.2 * s });
+  } else if (t === 'fox') {
     const tip = { x: base.x + dirx * (up ? 6 : 15) * s + w * 1.5 * s, y: base.y - 13 * s };
     const path = () => { ctx.moveTo(base.x, base.y + 2 * s); ctx.quadraticCurveTo(base.x + dirx * 16 * s, base.y + 2 * s, tip.x, tip.y); ctx.quadraticCurveTo(base.x + dirx * 2 * s, base.y - 10 * s, base.x, base.y - 3 * s); ctx.closePath(); };
     blob(ctx, path, tc, { shade: 1.4 * s, pattern: () => { ctx.beginPath(); circ(ctx, tip.x, tip.y, 5 * s); ctx.fillStyle = '#fff7ec'; ctx.fill(); } });
@@ -1547,16 +1788,23 @@ function paintProp(ctx, R, stage, D) {
   const s = R.s, h1 = R.arms[1].hand, h0 = R.arms[0].hand;
   if (P.kind === 'dough' && stage === 'mid') {
     blob(ctx, () => ell(ctx, P.x, P.y + 1 * s, (11 + P.sq * 2) * s, (6.5 - P.sq * 1.2) * s), '#fff1d6', { shade: 1.4 * s, pattern: () => { ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); circ(ctx, P.x - 6 * s, P.y - 1 * s, 0.9 * s); circ(ctx, P.x + 6 * s, P.y - 1.5 * s, 0.7 * s); ctx.fill(); } });
-  } else if (P.kind === 'can' && stage === 'mid') {
-    ctx.save(); ctx.translate(h1.x + 1 * s, h1.y + 4.5 * s); ctx.rotate(P.tilt);
+  } else if (P.kind === 'can' && stage === (R.up && P.twoHanded ? 'under' : 'mid')) {
+    const offset = P.twoHanded ? rotateOffset(-canHandle[0]*s, -canHandle[1]*s, P.tilt) : { x: s, y: 4.5 * s };
+    const center = { x: h1.x + offset.x, y: h1.y + offset.y };
+    ctx.save(); ctx.translate(center.x, center.y); ctx.rotate(P.tilt);
     const col = '#9fcbea';
     limb(ctx, () => { ctx.moveTo(4 * s, -1 * s); ctx.lineTo(10 * s, -6 * s); }, 2 * s, col, 1.5);
     blob(ctx, () => ell(ctx, 10.5 * s, -6.5 * s, 1.4 * s, 2 * s, 0.8), dark(col, 0.1), { shade: 0, hl: 0, lw: 1.3 });
     blob(ctx, () => rr(ctx, -5 * s, -3.5 * s, 10 * s, 8 * s, 2.5 * s), col, { shade: 1.2 * s });
     line(ctx, () => { ctx.moveTo(-3.5 * s, -3.5 * s); ctx.quadraticCurveTo(-1 * s, -8 * s, 2.5 * s, -3.5 * s); }, OUT, 1.8 * s);
+    if (P.twoHanded) line(ctx, () => {
+      ctx.moveTo(-4.5 * s, -1.8 * s);
+      ctx.bezierCurveTo(-8.5 * s, -3 * s, -8.5 * s, 4 * s, -4.5 * s, 3.3 * s);
+    }, OUT, 1.65 * s);
     ctx.restore();
     if (P.drops) {
-      const ang = P.tilt, cx = h1.x + 1 * s + Math.cos(ang) * 10.5 * s + Math.sin(ang) * 6.5 * s, cy = h1.y + 4.5 * s + Math.sin(ang) * 10.5 * s - Math.cos(ang) * 6.5 * s;
+      const spout = rotateOffset(10.5*s, -6.5*s, P.tilt);
+      const cx = center.x + spout.x, cy = center.y + spout.y;
       ctx.fillStyle = '#7fc4ee';
       for (let i = 0; i < 6; i++) {
         const t = (i / 6 + P.phase * 2) % 1;
@@ -1605,6 +1853,34 @@ function paintProp(ctx, R, stage, D) {
       if (by > -6 * s) { ctx.beginPath(); ell(ctx, bx, -0.5 * s, 4 * s, 1.4 * s); ctx.fillStyle = PAL.shadow; ctx.fill(); }
       blob(ctx, () => circ(ctx, bx, by, 4.5 * s), PAL.blue, { shade: 1 * s, pattern: () => { ctx.fillStyle = PAL.yellow; ctx.fillRect(bx - 5 * s, by - 1.3 * s, 10 * s, 2.6 * s); } });
     }
+  } else if (P.kind === 'crop' && stage === (R.up ? 'under' : 'mid')) {
+    ctx.save();
+    ctx.translate(h1.x - 5 * s, h1.y - 7 * s);
+    paintProduce(ctx, 'carrot', 12 * s);
+    ctx.restore();
+  } else if (P.kind === 'rod' && stage === (R.up ? 'under' : 'mid')) {
+    const grip = R.arms[P.grip].hand;
+    const tip = P.tip ?? rotateOffset(P.reach * s, 0, P.angle);
+    const endX = grip.x + tip.x;
+    const endY = grip.y + tip.y;
+    limb(ctx, () => {
+      const handle = P.towardCamera
+        ? rotateOffset(-(4.5 - 3.4 * P.cast) * s, 0, Math.atan2(tip.y, tip.x))
+        : rotateOffset(-4.5 * s, 0, P.angle);
+      ctx.moveTo(grip.x + handle.x, grip.y + handle.y);
+      ctx.lineTo(grip.x, grip.y);
+      ctx.quadraticCurveTo((grip.x + endX) / 2, P.towardCamera ? (grip.y + endY) / 2 : endY + 3 * s, endX, endY);
+    }, 1.8 * s, '#ad8054', 0.8);
+    if (P.towardCamera && P.cast > .5) {
+      const eye = (0.7 + 1.1 * P.cast) * s;
+      blob(ctx, () => ell(ctx, endX, endY, eye, eye * .7, 0), '#f6e2bf', { shade: 0, hl: 0, lw: .65 * s });
+    }
+    line(ctx, () => {
+      ctx.moveTo(endX, endY);
+      const drift = P.lineSide * (P.towardCamera ? .18 : R.side ? 1 : .58) * s;
+      ctx.quadraticCurveTo(endX + (4 + 8 * P.cast) * drift, endY + 7 * s,
+        endX + (6 + 11 * P.cast) * drift, endY + 15 * s);
+    }, '#695c55', .65 * s);
   }
 }
 
@@ -1695,7 +1971,371 @@ function splatters(ctx, R, x0, y0) {
 
 const EMMA_LOOK = { skin: '#dcaa87', hairstyle: 'emma', hairColor: '#644638', eyes: 'round', expression: 'smile', hat: 'none' };
 
+export const PROTOTYPE_NAMES = { leo: 'Leo', grandpa_henry: 'Grandpa Henry', oscar: 'Oscar the Otter' };
+
+function overalls(ctx, R, shirt, denim) {
+  paintTopGarment(ctx, R, { color: shirt });
+  const { s, torsoX: x, torsoW: w, shoulderY: y } = R;
+  const bibW = w * (R.side ? .55 : .66);
+  const bibX = x + (R.side ? w * .17 : 0);
+  const bibY = y + (R.up ? 8 : 5) * s;
+  const hem = R.hipY + 2 * s;
+  blob(ctx, () => rr(ctx, bibX - bibW / 2, bibY, bibW, hem - bibY, 2 * s), denim, { shade: 1.1 * s });
+  blob(ctx, () => pelvisPath(ctx, R), denim, { shade: 1.1 * s, hl: 0 });
+  for (const side of R.side ? [-1] : [-1, 1]) {
+    const button = bibX + side * bibW * .37;
+    limb(ctx, () => {
+      ctx.moveTo(x + side * w * .31, y);
+      ctx.lineTo(button, bibY + 2 * s);
+    }, 2.4 * s, denim, 1);
+    if (!R.up) blob(ctx, () => circ(ctx, button, bibY + 2 * s, 1.1 * s), '#ead5ac', { shade: 0, lw: .75 });
+  }
+  if (!R.up) {
+    blob(ctx, () => rr(ctx, bibX - bibW * .25, bibY + 4 * s, bibW * .5, 4.4 * s, 1.35 * s),
+      dark(denim, .09), { shade: 0, lw: .85 });
+  }
+}
+
+function otterVest(ctx, R) {
+  const blue = '#73808a';
+  if (R.prop?.kind === 'rod') {
+    paintTopGarment(ctx, R, { color: '#e4d4b4', hem: 1 });
+    blob(ctx, () => torsoPath(ctx, R, -.7 * R.s, R.hipY + 2 * R.s), blue, { shade: 1.4 * R.s });
+  } else paintTopGarment(ctx, R, { color: blue, hem: 2 });
+  const { s, torsoX: x, torsoW: w, shoulderY: y } = R;
+  if (R.up) return;
+  if (!R.side) line(ctx, () => { ctx.moveTo(x, y + 3 * s); ctx.lineTo(x, R.waistY + 4 * s); }, OUT, .85 * s);
+  for (const side of R.side ? [1] : [-1, 1]) {
+    const pocketX = x + side * w * .24 - 2.4 * s;
+    for (const height of [6, 13]) {
+      blob(ctx, () => rr(ctx, pocketX, y + height * s, 4.8 * s, 4.5 * s, .95 * s),
+        dark(blue, height === 6 ? .075 : .04), { shade: 0, lw: .85 });
+    }
+  }
+}
+
+
+// Draw faces on the head joint so the neck, jaw, eyes, hair, and hats share the pose.
+function sculptedHead(ctx, R, D) {
+  const { x, y, r } = R.head;
+  const pivotY = R.shoulderY + 2 * R.s;
+  const skin = D.sp.fur;
+  const neckX = R.torsoX + (R.side ? R.torsoW * 0.04 : 0);
+  const headBase = y + r * 0.63;
+  blob(ctx, () => {
+    ctx.moveTo(x - r * 0.25, headBase);
+    ctx.quadraticCurveTo(neckX - 3 * R.s, pivotY - 1, neckX - 4.2 * R.s, pivotY);
+    ctx.quadraticCurveTo(neckX, pivotY + 2.2 * R.s, neckX + 4.2 * R.s, pivotY);
+    ctx.quadraticCurveTo(neckX + 3.6 * R.s, pivotY - 3, x + r * 0.26, headBase);
+    ctx.closePath();
+  }, skin, { shade: .7, hl: 0 });
+
+  ctx.save();
+  ctx.translate(neckX, headBase);
+  ctx.rotate(R.headTilt || 0);
+  ctx.translate(-neckX, -headBase);
+  if (D.human) paintTownHumanHead(ctx, R, D.human);
+  else paintOtterHead(ctx, R, D.sp);
+  if (D.hat) D.hat(ctx, R);
+  ctx.restore();
+}
+
+function paintTownProfile(ctx, R, look) {
+  const { x, y, r } = R.head;
+  const { skin, hairColor, beard } = look;
+  const open = R.mouth === 'open';
+  const jaw = open ? .09 : R.mouth === 'grin' ? .034 : 0;
+  const nose = beard ? .13 : 0;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(r, r);
+
+  blob(ctx, () => {
+    ctx.moveTo(-.96, -.08);
+    ctx.bezierCurveTo(-1.03, -.77, -.58, -1.02, -.02, -1.03);
+    ctx.bezierCurveTo(.51, -1.06, .87, -.77, .88, -.44);
+    ctx.quadraticCurveTo(.89, -.28, .84, -.17);
+    ctx.quadraticCurveTo(.91, -.022, 1.04 + nose, .112);
+    ctx.quadraticCurveTo(1.17 + nose, .23, .96, .274);
+    ctx.quadraticCurveTo(.90, .30, .925, .36);
+    ctx.quadraticCurveTo(.978, .42 + jaw, .893, .47 + jaw);
+    ctx.quadraticCurveTo(.948, .60 + jaw, .80, .69 + jaw);
+    ctx.quadraticCurveTo(.62, .88 + jaw, .31, .84 + jaw);
+    ctx.quadraticCurveTo(-.19, .76 + jaw, -.53, .60);
+    ctx.quadraticCurveTo(-.95, .43, -.96, -.08);
+    ctx.closePath();
+  }, skin, { shade: .09, hl: .065, lw: .058 });
+
+  if (beard) {
+    blob(ctx, () => {
+      ctx.moveTo(-.28, .14);
+      ctx.quadraticCurveTo(-.09, .42, .33, .52);
+      ctx.quadraticCurveTo(.51, .55, .58, .40);
+      ctx.quadraticCurveTo(.75, .29, .96, .36);
+      ctx.quadraticCurveTo(.92, .44, .82, .45);
+      ctx.quadraticCurveTo(.98, .61 + jaw, .85, .78 + jaw);
+      ctx.quadraticCurveTo(.62, 1.00 + jaw, .27, .82 + jaw);
+      ctx.quadraticCurveTo(-.20, .67, -.28, .14);
+      ctx.closePath();
+    }, beard, { shade: .064, hl: .052, lw: .052 });
+    line(ctx, () => {
+      ctx.moveTo(.19, .58);
+      ctx.quadraticCurveTo(.32, .72, .46, .71);
+    }, dark(beard, .19), .035);
+  }
+
+  const tuft = look.tuft ? R.sway * .035 : 0;
+  blob(ctx, () => {
+    ctx.moveTo(-.58, .56);
+    ctx.bezierCurveTo(-1.12, .50, -1.23, -.56, -.79, -.91);
+    ctx.quadraticCurveTo(-.71, -1.10, -.52, -.99);
+    ctx.quadraticCurveTo(-.48, -1.26, -.21, -1.20);
+    ctx.quadraticCurveTo(-.25 + tuft, -1.38, .02 + tuft, -1.27);
+    ctx.quadraticCurveTo(.24, -1.30, .39, -1.106);
+    ctx.quadraticCurveTo(.73, -1.17, .817, -.896);
+    ctx.quadraticCurveTo(1.0, -.82, .89, -.655);
+    ctx.quadraticCurveTo(.75, -.54, .62, -.67);
+    ctx.quadraticCurveTo(.53, -.46, .25, -.34);
+    ctx.quadraticCurveTo(.19, -.48, .18, -.56);
+    ctx.quadraticCurveTo(.02, -.39, -.02, -.16);
+    ctx.quadraticCurveTo(-.15, -.02, -.29, -.085);
+    ctx.quadraticCurveTo(-.41, -.05, -.39, .13);
+    ctx.quadraticCurveTo(-.48, .26, -.58, .56);
+    ctx.closePath();
+  }, hairColor, { shade: .078, hl: .085, lw: .062 });
+  line(ctx, () => {
+    ctx.moveTo(-.90, -.21);
+    ctx.quadraticCurveTo(-.85, -.65, -.53, -.78);
+    ctx.moveTo(-.44, -.57);
+    ctx.quadraticCurveTo(-.25, -.88, -.06 + tuft, -.92);
+    ctx.moveTo(.16, -.72);
+    ctx.quadraticCurveTo(.38, -.94, .57, -.87);
+  }, light(hairColor, beard ? .42 : .22), .044);
+
+  blob(ctx, () => ell(ctx, -.31, .145, .185, .224, -.31), skin, { shade: .048, hl: .045, lw: .057 });
+  line(ctx, () => {
+    ctx.moveTo(-.408, .15);
+    ctx.bezierCurveTo(-.45, -.008, -.23, -.023, -.246, .133);
+    ctx.quadraticCurveTo(-.334, .109, -.33, .225);
+  }, dark(skin, .25), .047);
+
+  const eyeX = beard ? .636 : .654;
+  const eyeY = -.095;
+  const lash = dark(hairColor, beard ? .6 : .26);
+  line(ctx, () => {
+    ctx.moveTo(eyeX - .16, eyeY - .19);
+    ctx.quadraticCurveTo(eyeX - .015, eyeY - .295, eyeX + .11, eyeY - .208);
+  }, beard ? light(hairColor, .19) : lash, .083);
+  if (R.eyes === 'blink' || R.eyes === 'happy') {
+    line(ctx, () => {
+      ctx.moveTo(eyeX - .114, eyeY + .03);
+      ctx.quadraticCurveTo(eyeX - .006, eyeY + (R.eyes === 'happy' ? -.115 : .098), eyeX + .088, eyeY + .015);
+    }, lash, .060);
+  } else {
+    blob(ctx, () => ell(ctx, eyeX, eyeY, .145, .174, -.13), '#fff4dd', { shade: 0, hl: 0, lw: .045 });
+    blob(ctx, () => ell(ctx, eyeX + .045, eyeY + .012, .095, .139), '#513427', { shade: 0, hl: 0, lw: 0 });
+    blob(ctx, () => circ(ctx, eyeX + .028 * LIGHT_X, eyeY - .046, .036), '#fff9eb', { shade: 0, hl: 0, lw: 0 });
+  }
+  blob(ctx, () => ell(ctx, .40, .302, .171, .098, -.06), beard ? '#c9876e' : '#d98c70', { shade: 0, hl: 0, lw: 0 });
+  line(ctx, () => {
+    ctx.moveTo(.914, .249);
+    ctx.quadraticCurveTo(.953 + nose * .24, .215, .986 + nose * .25, .24);
+  }, dark(skin, .27), .035);
+  if (open) {
+    blob(ctx, () => ell(ctx, beard ? .80 : .824, .482, .115, .096, .13), '#714139',
+      { shade: 0, hl: 0, lw: .038 });
+  } else {
+    line(ctx, () => {
+      ctx.moveTo(.683, .407);
+      ctx.quadraticCurveTo(.764, .465 + jaw, .900, .417 + jaw);
+    }, '#654035', .049);
+  }
+  ctx.restore();
+}
+
+function paintTownHumanHead(ctx, R, look) {
+  if (R.side) {
+    paintTownProfile(ctx, R, look);
+    return;
+  }
+  const { x, y, r } = R.head;
+  const { skin, hairColor: hair, beard } = look;
+  const jaw = R.mouth === 'open' ? .08 : R.mouth === 'grin' ? .04 : 0;
+  const back = R.up;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(r, r);
+  for (const sign of [-1, 1]) {
+    blob(ctx, () => ell(ctx, sign * .91, .15, .21, .25), skin, { shade: .05, hl: 0, lw: .067 });
+    if (!back) line(ctx, () => ctx.arc(sign * .97, .18, .09, -1.8, 1.7), dark(skin, .2), .045);
+  }
+  blob(ctx, () => {
+    ctx.moveTo(-.9, -.22);
+    ctx.bezierCurveTo(-1.02, -.93, -.55, -1.04, 0, -1.04);
+    ctx.bezierCurveTo(.60, -1.04, .98, -.73, .94, -.28);
+    ctx.bezierCurveTo(.99, .21, .94, .50 + jaw, .70, .72 + jaw);
+    ctx.bezierCurveTo(.39, 1.01 + jaw, -.32, 1.01 + jaw, -.69, .69);
+    ctx.quadraticCurveTo(-1.02, .4, -.9, -.22);
+    ctx.closePath();
+  }, skin, { shade: .12, hl: .08, lw: .068 });
+  if (beard && !back) {
+    blob(ctx, () => {
+      ctx.moveTo(-.87, .39);
+      ctx.quadraticCurveTo(.26, .70, .38, .52);
+      ctx.quadraticCurveTo(.66, .45, .86, .46);
+      ctx.bezierCurveTo(.91, .90 + jaw, .37, 1.04 + jaw, .04, 1.00 + jaw);
+      ctx.quadraticCurveTo(-.76, .95 + jaw, -.87, .39);
+      ctx.closePath();
+    }, beard, { shade: .045, hl: .03, lw: .058 });
+  }
+  const loose = look.tuft ? R.sway * .058 : 0;
+  blob(ctx, () => {
+    ctx.moveTo(-.94, .14);
+    ctx.bezierCurveTo(-1.20, -.72, -.68, -1.15, -.32, -1.07);
+    ctx.quadraticCurveTo(-.02, -1.32, .17 + loose, look.tuft ? -1.35 : -1.15);
+    ctx.quadraticCurveTo(.37 + loose, -1.37, .39, -1.08);
+    ctx.bezierCurveTo(.80, -1.12, 1.17, -.74, .99, -.36);
+    if (back) {
+      ctx.bezierCurveTo(1.00, .27, .81, .73, .25, .76);
+      ctx.quadraticCurveTo(-.72, .87, -.94, .14);
+    } else {
+      ctx.quadraticCurveTo(.84, -.18, .84, .14);
+      ctx.quadraticCurveTo(.61, -.30, .57, -.56);
+      ctx.quadraticCurveTo(.17, -.29, -.10, -.36);
+      ctx.quadraticCurveTo(-.05, -.54, -.16, -.58);
+      ctx.quadraticCurveTo(-.65, -.29, -.78, .09);
+    }
+    ctx.closePath();
+  }, hair, { shade: .11, hl: .07, lw: .072 });
+  const crown = back ? .24 : -.45;
+  line(ctx, () => {
+    ctx.moveTo(-.68, crown);
+    ctx.quadraticCurveTo(-.53, -.66, -.21 + loose, -.90);
+    ctx.moveTo(-.12, crown - .06);
+    ctx.quadraticCurveTo(.18 + loose, -.64, .34 + loose, -.90);
+  }, light(hair, .20), .049);
+  if (!back) {
+    blob(ctx, () => ell(ctx, 0, .30, .11, .083), dark(skin, .10), { shade: .025, hl: .025, lw: 0 });
+  }
+  ctx.restore();
+  if (back) return;
+  const brow = beard ? dark(hair, .17) : dark(hair, .14);
+  for (const eye of eyePositions(R, .08)) line(ctx, () => {
+    ctx.moveTo(eye.x - r * .15, eye.y - r * .23);
+    ctx.quadraticCurveTo(eye.x, eye.y - r * .35, eye.x + r * .15, eye.y - r * .23);
+  }, brow, r * .088);
+  paintCheeks(ctx, R, .38);
+  paintEyes(ctx, R, look.tuft ? 'sparkle' : 'round', .08);
+  paintMouth(ctx, R, 'smile', x, y + (.53 + jaw * .38) * r);
+}
+
+function paintTownHat(ctx, R, straw, band) {
+  const { x, y, r } = R.head;
+  const tilt = R.side ? -.13 : R.up ? .05 : -.035;
+  ctx.save();
+  ctx.translate(x, y - r * .54);
+  ctx.rotate(tilt);
+  ctx.scale(r, r);
+  blob(ctx, () => ell(ctx, .07, -.07, 1.30, .30), dark(straw, .10), { shade: .11, hl: .07, lw: .065 });
+  blob(ctx, () => {
+    ctx.moveTo(-.79, -.07);
+    ctx.bezierCurveTo(-.74, -.49, -.55, -.83, -.10, -.86);
+    ctx.bezierCurveTo(.42, -.91, .75, -.68, .84, -.15);
+    ctx.quadraticCurveTo(.18, .12, -.79, -.07);
+    ctx.closePath();
+  }, straw, { shade: .11, hl: .075, lw: .065 });
+  blob(ctx, () => {
+    ctx.moveTo(-.77, -.25);
+    ctx.quadraticCurveTo(.15, -.04, .81, -.33);
+    ctx.lineTo(.84, -.15);
+    ctx.quadraticCurveTo(.18, .11, -.79, -.07);
+    ctx.closePath();
+  }, band, { shade: .035, hl: 0, lw: .045 });
+  ctx.restore();
+}
+
+function paintOtterHead(ctx, R, sp) {
+  const { x, y, r } = R.head;
+  const side = R.side;
+  const jaw = R.mouth === 'open' ? .075 : 0;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(r, r);
+  for (const u of side ? [-.22] : [-.74, .74]) {
+    const earY = -.43 + .056 * R.sway;
+    blob(ctx, () => ell(ctx, u, earY, .24, .26), sp.fur, { shade: .055, hl: .04, lw: .07 });
+    if (!R.up) blob(ctx, () => ell(ctx, u, earY + .04, .13, .15), '#e4af83', { shade: 0, hl: 0, lw: 0 });
+  }
+  blob(ctx, () => {
+    ctx.moveTo(-.98, -.16);
+    ctx.bezierCurveTo(-.99, -1.06, .50, -1.14, .84, -.55);
+    if (side) {
+      ctx.quadraticCurveTo(.90, -.12, 1.23, .12);
+      ctx.quadraticCurveTo(1.42, .40, 1.03, .69 + jaw);
+    } else ctx.quadraticCurveTo(1.20, .25, .84, .63 + jaw);
+    ctx.bezierCurveTo(.52, 1.02 + jaw, -.28, .98 + jaw, -.73, .71);
+    ctx.quadraticCurveTo(-1.10, .54, -.98, -.16);
+    ctx.closePath();
+  }, sp.fur, { shade: .11, hl: .07, lw: .065 });
+  if (!R.up) {
+    blob(ctx, () => ell(ctx, side ? .71 : 0, .51 + jaw, side ? .56 : .78, .35, side ? -.14 : 0),
+      sp.muzzle, { shade: .04, hl: .04, lw: 0 });
+    blob(ctx, () => ell(ctx, side ? 1.17 : 0, .30, side ? .18 : .25, .126),
+      '#594238', { shade: 0, hl: .035, lw: .035 });
+    for (const sign of side ? [-1] : [-1, 1]) {
+      const base = side ? .77 : sign * .30;
+      line(ctx, () => {
+        ctx.moveTo(base, .51);
+        ctx.quadraticCurveTo(base + sign * .21, .50, base + sign * .35, .44 + R.sway * .012);
+        ctx.moveTo(base, .59);
+        ctx.quadraticCurveTo(base + sign * .17, .60, base + sign * .31, .65);
+      }, '#9c6b4f', .038);
+    }
+  }
+  ctx.restore();
+  if (R.up) return;
+  paintEyes(ctx, R, 'round', .032);
+  paintMouth(ctx, R, 'w', x + (side ? .91 * r : 0), y + (.55 + jaw * .45) * r);
+}
+
 const NPC_DEFS = {
+  leo: {
+    prototype: true, top: -76,
+    gait: { bounce: .78, sway: 1.6, lift: 7.9, arms: .59 },
+    build: mkBuild({ headR: 13, headY: -59, shoulderY: -46, hipY: -22, torsoW: 19,
+      hipW: 17, legGap: 4.5, armW: 5.4, armLen: 18, smoothPose: true, work: 'check_crop',
+      wave: { upper: 1.18, forearm: 2.91 } }),
+    human: { skin: '#c88758', hairColor: '#604332', tuft: true }, sp: { fur: '#c88758' },
+    sleeve: { color: '#d9ac5e', len: .40, cuff: true },
+    footwear: { boot: true, color: '#ab7548' },
+    trousers: { color: '#858b66', cuff: '#a4a385' },
+    torso: (ctx, R) => overalls(ctx, R, '#d9ac5e', '#858b66'),
+  },
+  grandpa_henry: {
+    prototype: true, top: -104,
+    gait: { bounce: .58, sway: 1.15, lift: 5.8, arms: .40 },
+    build: mkBuild({ headR: 15, headY: -82, shoulderY: -67, hipY: -32, torsoW: 25,
+      hipW: 22, legGap: 5.6, legW: 8, armW: 6.5, armLen: 26, smoothPose: true, work: 'water',
+      wave: { upper: 1.04, forearm: 2.80 } }),
+    human: { skin: '#bb845b', hairColor: '#ded7ca', beard: '#e5ddd0' }, sp: { fur: '#bb845b' },
+    hat: (ctx, R) => paintTownHat(ctx, R, '#d6ae74', '#937057'),
+    sleeve: { color: '#718985', len: .68, cuff: true, cuffColor: '#a4a99a' },
+    footwear: { boot: true, color: '#a36a4e' },
+    trousers: { color: '#91694f', cuff: '#b88e72' },
+    torso: (ctx, R) => overalls(ctx, R, '#718985', '#91694f'),
+  },
+  oscar: {
+    prototype: true, top: -90,
+    gait: { bounce: .90, sway: 1.8, lift: 6.8, arms: .53 },
+    build: mkBuild({ headR: 15, headY: -68, shoulderY: -53, hipY: -25, torsoW: 23,
+      hipW: 22, legGap: 4.9, legW: 8, armW: 6.4, armLen: 22, smoothPose: true, work: 'rod',
+      wave: { upper: 1.12, forearm: 2.76 } }),
+    sp: { fur: '#b27e53', paw: '#b27e53', muzzle: '#f0d9b6', tail: 'otter' },
+    hat: (ctx, R) => paintTownHat(ctx, R, '#dbc59d', '#868665'),
+    sleeve: { color: '#e4d4b4', len: .53, cuff: true },
+    trousers: { color: '#8b8665', cuff: '#afa682' },
+    torso: otterVest,
+  },
   benny: {
     build: mkBuild({ s: 1.25, headR: 21, headY: -61, shoulderY: -42, hipY: -15, torsoW: 30, hipW: 34, legGap: 7.5, legW: 10.5, armW: 8.5, armLen: 17, handR: 4.8, footW: 13, footH: 7, work: 'knead' }),
     sp: { fur: '#c8946a', muzzle: '#f3dcc0', ear: 'round', earR: 0.32, snout: 'bear', tail: 'stub', belly: true },
@@ -1825,11 +2465,25 @@ function paintNpcRig(ctx, D, R, opt = {}) {
   if (!opt.noShadow) paintShadow(ctx, R);
   paintProp(ctx, R, 'under', D);
   if (!R.up) paintTail(ctx, R, sp);
-  if (D.human) paintHair(ctx, R, D.human, 'back');
+  if (D.human && !D.prototype) paintHair(ctx, R, D.human, 'back');
   if (D.back) D.back(ctx, R);
   if (R.resident) {
     R.handType = D.human ? 'human' : sp.snout === 'pig' ? 'hoof' : 'paw';
-    for (const i of [0,1]) residentLeg(ctx,R,i,R.side && i===0 && !D.human ? dark(sp.fur,.16) : D.human ? D.human.skin : sp.fur,D.footwear);
+    for (const i of R.legOrder || [0, 1]) {
+      const far = R.side && i === 0 && (!D.human || D.prototype);
+      const skin = D.human ? D.human.skin : sp.fur;
+      const shoe = far && D.prototype && D.footwear
+        ? { ...D.footwear, color: dark(D.footwear.color, .12) }
+        : D.footwear;
+      const legColor = far ? dark(skin, .16) : skin;
+      if (D.trousers) {
+        const { color, cuff } = D.trousers;
+        townLeg(ctx, R, i, legColor, shoe, R.side && i === 0
+          ? { color: dark(color, .12), cuff: dark(cuff, .15) }
+          : D.trousers);
+      } else residentLeg(ctx, R, i, legColor, shoe);
+    }
+    if (D.trousers) paintPantsWaist(ctx, R, D.trousers.color);
   } else {
     paintLegs(ctx, R, D.human ? D.human.skin : sp.fur);
     if (D.feet) D.feet(ctx, R); else for (const i of [0, 1]) paintShoe(ctx, R, i, 'paw', null, dark(paw, 0.06));
@@ -1842,12 +2496,13 @@ function paintNpcRig(ctx, D, R, opt = {}) {
   if (R.up) paintTail(ctx, R, sp);
   paintProp(ctx, R, 'mid', D);
   armPass(ctx, R, 'front', paw, D.sleeve);
-  if (D.human && R.side && R.resident) emmaProfile(ctx,R,D.human);
+  if (D.prototype) sculptedHead(ctx, R, D);
+  else if (D.human && R.side && R.resident) emmaProfile(ctx,R,D.human);
   else if (D.human) {
     layerHead(ctx, R, D.human.skin); layerFace(ctx, R, null, D.human); paintHair(ctx, R, D.human, 'front');
   } else if (R.resident && R.side) animalProfile(ctx,R,sp);
   else paintAnimalHead(ctx, R, sp);
-  if (D.hat) D.hat(ctx, R);
+  if (D.hat && !D.prototype) D.hat(ctx, R);
   armPass(ctx, R, 'over', paw, D.sleeve);
   paintProp(ctx, R, 'top', { paw });
   if (D.front) D.front(ctx, R);
@@ -1860,18 +2515,26 @@ export function paintNpc(ctx, id, dir, anim, frame) {
     return;
   }
   const def = NPC_DEFS[id], art = NPC[id];
-  if (!def || !art) return;
+  if (!def || (!art && !def.prototype)) return;
   if (dir === 4) {
+    if (!art) return;
     const reference = bitmap('npc.' + id);
     if (reference) ctx.drawImage(reference, reference.width * .8, 0, reference.width / 5,
       reference.height, -art.ax, -art.ay, art.w, art.h);
     return;
   }
   ctx.save();
-  const scale = art.ay / Math.abs(def.top);
+  const scale = art ? art.ay / Math.abs(def.top) : 1;
   ctx.scale(scale,scale);
-  const pose = rigFor(dir, anim, frame, def.build, true);
-  if (!def.human && pose.side && pose.anim === 'walk') sideStride(pose,frame,def.sp);
+  const walking = anim === 1 || anim === 8;
+  const gait = def.gait && walking;
+  const pose = rigFor(dir, gait && anim === 1 ? 0 : anim, gait ? 0 : frame, def.build, true);
+  if (gait) {
+    pose.anim = anim === 8 ? 'carry_walk' : 'walk';
+    articulateResidentWalk(pose, frame, def.gait, anim === 8);
+  } else if (!def.human && pose.side && pose.anim === 'walk') sideStride(pose, frame, def.sp);
+  if (def.prototype && anim === 9) pose.headTilt = (pose.head.y - pose.shoulderY - (def.build.headY - def.build.shoulderY)) * .025;
+  if (def.prototype && (anim === 7 || anim === 8)) pose.prop = { kind: 'crop' };
   paintNpcRig(ctx, def, pose, { noShadow: true });
   ctx.restore();
 }

@@ -14,11 +14,16 @@ import { paintIngredient, paintContainer, paintTool, paintDish } from './food.js
 import { paintSticker, paintStickerSlot, paintIllustration } from './stickers.js';
 import { paintLearningPicture, paintGroup } from './pictures.js';
 import { paintOutfitIcon, paintPortrait } from './characters.js';
-import { PROP_ART, paintProp } from './environment.js';
+import { PROP_ART, paintProp, paintFarmAnimal } from './environment.js';
 
 export { paintIllustration };
 
 export function paintPicture(ctx, id, size, extra) {
+  if (id === 'animal.hen') {
+    ctx.save(); ctx.translate(size * .53, size * .74); ctx.scale(size / 43, size / 43);
+    paintFarmAnimal(ctx, 'hen'); ctx.restore();
+    return;
+  }
   if (!id.startsWith('npc.') && picture(ctx,id,size)) return;
   const dot = id.indexOf('.');
   const family = dot < 0 ? id : id.slice(0, dot);

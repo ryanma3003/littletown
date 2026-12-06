@@ -20,6 +20,7 @@ The runtime manifest records each exact game ID, original filename or publicly p
 | --- | --- |
 | `animals.cow.moo`, `animals.duck.quack-*`, `animals.pig.grunt-*`, `animals.sheep.bleat-1` | Secretlondon, [Mudchute City Farm recordings](https://opengameart.org/content/farm-animals), CC BY-SA 3.0. |
 | `animals.sheep.bleat-2` and `animals.dog.bark-*` | mikewest and AntumDeluge, [Sheep Baa](https://opengameart.org/content/sheep-baa), and Brandon Morris, [Dog barking mono](https://opengameart.org/content/dog-barking-mono), CC0. |
+| `animals.hen.cluck` | alys, [Hen announcing she’s lain an egg](https://commons.wikimedia.org/wiki/File:Hen_announcing_shes_lain_an_egg.ogg), public-domain field recording. The game uses a level-adjusted 2.45-second mono excerpt beginning at 0.22 seconds. |
 | `animals.frog.croak`, `animals.owl.hoot`, `animals.bee.hive` | US National Park Service, [Pig Frog](https://commons.wikimedia.org/wiki/File:PigFrog_EvergladesNP.ogg), US public domain. Vianney Bajart, [Tawny Owl](https://commons.wikimedia.org/wiki/File:Strix_aluco_male.oga), CC BY-SA 4.0. Skinkie, [Honeybee hive](https://commons.wikimedia.org/wiki/File:Honeybee-hive.ogg), CC0. |
 | `animals.horse.whinny` and `animals.bird.goldfinch-*` | Alexander, [Horse Neigh Sound](https://orangefreesounds.com/horse-neigh-sound/), CC BY 4.0. Roberto Picone and qubodup, [European Goldfinch Song](https://opengameart.org/content/birdsong-carduelis-carduelis-european-goldfinch), CC BY 3.0. |
 | `animals.rabbit.nibble` and `animals.chick.peep` | voltiment555, [Rabbit Eating](https://opengameart.org/content/rabbit-eating), and Garuda1982, [chicks chirping](https://freesound.org/people/Garuda1982/sounds/692608/), CC0. |
@@ -63,3 +64,17 @@ The user approved the six Stage F music arrangements and mixer on 26 November 20
 ## Stage G recorded instructions
 
 The 264 English and Indonesian narration recordings use the existing local [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) F2 preset from Supertone Inc. The [OpenRAIL-M output terms](https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE) and machine-generated disclosure described above also apply to these recordings. The Studio lists each transcript, language, source and review status. Gameplay ships 24 kHz mono MP3 voice files. Model weights and PCM masters are kept outside the release. The user approved all 264 recordings in Stage G on 28 November 2026.
+
+## Stage 9B voice review candidates
+
+The 26 Stage 9B English and Indonesian clips were generated locally with the cached Supertonic 3 model. Each character has one independently weighted style across the two languages. Leo uses M2/F4 (68/32), Grandpa Henry uses M5/M1 (54/46), and Oscar uses M3/M4 (58/42). Mixing the model’s style and duration embeddings happens before inference. The encoded outputs are 24 kHz mono MP3. The existing Supertonic 3 OpenRAIL-M output terms and machine-generated disclosure apply.
+
+The [Audio Review Studio manifest](web/dev/audio/metadata/production-manifest.json) identifies the source, style weights, language, transcript, encoded duration and candidate status per clip. Ten Leo clips ship for local offline gameplay. The sixteen Henry and Oscar samples are studio assets.
+
+## Stage 9C farm dialogue
+
+Stage 9C reuses Henry’s bilingual greeting and invitation and adds 34 locally generated instruction, adventure and feedback clips. The clips use the same Supertonic 3 M5/M1 style blend (54/46) and the existing OpenRAIL-M output terms and machine-generated disclosure. See the [Audio Review manifest](web/dev/audio/metadata/production-manifest.json) for scripts, file locations and candidate status. Both languages are included in the offline release.
+
+## Stage 9E pond dialogue and cues
+
+Willow Pond ships Oscar’s eight Stage 9B recordings and twelve new bilingual recordings made with his existing Supertonic 3 M3/M4 style blend (58/42). The same output terms and machine-generated disclosure apply. The pond ripple cue reuses the CC0 fishbowl splash listed above. [Audio Review manifest](web/dev/audio/metadata/production-manifest.json)

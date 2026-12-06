@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Minimal static server for local testing (no dependencies).
 //
-//   node tools/serve.mjs [dir=dist] [port=8080]
+//   node tools/serve.mjs [dir=dist] [port=8080] [host]
 //   HTTPS: TLS_CERT=cert.pem TLS_KEY=key.pem node tools/serve.mjs   (e.g. certificates from mkcert)
 //
 // http://localhost is a secure context, so the service worker and IndexedDB work without TLS;
@@ -73,4 +73,4 @@ const tls = process.env.TLS_CERT && process.env.TLS_KEY;
 const server = tls
   ? https.createServer({ cert: fs.readFileSync(process.env.TLS_CERT), key: fs.readFileSync(process.env.TLS_KEY) }, handler)
   : http.createServer(handler);
-server.listen(port, () => console.log(`Little Town on ${tls ? 'https' : 'http'}://localhost:${port}  (serving ${root})`));
+server.listen(port, process.argv[4], () => console.log(`Little Town on ${tls ? 'https' : 'http'}://localhost:${port}  (serving ${root})`));

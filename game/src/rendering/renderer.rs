@@ -11,6 +11,7 @@
 
 use super::animation::prop_frame;
 use super::sprites::*;
+use crate::activities::farm_care::Animal;
 use crate::character::player::Target;
 use crate::core::game_state::Game;
 use crate::core::math::{Rect, TILE};
@@ -48,7 +49,18 @@ impl Game {
             }
             let kind = self.data.props[p.kind].id.as_str();
             let mut state = p.state;
+            let mut timing = 0.0;
             let frame = match kind {
+                "farm_yard" => {
+                    let variant = &self.data.scenes[self.scene.index].props[i].variant;
+                    if let Some(animal) = Animal::parse(variant) {
+                        timing = p.timer;
+                        let eggs = if animal == Animal::Hen { self.collected_eggs() as u8 } else { 0 };
+                        let motion = if timing > 0.0 { p.state } else { 0 };
+                        state = self.care_flags(animal) as u8 | (eggs << 2) | (motion << 4);
+                    }
+                    time as f32
+                }
                 "wardrobe" | "house_home" | "house_school" | "house_bakery" | "house_clinic" if state != 0 => {
                     let duration = if kind == "wardrobe" { 0.35 } else { crate::core::game_state::FADE };
                     let progress = match state { 3 => 1.0 - p.timer/duration, 4 => p.timer/duration, _ => 1.0 };
@@ -93,7 +105,7 @@ impl Game {
                 id: i as f32,
                 x: p.anchor.x,
                 y: p.anchor.y,
-                dir: 0.0,
+                dir: timing,
                 anim: state as f32,
                 frame,
                 flags: flags as f32,
@@ -141,7 +153,9 @@ impl Game {
                 continue;
             }
             let pos = n.mover.prev.lerp(n.mover.pos, alpha);
-            if !visible(pos.x, pos.y, TILE, TILE * 3.0) {
+            let npc_id = self.data.npcs[n.def].id.as_str();
+            let (half_width, height) = if npc_id == "oscar" { (TILE * 2.0, TILE * 4.0) } else { (TILE, TILE * 3.0) };
+            if !visible(pos.x, pos.y, half_width, height) {
                 continue;
             }
             let mut flags = 0;
@@ -159,19 +173,30 @@ impl Game {
                 y: pos.y,
                 dir: dir as f32,
                 anim: n.anim.anim as u8 as f32,
-                frame: if self.data.npcs[n.def].id == "mimi" && n.anim.anim == crate::character::animation::Anim::Work {
-                    ((n.anim.t * 8.0) as u32 % 12) as f32
-                } else if n.anim.anim == crate::character::animation::Anim::Walk || self.data.npcs[n.def].id == "benny" {
+                frame: {
                     use crate::character::animation::{Anim, NPC_WALK_FPS, NPC_WALK_FRAMES};
-                    let (count, fps) = match n.anim.anim {
-                        Anim::Walk => (NPC_WALK_FRAMES, NPC_WALK_FPS),
-                        Anim::Wave => (8, 9.0),
-                        Anim::Work => (4, 5.0),
-                        _ => (n.anim.anim.frames(), n.anim.anim.fps()),
+                    let anim = n.anim.anim;
+                    let (count, fps) = match (npc_id, anim) {
+                        ("leo" | "grandpa_henry" | "oscar", Anim::Walk) => (NPC_WALK_FRAMES * 2, NPC_WALK_FPS * 2.0),
+                        ("leo", Anim::Work) => (16, 12.0),
+                        ("grandpa_henry" | "oscar", Anim::Work) => (24, 16.0),
+                        ("oscar", Anim::Interact) => (12, 8.0),
+                        ("leo" | "grandpa_henry" | "oscar", Anim::Wave | Anim::Happy) => (12, 10.0),
+                        ("leo" | "grandpa_henry" | "oscar", Anim::Idle) => (16, 8.0),
+                        ("mimi", Anim::Work) => (12, 8.0),
+                        ("benny", Anim::Wave) => (8, 9.0),
+                        ("benny", Anim::Work) => (4, 5.0),
+                        (_, Anim::Walk) => (NPC_WALK_FRAMES, NPC_WALK_FPS),
+                        _ => (anim.frames(), anim.fps()),
                     };
-                    ((n.anim.t * fps) as u32 % count as u32) as f32
-                } else {
-                    n.anim.frame() as f32
+                    // Match the denser walk samples to the interpolated world position.
+                    let t = if matches!(npc_id, "leo" | "grandpa_henry" | "oscar") && anim == Anim::Walk {
+                        let distance = n.mover.prev.dist(n.mover.pos) * (1.0 - alpha);
+                        (n.anim.t - distance / crate::npc::npc::NPC_SPEED).max(0.0)
+                    } else {
+                        n.anim.t
+                    };
+                    ((t * fps) as u32 % count as u32) as f32
                 },
                 flags: flags as f32,
             });

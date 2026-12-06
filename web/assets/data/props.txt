@@ -242,3 +242,18 @@ kind med_shelf       2 1 -
   solid rect -46 -18 46 -2
 kind animal_poster   2 1 activity:animals
   visual -25 -79 25 -27
+
+# The teaching plot uses a stable scene variant as its save ID.
+kind farm_plot 1 1 farm_plot
+  visual -23 -34 23 3
+  solid ellipse 0 -6 16 7
+  use rect -34 -30 34 29
+
+kind farm_yard 2 1 farm_yard
+  visual -47 -56 47 4
+  solid rect -42 -30 42 -4
+  use rect -49 -35 49 32
+
+kind fishing_spot 1 1 fishing
+  visual -25 -42 25 7
+  use rect -40 -32 36 31

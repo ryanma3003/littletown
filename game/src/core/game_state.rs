@@ -1,6 +1,7 @@
 //! The whole game state and scene management.
 
-use crate::activities::cooking::Kitchen;
+use crate::activities::cooking::{Container, Dish, Kitchen};
+use crate::activities::farming::{self, Farm};
 use crate::activities::interactions::Interaction;
 use crate::activities::puzzles::PuzzleSession;
 use crate::activities::serving::Cafe;
@@ -100,6 +101,10 @@ pub struct Game {
     pub npcs: Vec<Npc>,
     pub cafe: Cafe,
     pub kitchen: Kitchen,
+    pub farm: Farm,
+    pub farm_plot: Option<usize>,
+    pub farm_yard: Option<usize>,
+    pub fishing: Option<crate::activities::fishing::Fishing>,
     pub surfaces: std::collections::BTreeMap<(usize, usize), crate::activities::cooking::Dish>,
     pub puzzle: Option<PuzzleSession>,
     pub effects: Effects,
@@ -146,6 +151,10 @@ impl Game {
             npcs: Vec::new(),
             cafe: Cafe::default(),
             kitchen: Kitchen::default(),
+            farm: Farm::default(),
+            farm_plot: None,
+            farm_yard: None,
+            fishing: None,
             surfaces: Default::default(),
             puzzle: None,
             effects: Effects::default(),
@@ -229,6 +238,10 @@ impl Game {
 
     /// Switch scene immediately (the fade is handled by [`Game::begin_transition`]).
     pub fn enter_scene(&mut self, index: usize, pos: Vec2, dir: Dir) {
+        self.farm_plot = None;
+        self.farm_yard = None;
+        self.fishing = None;
+        self.kitchen.clear();
         if let Some(i) = self.talking_to.take() {
             crate::npc::behaviour::end_interaction(&mut self.npcs[i], None);
         }
@@ -261,7 +274,10 @@ impl Game {
         let toy = self.data.prop_kind("floor_toy");
         let toybox = self.data.prop_kind("toybox");
         let contents = crate::activities::interactions::BASKET_CROPS.iter().enumerate()
-            .fold(0u8, |bits, (i, (_, key))| bits | ((self.progress.value(key).min(2) as u8) << (2*i)));
+            .fold(0u8, |bits, (i, (_, key))| {
+                let count = self.progress.value(key).saturating_add(if i == 0 { self.farm.basket } else { 0 });
+                bits | ((count.min(2) as u8) << (2*i))
+            });
         let def = &self.data.scenes[self.scene.index];
         for (i, p) in self.scene.props.iter_mut().enumerate() {
             if Some(p.kind) == toybox { p.state = packed as u8; }
@@ -272,6 +288,9 @@ impl Game {
                 }
             }
             if Some(p.kind) == harvest { p.state = contents; }
+            if self.data.props[p.kind].interact == Interaction::FarmPlot {
+                p.state = self.farm.plot(&def.props[i].variant) as u8;
+            }
             if Some(p.kind) == basket {
                 let pet = &def.props[i].variant;
                 if let Some(bit) = crate::activities::puzzles::pet_bit(pet) {
@@ -347,7 +366,15 @@ impl Game {
             .iter()
             .map(|&s| (s.name().to_string(), self.outfit.id(&self.data.wardrobe, s).to_string()))
             .collect();
-        let data = SaveData { outfit, progress: self.progress.clone(), settings: self.settings.clone() };
+        let farm_surfaces = self.surfaces.iter().filter_map(|(&(scene, prop), dish)| {
+            dish.farm_carrot().map(|basketed| (farming::surface_id(&self.data, scene, prop), basketed))
+        }).collect();
+        let data = SaveData {
+            outfit, progress: self.progress.clone(), settings: self.settings.clone(),
+            farm: self.farm.clone(),
+            farm_held: self.player.carrying.as_ref().and_then(Dish::farm_carrot),
+            farm_surfaces,
+        };
         save::write(&data, out);
     }
 
@@ -355,6 +382,22 @@ impl Game {
     pub fn import_save(&mut self, text: &str) -> Result<(), SaveError> {
         let d = save::read(text)?;
         self.progress = d.progress;
+        self.farm = d.farm;
+        self.farm.plots.retain(|id, _| self.data.scenes.iter().any(|s| s.props.iter().any(|prop| {
+            self.data.props[prop.kind].interact == Interaction::FarmPlot && prop.variant == *id
+        })));
+        self.farm_plot = None;
+        self.farm_yard = None;
+        self.fishing = None;
+        self.kitchen.clear();
+        self.restore_farm_surfaces(&d.farm_surfaces);
+        if let Some(basketed) = d.farm_held {
+            self.player.carrying = Some(Dish::new(Container::FarmCarrot(basketed)));
+            emit!(self.events, "carry produce carrot - -");
+        } else if self.player.carrying.as_ref().is_some_and(|dish| dish.farm_carrot().is_some()) {
+            self.player.carrying = None;
+            emit!(self.events, "carry empty");
+        }
         self.request_owner = self.data.npcs.iter().position(|n| n.request.is_some()
             && self.progress.value(&format!("help_{}", n.id)) == 1);
         self.settings = d.settings;

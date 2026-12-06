@@ -254,10 +254,14 @@ input[type=range] { width: 100%; height: 48px; accent-color: #9fcbea; }
 .dialogue .opts { display: flex; gap: 12px; flex-wrap: wrap; }
 .dialogue .opts button { min-height: 80px; padding: 8px 20px 8px 10px; display: inline-flex; align-items: center; gap: 10px; background: var(--sky); font-size: 0.85em; }
 .dialogue .opts button .ico { width: 54px; height: 54px; margin: 0; }
+.dialogue-choice-picture { width: 44px; height: 44px; flex: 0 0 44px; }
 .dialogue .next { justify-self: end; width: 80px; height: 80px; padding: 0; background: var(--mint); }
 
 /* book */
 .book { width: min(1100px, 98vw); height: min(780px, 96vh); display: grid; grid-template-rows: auto 1fr; gap: 12px; }
+.book-tabs { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-start; gap:8px; padding-right:76px; }
+.book-tabs .pill { display:inline-flex; align-items:center; gap:6px; min-height:48px; padding:7px 12px; font-size:.8em; }
+.book-tabs .ico { flex:none; width:24px; height:24px; }
 .book .grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
 .book .grid .slot { aspect-ratio: 1; display: grid; place-items: center; }
 .book .pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; overflow-y: auto; }
@@ -330,4 +334,54 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
   .dialogue .portrait { width: 58px; height: 58px; }
   .dialogue .bubble { padding: 12px 16px; gap: 6px; }
   .dialogue .opts button, .dialogue .next { min-height: 48px; height: auto; }
+}
+
+/* First harvest uses one large step at a time. */
+#farm-reminder { position:absolute; left:calc(16px + var(--safe-l)); top:calc(154px + var(--safe-t)); min-width:54px; min-height:54px; border-radius:50%; font-size: 27px; }
+.farm-panel { width:min(440px, 100%); display:grid; justify-items:center; gap:.45rem; padding:1.3rem; text-align:center; }
+.farm-panel h2, .farm-panel p { margin:.2rem 0; }
+.farm-panel h2 { padding-inline:54px; }
+.farm-panel .farm-preview { width:136px; height:136px; }
+.farm-action { display:flex; align-items:center; justify-content:center; gap:.55rem; min-height:58px; padding:.45rem .9rem; background:var(--mint); }
+.farm-action canvas, .farm-action .ico { width:46px; height:46px; }
+.farm-panel .farm-replay { width:54px; height:54px; min-width:54px; min-height:54px; padding:0; }
+.farm-panel .farm-replay .ico { width:29px; height:29px; }
+.farm-harvest-ingredient { display:inline-flex; gap:.4rem; align-items:center; margin:.3rem; }
+.farm-harvest-ingredient canvas { width:48px; height:48px; }
+
+.farm-care { width:min(620px, 100%); display:grid; gap:.55rem; padding:1rem; text-align:center; }
+.farm-care h2 { margin:.3rem 0; padding-inline:54px; }
+.farm-care .close-btn { width:52px; height:52px; min-width:52px; min-height:52px; }
+.farm-care .close-btn .ico { width:29px; height:29px; }
+.care-yard { display:block; width:min(100%, 412px); height:auto; margin-inline:auto; background:#ece9d3; border-radius:24px; }
+.care-status, .care-eggs { margin:0; }
+.care-eggs { font-size:.71em; }
+.care-actions, .care-extras { display:flex; justify-content:center; align-items:stretch; gap:.4rem; flex-wrap:wrap; }
+.care-actions button, .care-extras button { min-height:48px; padding:.35rem .6rem; font-size:.72em; }
+.care-actions .care-action { flex:1 1 29%; min-width:78px; display:grid; justify-items:center; align-content:center; background:var(--mint); }
+.care-actions .care-action:disabled { background:#f4ead9; opacity:.82; }
+.care-action canvas { width:clamp(38px, 11vw, 58px); height:auto; }
+.care-extras button { display:inline-flex; align-items:center; gap:.25rem; }
+.care-extras .ico { width:26px; height:26px; }
+
+#pond-reminder { position:absolute; left:calc(16px + var(--safe-l)); top:calc(212px + var(--safe-t)); min-width:54px; min-height:54px; border-radius:50%; font-size:27px; }
+.pond-panel { width:min(590px, 100%); display:grid; gap:.55rem; padding:1rem; text-align:center; }
+.pond-panel h2 { margin:.25rem 0; padding-inline:54px; }
+.pond-panel .close-btn { width:54px; height:54px; min-width:54px; min-height:54px; }
+.pond-view { display:block; width:min(100%, 450px); height:auto; margin-inline:auto; border-radius:22px; background:#b3dfeb; }
+.pond-instruction { display:flex; justify-content:center; align-items:center; gap:.45rem; min-height:54px; }
+.pond-status, .pond-fact { margin:0; }
+.pond-panel .pond-replay { width:52px; height:52px; min-width:52px; min-height:52px; padding:0; }
+.pond-actions { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:.55rem; min-height:58px; }
+.pond-action { display:inline-flex; align-items:center; justify-content:center; gap:.35rem; min-height:54px; padding:.35rem .7rem; background:var(--mint); }
+.pond-action canvas, .pond-action .ico { width:42px; height:42px; }
+.pond-fact { flex-basis:100%; font-size:.85em; }
+.fish-album > p { text-align:center; margin:.3rem 0 .7rem; }
+.fish-album-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap:.65rem; }
+.fish-page { background:#e9f3ed; border-radius:18px; padding:.5rem .75rem; text-align:center; }
+.fish-page canvas { display:block; margin-inline:auto; width:min(130px, 100%); height:auto; }
+.fish-page h3, .fish-page p { margin:.25rem 0; }
+.fish-page p { font-size:.82em; }
+@media (max-height: 540px) and (orientation: landscape) {
+  .pond-view { width:auto; max-width:100%; max-height:37dvh; }
 }

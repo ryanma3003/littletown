@@ -120,12 +120,25 @@ pub struct PuzzleSession {
     pub question: Question,
     /// Clinic patient for `Care` sessions.
     pub pet: &'static str,
+    farm_sounds: Option<[crate::activities::farm_care::Animal; 3]>,
 }
 
 impl PuzzleSession {
     pub fn new(category: Category, level: Level, practice: u16, rng: &mut Rng) -> PuzzleSession {
+        Self::start(category, level, practice, None, rng)
+    }
+
+    pub fn farm_sounds(level: Level, rng: &mut Rng) -> Self {
+        let mut animals = crate::activities::farm_care::Animal::ALL;
+        rng.shuffle(&mut animals);
+        Self::start(Category::Animals, level, 0, Some(animals), rng)
+    }
+
+    fn start(category: Category, level: Level, practice: u16,
+        farm_sounds: Option<[crate::activities::farm_care::Animal; 3]>, rng: &mut Rng) -> Self {
         let pet = *rng.pick(&PETS);
-        let total = if category == Category::Care { care_steps(level).len() as u8 } else { level.rounds() };
+        let total = if let Some(animals) = farm_sounds { animals.len() as u8 }
+            else if category == Category::Care { care_steps(level).len() as u8 } else { level.rounds() };
         let mut s = PuzzleSession {
             category,
             level,
@@ -142,6 +155,7 @@ impl PuzzleSession {
                 target: String::new(),
             },
             pet,
+            farm_sounds,
         };
         s.question = s.generate(rng);
         s
@@ -188,6 +202,12 @@ impl PuzzleSession {
     fn generate(&self, rng: &mut Rng) -> Question {
         let n = self.level.choices();
         let r = self.round as usize;
+        if let Some(animals) = self.farm_sounds {
+            let animal = animals[r].id();
+            let pool: Vec<_> = animals.iter().map(|item| format!("animal.{}", item.id())).collect();
+            return q("sound", vec![], vec![format!("sound.{animal}")],
+                options(rng, &format!("animal.{animal}"), &pool, n.min(pool.len())), animal.into());
+        }
         match self.category {
             Category::Colors => colors(self.level, self.practice, r, n, rng),
             Category::Shapes => shapes(self.level, r, n, rng),

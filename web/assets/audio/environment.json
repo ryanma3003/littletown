@@ -1,5 +1,19 @@
 {
   "assets": {
+    "animals.hen.cluck": {
+      "label": "Hen clucking",
+      "file": "assets/audio/animals/hen/cluck.mp3",
+      "creator": "alys",
+      "source": "https://commons.wikimedia.org/wiki/File:Hen_announcing_shes_lain_an_egg.ogg",
+      "license": "Public Domain",
+      "original": "Hen announcing shes lain an egg.ogg",
+      "volume": 0.78,
+      "loop": false,
+      "duration": 2.45,
+      "review": "review-candidate",
+      "excerptStart": 0.22,
+      "downloadedOn": "2026-12-06"
+    },
     "animals.cat.soft-meow": {
       "label": "Soft meow",
       "file": "assets/audio/animals/cat/soft-meow.mp3",
@@ -1526,6 +1540,9 @@
     }
   },
   "animals": {
+    "hen": [
+      "animals.hen.cluck"
+    ],
     "cow": [
       "animals.cow.moo"
     ],
@@ -1739,6 +1756,9 @@
     ],
     "watercan": [
       "foley.garden.watering-can"
+    ],
+    "pond_ripple": [
+      "ambience.fishbowl.ripple"
     ],
     "toy": [
       "foley.playground.wooden-toy"

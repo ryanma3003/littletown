@@ -24,6 +24,7 @@ function parseState(lines) {
     if (tk[0] === 'shelf') s.shelf = tk[1] ? tk[1].split(',') : [];
     if (tk[0] === 'hints') s.hints = tk[1] === '1';
     if (tk[0] === 'looks_like') s.looksLike = tk[1];
+    if (tk[0] === 'harvest') s.harvest = tk[1];
   }
   return s;
 }
@@ -60,6 +61,18 @@ export function openCooking(app) {
           state.hints ? h('div', { class: 'needs' }, ...o.ingredients.map((i) => pic(50, (c) => paintPicture(c, `ingredient.${i}`, 50)))) : null)));
     }
     top.append(containers);
+    if (state.harvest) {
+      top.append(h('button', {
+        class: 'farm-harvest-ingredient',
+        disabled: state.harvest === 'added',
+        onclick: () => {
+          if (run('cook harvest')[0]?.[0] === 'err') return;
+          app.soundscape.foley('produce');
+          render();
+        },
+      }, pic(48, (c, size) => paintPicture(c, 'ingredient.carrot', size)),
+      t(state.harvest === 'added' ? 'farm.cook.added' : 'farm.cook.add')));
+    }
     containers.replaceChildren(...['board', 'bowl', 'pan', 'pot'].map((c) => h('button', {
       class: d.container === c ? 'on' : '',
       'aria-label': t(`container.${c}`),
@@ -243,7 +256,10 @@ export function openCooking(app) {
   );
   panel.prepend(iconButton('close', 'ui.close', () => close(), 'close-btn'));
   render();
-  close = app.overlays.push(panel, { label: t('cook.title'), onClose: clearUtensil });
+  close = app.overlays.push(panel, {
+    label: t('cook.title'),
+    onClose: () => { clearUtensil(); app.cmd('cook cancel'); },
+  });
   if (state.order) {
     const key = 'cook.order';
     const params = [`recipe.${state.order.id}`];

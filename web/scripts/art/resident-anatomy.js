@@ -6,6 +6,92 @@ function finish(c, fill, width) {
   c.strokeStyle = ink; c.lineWidth = width; c.stroke();
 }
 
+// Feet roll at the heel or toe. The cuff follows the shin's actual ankle
+// attachment, so the roll never exposes an empty gap above the footwear.
+export function townLeg(c, R, i, skin, shoe, trousers) {
+  const { hip, knee, foot, pitch = 0 } = R.legs[i];
+  const { b, s, side, up } = R;
+  const heel = b.footW * (side ? .36 : .43);
+  const toe = b.footW * (side ? (shoe ? .62 : .54) : .43);
+  const footHeight = b.footH * (shoe ? .83 : .72);
+  const pivot = pitch > 0 ? toe : -heel;
+  const cos = Math.cos(pitch), sin = Math.sin(pitch);
+  const point = (x, y) => ({
+    x: foot.x + pivot + (x - pivot) * cos - y * sin,
+    y: foot.y + (x - pivot) * sin + y * cos,
+  });
+  const ankle = point(0, -footHeight);
+  const bend = knee || mixPoint(hip, ankle, .52);
+  const cuff = mixPoint(ankle, bend, shoe ? .12 : .24);
+  const facing = side ? 1 : 0;
+  const footColor = shoe?.color || skin;
+
+  c.save();
+  c.translate(foot.x + pivot, foot.y);
+  c.rotate(pitch);
+  c.translate(-pivot, 0);
+  const collar = b.legW * (shoe ? .40 : .33);
+  const shaft = footHeight * (shoe ? 1.52 : 1.96);
+  c.beginPath();
+  c.moveTo(-collar, -shaft);
+  c.quadraticCurveTo(-heel - .15 * s, -footHeight * .52, -heel, -.23 * s);
+  c.quadraticCurveTo(-heel * .82, 0, -heel * .53, 0);
+  c.lineTo(toe * .69, 0);
+  c.quadraticCurveTo(toe, 0, toe, -footHeight * .32);
+  c.quadraticCurveTo(toe * .95, -footHeight * (.63 - facing * .14), collar, -footHeight * .77);
+  c.quadraticCurveTo(collar * .86, -footHeight, collar, -shaft);
+  finish(c, footColor, .68 * s);
+
+  c.beginPath();
+  if (shoe) {
+    c.moveTo(-heel * .89, -1.0 * s);
+    c.quadraticCurveTo((toe - heel) * .37, -.73 * s, toe * .90, -1.1 * s);
+  } else if (!up) {
+    for (const offset of side ? [.46, .70] : [-.28, .19]) {
+      c.moveTo(toe * offset, -.63 * s);
+      c.quadraticCurveTo(toe * offset - .38 * s, -1.56 * s, toe * offset - .55 * s, -1.89 * s);
+    }
+  }
+  c.strokeStyle = ink;
+  c.lineWidth = .40 * s;
+  c.stroke();
+  c.restore();
+
+  const hipEdge = offset(hip, bend, b.legW * .52);
+  const kneeEdge = offset(hip, cuff, b.legW * .44);
+  const cuffEdge = offset(bend, cuff, b.legW * .35);
+  const edge = (p, o, sign) => [p.x + o.x * sign, p.y + o.y * sign];
+  const leftKnee = edge(bend, kneeEdge, -1);
+  const rightKnee = edge(bend, kneeEdge, 1);
+  const leftCuff = edge(cuff, cuffEdge, -1);
+  const rightCuff = edge(cuff, cuffEdge, 1);
+
+  c.beginPath();
+  c.moveTo(...edge(hip, hipEdge, -1));
+  c.quadraticCurveTo(...leftKnee, ...leftCuff);
+  c.quadraticCurveTo(cuff.x, cuff.y + .70 * s, ...rightCuff);
+  c.quadraticCurveTo(...rightKnee, ...edge(hip, hipEdge, 1));
+  finish(c, trousers.color, .76 * s);
+  if (trousers.cuff) {
+    c.beginPath();
+    c.moveTo(leftCuff[0], leftCuff[1] - 1.35 * s);
+    c.quadraticCurveTo(cuff.x, cuff.y - .65 * s, rightCuff[0], rightCuff[1] - 1.35 * s);
+    c.strokeStyle = trousers.cuff;
+    c.lineWidth = .83 * s;
+    c.stroke();
+  }
+}
+
+function mixPoint(a, b, t) {
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+}
+
+function offset(a, b, radius) {
+  const x = b.x - a.x, y = b.y - a.y;
+  const length = Math.hypot(x, y) || 1;
+  return { x: y / length * radius, y: -x / length * radius };
+}
+
 export function residentLeg(c,R,i,fur,shoe) {
   const {hip,knee,foot} = R.legs[i], b = R.b;
   const ankleY = foot.y - b.footH*.64;
@@ -32,7 +118,7 @@ export function residentLeg(c,R,i,fur,shoe) {
       c.lineTo(x-ankle,ankleY);toeBox();c.lineTo(x+ankle,top);
       c.quadraticCurveTo(x,top+.75*R.s,x-ankle,top);
       finish(c,shoe.color,.82*R.s);
-    } else {
+    } else if (!R.up && R.handType !== 'human') {
       c.beginPath();
       const hoof=R.handType==='hoof';
       for (const offset of hoof?[0]:[-.31,.31]) {
@@ -79,26 +165,60 @@ export function residentLeg(c,R,i,fur,shoe) {
 }
 
 export function residentArm(c,R,i,skin,sleeve) {
-  const {sh,el,hand}=R.arms[i], w=R.b.armW;
+  const {sh,el,hand,handPose,palmTurn=0,seamlessSleeve}=R.arms[i], w=R.b.armW;
   const angle=(p,q)=>Math.atan2(q.x-p.x,q.y-p.y);
   const upper=angle(sh,el), lower=angle(el,hand);
   const normal=(p,a,r)=>[p.x+Math.cos(a)*r,p.y-Math.sin(a)*r];
   const elbowAngle=Math.atan2(Math.sin(upper)+Math.sin(lower),Math.cos(upper)+Math.cos(lower));
   const before=(p,q,k)=>[p[0]+(q[0]-p[0])*k,p[1]+(q[1]-p[1])*k];
-  const edge=(a,b,d)=>{
-    c.lineTo(...before(b,a,.38)); c.quadraticCurveTo(...b,...before(b,d,.38));c.lineTo(...d);
+  const edge=(a,b,d,path=c)=>{
+    path.lineTo(...before(b,a,.38)); path.quadraticCurveTo(...b,...before(b,d,.38));path.lineTo(...d);
   };
   // The hand point is also the prop grip. Place the wrist just behind it.
   const size=R.b.handR, grip=Boolean(R.prop)||R.anim==='eat';
   const human=R.handType==='human', hoof=R.handType==='hoof';
   const wrist={x:hand.x-Math.sin(lower)*size*.65,y:hand.y-Math.cos(lower)*size*.65};
   const mirror=R.side?1:i===0?1:-1;
-  const at=(x,y)=>[wrist.x+(Math.cos(lower)*x*mirror+Math.sin(lower)*y)*size,
-    wrist.y+(-Math.sin(lower)*x*mirror+Math.cos(lower)*y)*size];
+  const at=(x,y)=>{
+    const palm = lower + palmTurn * Math.min(y, 1);
+    return [wrist.x+(Math.cos(palm)*x*mirror+Math.sin(palm)*y)*size,
+      wrist.y+(-Math.sin(palm)*x*mirror+Math.cos(palm)*y)*size];
+  };
   const near=k=>[normal(sh,upper,k*w*.48),normal(el,elbowAngle,k*w*.46),at(k*mirror*.51,0)];
   const [s,e,p]=near(mirror), [u,n,v]=near(-mirror);
+  const rodGrip = handPose === 'rod-grip';
+  const raisedPaw = handPose === 'paw-open' || handPose === 'paw-back' || handPose === 'paw-edge';
+  const onPaw = (x, y) => [hand.x + (i ? x : -x) * size, hand.y + y * size];
   c.beginPath();c.moveTo(...s);edge(s,e,p);
-  if (hoof) {
+  if (rodGrip || raisedPaw) {
+    // Keep these silhouettes oriented to the viewer. The forearm enters through
+    // the near side of the paw, and the rod remains anchored at its center.
+    const depth = rodGrip && R.prop.towardCamera ? R.prop.cast : 0;
+    const rx = size * (rodGrip ? (R.up ? .91 : .97 + .21 * depth) : R.side ? .93 : .77);
+    const ry = size * (rodGrip ? (R.up ? .89 : .77 + .27 * depth) : R.side ? .56 : .93);
+    const incoming = Math.atan2((wrist.y - hand.y) / ry, (wrist.x - hand.x) / rx);
+    const start = incoming + .88, end = incoming + Math.PI * 2 - .88;
+    const point = a => [hand.x + rx * Math.cos(a), hand.y + ry * Math.sin(a)];
+    const distance = ([x, y]) => Math.hypot(x - p[0], y - p[1]);
+    const reverse = distance(point(end)) < distance(point(start));
+    const entry = reverse ? end : start;
+    c.quadraticCurveTo(...p, ...point(entry));
+    c.ellipse(hand.x, hand.y, rx, ry, 0, entry, reverse ? start : end, reverse);
+    c.lineTo(...v);
+  } else if (handPose === 'palm') {
+    const tip = human ? 1.78 : 1.43;
+    c.quadraticCurveTo(...at(.78,.55),...at(.70,tip-.22));
+    c.quadraticCurveTo(...at(.60,tip+.12),...at(.40,tip-.03));
+    c.quadraticCurveTo(...at(.20,tip+.22),...at(.02,tip+.02));
+    c.quadraticCurveTo(...at(-.35,tip+.13),...at(-.43,.86));
+    // In a front wave this is the chest-facing side of the palm.
+    c.bezierCurveTo(...at(-.75,1.15),...at(-1.08,1.04),...at(-.94,.67));
+    c.quadraticCurveTo(...at(-.82,.36),...at(-.63,.24));
+  } else if (handPose === 'grip') {
+    c.bezierCurveTo(...at(.86,.24),...at(.92,.99),...at(.54,1.25));
+    c.quadraticCurveTo(...at(.06,1.51),...at(-.46,1.22));
+    c.quadraticCurveTo(...at(-.91,1.04),...at(-.77,.58));
+  } else if (hoof) {
     c.bezierCurveTo(...at(.68,.45),...at(.81,1.12),...at(.38,1.26));
     c.quadraticCurveTo(...at(.15,1.31),...at(.05,1.03));
     c.quadraticCurveTo(...at(-.38,1.53),...at(-.58,1.12));
@@ -110,20 +230,60 @@ export function residentArm(c,R,i,skin,sleeve) {
     c.bezierCurveTo(...at(.62,tip),...at(.26,tip+.14),...at(.06,tip));
     c.bezierCurveTo(...at(-.36,pointing?.95:tip+.08),...at(-.68,pointing?.85:tip-.13),...at(-.67,.88));
   }
-  c.quadraticCurveTo(...at(-.65,.34),...v);edge(v,n,u);finish(c,skin,.72*R.s);
+  if (!rodGrip && !raisedPaw) c.quadraticCurveTo(...at(-.65,.34),...v);
+  edge(v,n,u);finish(c,skin,.72*R.s);
+  if (rodGrip) {
+    c.beginPath();
+    if (R.up) {
+      c.moveTo(...onPaw(.32,-.50)); c.quadraticCurveTo(...onPaw(.48,-.12),...onPaw(.39,.29));
+      c.moveTo(...onPaw(-.04,-.56)); c.quadraticCurveTo(...onPaw(.09,-.23),...onPaw(.04,.20));
+    } else {
+      // The thumb is tucked around the far side of the handle. Two short
+      // creases describe the curled fingers on the visible face of the grip.
+      for (const y of [-.21, .18]) {
+        c.moveTo(...onPaw(.51,y-.07));
+        c.quadraticCurveTo(...onPaw(.14,y-.16),...onPaw(-.24,y+.06));
+      }
+    }
+    c.strokeStyle=ink; c.lineWidth=(R.up ? .45 : .36)*R.s; c.stroke();
+  } else if (handPose === 'paw-open' || handPose === 'paw-back') {
+    c.beginPath();
+    if (handPose === 'paw-open') {
+      c.moveTo(...onPaw(-.42,.12));
+      c.quadraticCurveTo(...onPaw(-.10,-.25),...onPaw(.34,-.16));
+    } else {
+      c.moveTo(...onPaw(-.23,-.46)); c.lineTo(...onPaw(-.24,-.15));
+      c.moveTo(...onPaw(.17,-.49)); c.lineTo(...onPaw(.17,-.18));
+    }
+    c.strokeStyle=ink; c.lineWidth=.42*R.s; c.stroke();
+  } else if (handPose === 'palm' || handPose === 'grip') {
+    c.beginPath();
+    c.moveTo(...at(-.50,.80));
+    c.quadraticCurveTo(...at(-.26,.56),...at(.14,.59));
+    c.strokeStyle=ink; c.lineWidth=.48*R.s; c.stroke();
+  }
   if(sleeve){
     const t=sleeve.len;
     const cuff=t<=.5 ? before([sh.x,sh.y],[el.x,el.y],t*2)
       : before([el.x,el.y],[wrist.x,wrist.y],(t-.5)*2);
     const cap={x:cuff[0],y:cuff[1]}, a=t<=.5?upper:lower;
-    c.beginPath(); c.moveTo(...normal(sh,upper,w*.58));
-    if(t>.5)edge(normal(sh,upper,w*.58),normal(el,elbowAngle,w*.57),normal(cap,a,w*.56));
-    else c.lineTo(...normal(cap,a,w*.56));
-    c.lineTo(...normal(cap,a,-w*.56));
-    if(t>.5)edge(normal(cap,a,-w*.56),normal(el,elbowAngle,-w*.57),normal(sh,upper,-w*.58));
-    else c.lineTo(...normal(sh,upper,-w*.58));
-    c.quadraticCurveTo(sh.x,sh.y-3*R.s,...normal(sh,upper,w*.58));
-    finish(c,sleeve.color,.76*R.s);
+    const start=normal(sh,upper,w*.58), end=normal(sh,upper,-w*.58);
+    const outside=normal(cap,a,w*.56), inside=normal(cap,a,-w*.56);
+    const outline=new Path2D();
+    outline.moveTo(...start);
+    if(t>.5)edge(start,normal(el,elbowAngle,w*.57),outside,outline);
+    else outline.lineTo(...outside);
+    outline.lineTo(...inside);
+    if(t>.5)edge(inside,normal(el,elbowAngle,-w*.57),end,outline);
+    else outline.lineTo(...end);
+    const shirt = new Path2D(outline);
+    if(seamlessSleeve) shirt.quadraticCurveTo(sh.x-Math.sin(upper)*3*R.s,sh.y-Math.cos(upper)*3*R.s,...start);
+    else shirt.quadraticCurveTo(sh.x,sh.y-3*R.s,...start);
+    shirt.closePath();
+    c.fillStyle=sleeve.color; c.fill(shirt);
+    c.strokeStyle=ink; c.lineWidth=.76*R.s;
+    // The shirt body supplies the outline at a connected shoulder.
+    c.stroke(seamlessSleeve?outline:shirt);
   }
 }
 

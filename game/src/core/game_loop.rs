@@ -132,6 +132,7 @@ impl Game {
             );
         }
         self.scene.update(dt);
+        self.update_fishing(dt);
         self.effects.update(dt);
         let top = self.data.scenes[self.scene.index].backdrop * TILE;
         // Look slightly ahead of the child so they see where they are going.
@@ -304,7 +305,7 @@ impl Game {
         }
     }
 
-    fn in_range(&self, t: Target) -> bool {
+    pub(crate) fn in_range(&self, t: Target) -> bool {
         let p = self.player.mover.pos;
         match t {
             Target::Npc(i) => self.npcs[i].scene == Some(self.scene.index) && self.npcs[i].mover.pos.dist(p) < TALK_RANGE,
@@ -379,6 +380,9 @@ impl Game {
 
     fn talk_or_serve(&mut self, i: usize) {
         self.player.mover.face_point(self.npcs[i].mover.pos);
+        if self.deliver_first_harvest(i) {
+            return;
+        }
         // Serving a waiting cafe customer.
         if let (Some(dish), Some(_)) = (self.player.carrying.as_ref().filter(|d| d.is_prepared_food()), self.cafe.customer_of(i)) {
             let dish = dish.clone();
@@ -426,10 +430,20 @@ impl Game {
             customer_waiting: self.cafe.waiting(),
             carrying: self.player.carrying.is_some(),
         };
-        let topic = dialogue::choose(&id, &ctx);
+        let topic = if id == crate::activities::farming::FARMER {
+            match self.farm.adventure {
+                crate::activities::farming::Adventure::Active => "harvest",
+                crate::activities::farming::Adventure::Complete => "finished",
+                _ => dialogue::choose(&id, &ctx).name(),
+            }
+        } else if id == crate::activities::fishing::MENTOR {
+            self.pond_topic(first)
+        } else {
+            dialogue::choose(&id, &ctx).name()
+        };
         behaviour::begin_interaction(&mut self.npcs[i], self.player.mover.pos);
         self.talking_to = Some(i);
-        emit!(self.events, "dialogue {} {} {}", id, topic.name(), self.npcs[i].talks);
+        emit!(self.events, "dialogue {} {} {}", id, topic, self.npcs[i].talks);
         self.npcs[i].talks = self.npcs[i].talks.wrapping_add(1);
         if first {
             self.progress.bump(&format!("met_{id}"), &self.data.rewards, &mut self.events);
@@ -529,7 +543,11 @@ impl Game {
                 }
                 self.apply_scene_states();
             }
+            Interaction::FarmPlot => self.use_farm_plot(i),
+            Interaction::FarmYard => self.use_farm_yard(i),
+            Interaction::Fishing => self.use_fishing_spot(i),
             Interaction::Basket => {
+                if self.use_farm_basket() { return; }
                 use crate::activities::interactions::BASKET_CROPS;
                 match self.player.carrying.as_ref().map(|dish| dish.container) {
                     Some(Container::LooseProduce(held)) => {
@@ -574,19 +592,23 @@ impl Game {
                 match (self.player.carrying.is_some(), self.surfaces.contains_key(&key)) {
                     (true, false) => {
                         let dish = self.player.carrying.take().unwrap();
+                        let farm = dish.farm_carrot().is_some();
                         let mut desc = String::new();
                         dish.describe(&self.data.recipes, &mut desc);
                         self.surfaces.insert(key, dish);
                         emit!(self.events, "surface placed {} {}", i, desc);
                         emit!(self.events, "carry empty");
+                        if farm { self.mark_dirty(); emit!(self.events, "farm changed"); }
                     }
                     (false, true) => {
                         let dish = self.surfaces.remove(&key).unwrap();
+                        let farm = dish.farm_carrot().is_some();
                         let mut desc = String::new();
                         dish.describe(&self.data.recipes, &mut desc);
                         self.player.carrying = Some(dish);
                         emit!(self.events, "surface picked {}", i);
                         emit!(self.events, "carry {} -", desc);
+                        if farm { self.mark_dirty(); emit!(self.events, "farm changed"); }
                     }
                     _ => {
                         self.effects.spawn(EffectKind::Sparkle, above, Vec2::ZERO, 0.5);
@@ -608,10 +630,7 @@ impl Game {
                 emit!(self.events, "open wardrobe");
             }
             Interaction::Cook => {
-                let order = self.cafe.current_order();
-                self.kitchen.start(&self.data.recipes, order);
-                self.player.pose(Anim::Interact, 0.5);
-                emit!(self.events, "open cook");
+                self.open_kitchen(self.cafe.current_order());
             }
             Interaction::Book => emit!(self.events, "open book"),
             Interaction::Map => emit!(self.events, "open map"),
@@ -664,6 +683,12 @@ impl Game {
         }
     }
 
+    fn open_kitchen(&mut self, order: Option<usize>) {
+        self.kitchen.start(&self.data.recipes, order);
+        self.player.pose(Anim::Interact, 0.5);
+        emit!(self.events, "open cook");
+    }
+
     fn routine(&mut self, r: Routine, prop: usize, above: Vec2) {
         let rnd_effects = |g: &mut Game, kind: EffectKind, n: usize| {
             let mut r = || g.rng.unit();
@@ -705,6 +730,9 @@ impl Game {
                 rnd_effects(self, if r == Routine::Hug { EffectKind::Heart } else { EffectKind::Star }, 4);
                 emit!(self.events, "routine {}", r.name());
                 emit!(self.events, "foley {}", if r == Routine::Hug { "cloth" } else { "ball" });
+            }
+            Routine::Stove if self.player.carrying.as_ref().is_some_and(|dish| dish.farm_carrot().is_some()) => {
+                self.open_kitchen(None);
             }
             Routine::Stove | Routine::Bell => {
                 self.player.pose(Anim::Interact, 0.8);
@@ -1027,6 +1055,65 @@ mod tests {
     }
 
     #[test]
+    fn pond_discoveries_survive_saves_and_require_release() {
+        let mut game = test_game();
+        let town = game.data.scene_index("town").unwrap();
+        game.enter_scene(town, Vec2::tile_center(33, 12), Dir::Up);
+        let spot = game.scene.props.iter()
+            .position(|prop| game.data.props[prop.kind].interact == Interaction::Fishing).unwrap();
+        let oscar = game.npcs.iter()
+            .position(|npc| game.data.npcs[npc.def].id == crate::activities::fishing::MENTOR).unwrap();
+        fn pond(game: &mut Game, command: &str) -> String {
+            let mut out = String::new();
+            game.command(&format!("pond {command}"), &mut out);
+            out
+        }
+        assert_eq!(pond(&mut game, "adventure start"), "err unavailable\n");
+        game.go_to_target(Target::Npc(oscar));
+        run(&mut game, 3.0);
+        assert_eq!(pond(&mut game, "adventure start"), "ok\n");
+        game.talking_to = None;
+        game.go_to_target(Target::Prop(spot));
+        run(&mut game, 4.0);
+        assert!(pond(&mut game, "rod").starts_with("pond ready"));
+        assert_eq!(pond(&mut game, "reel"), "err step\n");
+        pond(&mut game, "cast");
+        run(&mut game, 15.0);
+        assert!(pond(&mut game, "state").starts_with("pond bite -"));
+        pond(&mut game, "close");
+        assert_eq!(pond(&mut game, "state"), "err unavailable\n");
+        assert!(pond(&mut game, "album").contains("adventure active 0"));
+
+        game.go_to_target(Target::Prop(spot));
+        run(&mut game, 4.0);
+        pond(&mut game, "rod");
+        for (fish, other) in [("goldfish", "bluegill"), ("bluegill", "goldfish"), ("", "")] {
+            pond(&mut game, "cast");
+            run(&mut game, 3.0);
+            pond(&mut game, "reel");
+            run(&mut game, 2.0);
+            let observation = pond(&mut game, "state");
+            let shown = observation.split_whitespace().nth(2).unwrap();
+            if !fish.is_empty() {
+                assert_eq!(shown, fish);
+                assert_eq!(pond(&mut game, &format!("identify {other}")), "err fish\n");
+            }
+            assert!(pond(&mut game, &format!("identify {shown}")).starts_with("pond identified"));
+            assert!(pond(&mut game, "release").starts_with("pond releasing"));
+            assert_eq!(pond(&mut game, "release"), "err step\n");
+            run(&mut game, 2.0);
+            pond(&mut game, "again");
+        }
+        assert!(pond(&mut game, "album").contains("adventure complete 2"));
+        let mut save = String::new();
+        game.export_save(&mut save);
+        let mut loaded = test_game();
+        loaded.import_save(&save).unwrap();
+        assert_eq!(pond(&mut loaded, "state"), "err unavailable\n");
+        assert_eq!(pond(&mut loaded, "album"), "fish goldfish 1\nfish bluegill 1\nadventure complete 2\n");
+    }
+
+    #[test]
     fn apple_transfers_between_scenes_and_returns_to_the_hand() {
         let mut g = test_game();
         fn use_table(g: &mut Game) {
@@ -1052,9 +1139,8 @@ mod tests {
     #[test]
     fn residents_reach_authored_stations_and_go_back_to_work() {
         let mut g = test_game();
-        for i in 0..6 {
-            let def = &g.data.npcs[i];
-            let (x, y) = def.station.unwrap();
+        for (i, def) in g.data.npcs.iter().enumerate() {
+            let Some((x, y)) = def.station else { continue };
             let scene = g.npcs[i].scene.unwrap();
             let map = g.build_scene(scene);
             let npc = &mut g.npcs[i];
@@ -1069,6 +1155,29 @@ mod tests {
             }
             assert!(returned, "{} failed route", def.id);
         }
+    }
+
+    #[test]
+    fn leo_is_reachable_from_the_garden_aisle_and_keeps_the_existing_request_slot_free() {
+        let mut g = test_game();
+        let town = g.data.scene_index("town").unwrap();
+        let leo = g.data.npcs.iter().position(|def| def.id == "leo").unwrap();
+        g.enter_scene(town, Vec2::tile_center(20, 24), Dir::Left);
+        let leo_pos = g.npcs[leo].mover.pos;
+        tap(&mut g, leo_pos - Vec2::new(0.0, 18.0));
+        run(&mut g, 5.0);
+        assert_eq!(g.talking_to, Some(leo));
+        assert!(g.events.as_str().contains("dialogue leo greet"));
+        assert_eq!(g.request_owner, None);
+
+        let mut reply = String::new();
+        g.command(&format!("dialogue end {leo} wave"), &mut reply);
+        assert!(g.talking_to.is_none());
+        let mut save = String::new();
+        g.export_save(&mut save);
+        let mut restored = test_game();
+        restored.import_save(&save).unwrap();
+        assert!(restored.progress.met.iter().any(|id| id == "leo"));
     }
 
     #[test]

@@ -13,7 +13,7 @@ import { bitmap, decodedBytes, releaseSceneArt, trackArt } from '../art/raster.j
 //
 // The camera transform snaps to whole device pixels so cached sprites never shimmer.
 
-import { TILE, PROP_ART, paintGround, paintProp, COLLECT_ART, paintCollectible, paintBackdrop } from '../art/environment.js';
+import { TILE, PROP_ART, paintGround, paintProp, paintFarmYard, COLLECT_ART, paintCollectible, paintBackdrop } from '../art/environment.js';
 import { CHAR_BOUNDS, NPC_BOUNDS, paintSeatedPlayer, paintRidePose, paintPlayer, usesPlayerSheet, paintNpc, carryPoint, headTop } from '../art/characters.js';
 import { paintDish } from '../art/food.js';
 import { SpriteCache, makeCanvas } from './sprites.js';
@@ -23,6 +23,10 @@ const CHUNK = 8; // tiles per chunk side
 const SEAM = 1; // world units of overlap between ground chunks
 const CHUNK_W = CHUNK * TILE;
 const GROUND_CODES = 'abcdefghijklmn';
+const LEO_BOUNDS = { w: 78, h: 112, ax: 39, ay: 94 };
+const HENRY_BOUNDS = { w: 98, h: 136, ax: 49, ay: 118 };
+const OSCAR_BOUNDS = { w: 154, h: 133, ax: 69, ay: 112 };
+const RESIDENT_BOUNDS = { leo: LEO_BOUNDS, grandpa_henry: HENRY_BOUNDS, oscar: OSCAR_BOUNDS };
 // Entry flags from the core. Characters have no mirror flag: every direction (0 front, 1 back,
 // 2 right, 3 left) is its own baked sprite.
 const FLAG_OCCLUDING = 2, FLAG_HIGHLIGHT = 4, FLAG_CARRY = 8;
@@ -282,6 +286,10 @@ export class Renderer {
           if (flags & FLAG_OCCLUDING) ctx.globalAlpha = 0.45;
           if (anim && p.kind.startsWith('house_')) {
             ctx.save();ctx.translate(x,y);paintProp(ctx,p.kind,p.variant,anim,frame);ctx.restore();
+          } else if (p.kind === 'farm_yard') {
+            ctx.save(); ctx.translate(x, y);
+            paintFarmYard(ctx, p.variant, anim, frame, dir, document.documentElement.classList.contains('reduce-motion'));
+            ctx.restore();
           } else this.blit(ctx,this.propSprite(p,anim,frame),x,y);
           if (p.dish) this.blit(ctx, this.dishSprite(p.dish, 35), x, y - art.ay * 0.65);
           ctx.globalAlpha = 1;
@@ -352,7 +360,8 @@ export class Renderer {
           const speaking = this.npcSpeech?.id === npc.id;
           const pose = interacting && !speaking ? 0 : anim;
           const poseFrame = interacting ? (speaking ? Number(this.npcSpeech.open) : frame) : frame;
-          const sp = this.charSprite(`n|${npc.id}|${dir}|${pose}|${poseFrame}`, NPC_BOUNDS,
+          const bounds = RESIDENT_BOUNDS[npc.id] ?? NPC_BOUNDS;
+          const sp = this.charSprite(`n|${npc.id}|${dir}|${pose}|${poseFrame}`, bounds,
             (c) => paintNpc(c, npc.id, dir, pose, poseFrame));
           this.blit(ctx, sp, x, y);
           if (flags & FLAG_HIGHLIGHT) highlight = { x, y: y + headTop(npc.id) - 4 };

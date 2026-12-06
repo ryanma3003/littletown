@@ -21,6 +21,9 @@ import { Hud } from './ui/hud.js';
 import { openDialogue } from './ui/dialogue.js';
 import { openWardrobe } from './ui/wardrobe.js';
 import { openCooking } from './ui/cooking.js';
+import { openFarmPlot, FARMER } from './ui/farming.js';
+import { openFarmCare } from './ui/farm-care.js';
+import { openFishing } from './ui/pond.js';
 import { openPuzzle } from './ui/puzzle.js';
 import { openBook } from './ui/book.js';
 import { openMap } from './ui/map.js';
@@ -172,7 +175,7 @@ class App {
       this.audio.stopSpeech();
       await i18n.load(s.lang);
       prefs.set('lang', i18n.lang);
-      if (this.hud) { this.hud.setScene(this.scene); this.hud.refreshRequest(); }
+      if (this.hud) { this.hud.setScene(this.scene); this.hud.refreshRequest(); this.hud.refreshFarm(); this.hud.refreshPond(); }
     }
   }
 
@@ -344,6 +347,18 @@ class App {
         });
         break;
       case 'notice': this.audio.sfx('notice'); break;
+      case 'farm': {
+        if (a === 'changed') this.hud?.refreshFarm();
+        else {
+          const key = 'farm.' + a;
+          this.say(t(key), { key, speaker: FARMER, picture: a === 'delivered' ? `npc.${FARMER}` : 'ingredient.carrot' });
+        }
+        break;
+      }
+      case 'pond':
+        if (a === 'adventure') this.hud?.refreshPond();
+        else this.pondView?.();
+        break;
       case 'request':
         if (a === 'changed') this.hud?.refreshRequest();
         if (a === 'done') this.say(t('help.thanks', [`npc.${b}`]), { speaker: b, key: 'help.thanks', picture: `npc.${b}` });
@@ -352,6 +367,9 @@ class App {
       case 'open':
         if (a === 'wardrobe') openWardrobe(this, { inWorld: true });
         else if (a === 'cook') openCooking(this);
+        else if (a === 'farm') openFarmPlot(this);
+        else if (a === 'farm_care') openFarmCare(this);
+        else if (a === 'pond') openFishing(this);
         else if (a === 'book') openBook(this);
         else if (a === 'map') openMap(this);
         break;
@@ -531,6 +549,7 @@ class App {
   }
 
   onOverlayChange(open) {
+    this.input.blocked = open || !this.playing;
     if (!open) this.rewards.showNext();
   }
 

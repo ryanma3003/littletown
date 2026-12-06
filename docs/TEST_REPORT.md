@@ -23,3 +23,58 @@ The browser development suite passed 13 checks and skipped its development-only 
 The browser flow covered Mimi directly. The other five requests were verified in Rust. Physical touch behaviour, native speech availability and long-session performance still require device review.
 
 Two fresh-profile Chrome runs also verified the Indonesian request flow. Declining Mimi's invitation left the request slot empty. Accepting it on a second visit, saving and reloading restored the carrot reminder with the prompt “Bisa temukan wortel di kebunku?” Setting the request aside cleared the slot. Both runs finished without reported browser errors.
+
+## Stage 9A verification
+
+The unchanged gameplay source built successfully as release `58dc602fda4b` in a temporary copy. Stage 9A added planning and baseline documentation.
+
+| Check | Fresh result |
+| --- | --- |
+| Native suite | **100 passed, 0 failed.** Covers existing movement and doors, shape collision, navigation, animation, café cooking/serving, puzzles, harvest carry and transfer, requests, lessons, save validation and simulation stability. |
+| Browser development suite | **14 passed, 0 failed, 1 skipped** in Chromium 158 at a 390 × 844 viewport. Passed WASM startup, rendering and shared art, input including pointer translation, both locale coverage checks, initial audio safety, character persistence, save round trip and corrupted-save rejection. The service-worker assertion skipped on the development origin. |
+| Built release offline | A fresh profile installed all 908 entries in the versioned cache. With browser network emulation offline, the release reloaded into Home, fetched the local English and Indonesian Benny clips, and reported active decoded playback for each. The automated run reported no page exceptions. |
+| Normal doorway and performance | A scripted movement key crossed the Home doormat into town. Settled frame samples, estimated art/PCM, WASM memory, input-to-simulation and cache sizes are in the [performance baseline](PERFORMANCE_REPORT.md#stage-9a-baseline). |
+
+The browser run was headless desktop Chromium, including the narrow viewport. Physical touch, native Safari and Firefox, both-language listening review, full offline activity completion, update migration and 10-, 30- and 60-minute browser sessions were outside this baseline run. Existing Phase 8 audio validation remains recorded in the [audio audit](../AUDIO_AUDIT.md).
+
+## Stage 9B verification
+
+Release `0b87d7517f3b` built successfully. The [character guide](CHARACTER_GUIDE.md) describes the review controls and the playable route.
+
+| Check | Observed result |
+| --- | --- |
+| Rust | **101 passed, 0 failed.** Added a point-and-walk encounter test for Leo, including the saved first meeting and Mimi’s request slot. The resident station test now checks all authored stations, including Leo’s walk and return. |
+| Browser integration suite | **14 passed, 0 failed, 1 skipped** in headless Chromium 158. The skipped check expects a release service worker and is covered separately below. |
+| Playable Leo encounter | Used the game map to walk into the existing garden, then clicked Leo on the canvas. In English, the invitation opened the illustrated choice, tomato produced the hint, carrot produced the success line, and corresponding recorded clips played. Closed the conversation and saved. [Gameplay capture](review/phase-9b-leo.webp) |
+| Offline and touch | With the release cache installed and the browser offline, reloaded the save, switched to Indonesian and used emulated touch through the encounter at 390 × 844, DPR 2. Leo recognised a returning player, both choice pictures were available, the carrot choice worked by touch, and the Indonesian invitation, clue and success recordings played offline. The existing request slot stayed free. |
+| Character and audio studio | Compared eight distinct walk frames at one anchor for each of four directions and all three characters. Each work animation changed visibly across sampled poses. Used the Audio Review Studio to start the English and Indonesian greetings for all three candidates. All 26 MP3s decoded successfully as 24 kHz mono. The browser reported no page exceptions. |
+
+Casting, native-language pronunciation, animation feel on a physical device and extended performance await review. The release played on a desktop browser and an emulated touch viewport.
+
+### Stage 9B motion revision
+
+Release `5ac03dc75353` built successfully. **101 Rust tests passed.** Chromium’s development suite reported **15 passed, 0 failed, 1 skipped**, with the separate release run covering service-worker installation and offline play. The new browser assertion checks side-view stance compensation against the 80-unit/sec movement rate and visible lower-body changes in all four directions for all three characters. An additional render check observed sixteen distinct full-body samples in every direction.
+
+The English garden flow reached the tomato hint and the carrot success response. The Indonesian touch flow reached the recorded success line after an offline reload. All three studio greetings started in both languages. Chromium reported no page exceptions. [Walk-cycle capture](review/phase-9b-walk-cycles.gif)
+
+### Stage 9B profile and gait follow-up
+
+Release `22ac0f0ef0ee` passed 101 Rust tests and 15 Chromium development checks. The development service-worker check skipped as expected. The release run completed the English garden activity and the Indonesian touch flow after an offline reload. Inspected the revised profiles and gait in the Art Studio. The walk test now also bounds head movement during each side-view stride. [Updated walk cycles](review/phase-9b-walk-cycles.gif)
+
+## Stage 9C verification
+
+Release `24e2a56729be` built successfully. **104 Rust tests passed**, including v1 migration, the first-harvest adventure, and the ownership of a carrot through the basket, a table and cooking. The Chromium development suite recorded **15 passed, 0 failed, 1 skipped** with no page exceptions. The development service-worker check is covered by the separate release run.
+
+In the release browser run, Grandpa Henry offered My First Harvest, the plot advanced to a sprout, and IndexedDB restored that sprout after an offline reload. The recorded English instruction played offline. The player finished the plant, harvested the carrot, stored it in the basket, took it back and delivered it to Henry. The adventure completed and the vegetable soup recipe reward appeared. [Harvest screen](review/phase-9c-farm.webp)
+
+In the home kitchen, a separate grown carrot survived closing the cooking panel after adding it to the dish. Reopening the panel and cooking it with a potato and tomato produced the recognised vegetable soup. Plating removed the original carrot from the save. The offline Indonesian play check reached the soil instruction and started Henry’s recorded clip. All 38 packaged English and Indonesian Henry recordings decoded successfully.
+
+## Stage 9D verification
+
+Release `dbd3d80c6e1f` built successfully. **106 Rust tests passed.** The farmyard tests exercise normal navigation to each pen, correct and incorrect feed, one-time eggs, save restoration, and all three recognition rounds. The Chromium development suite reported **15 passed, 0 failed, 1 skipped**. The skipped service-worker check was covered on the installed release.
+
+In the browser, the map led to all three pens. A wrong feed gave a retry, and the correct food and water worked for the hen, duck and sheep. Both eggs were collected, and the recognition activity finished after one round for each species. The hen, duck and sheep playback controls were exercised. The new hen MP3 decoded as 24 kHz mono.
+
+The installed release booted with its local HTTP server stopped. In Indonesian, the player reached the farmyard, fed and watered the hen, collected one egg and saved. After another offline reload, the care marks and one collected egg were restored. The player collected the remaining egg and used the hen sound control without reported browser errors.
+
+The release precaches 960 files. Its raw package grew by 38,552 bytes from the reviewed pre-9D build `315e8000ecef`. The care card allocates one 720 × 416 canvas, about 1.14 MiB at four bytes per pixel. Extended sessions and physical-device listening are separate review checks.

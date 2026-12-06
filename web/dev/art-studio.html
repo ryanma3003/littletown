@@ -13,4 +13,21 @@
 <h2>NPC animation</h2>
 <label>Character <select id="npc-review"></select></label> <label>Action <select id="bear-action"><option value="1">Walk</option><option value="0">Idle</option><option value="6">Greet</option><option value="2">Talk</option><option value="9">Activity</option><option value="10">Sit</option><option value="5">Eat</option></select></label>
 <canvas id="bear-preview"></canvas><p><a href="lab.html?bakery">Visit Benny at the bakery counter</a></p>
-<section id="lineup"></section><h2 id="objects">Environment and items</h2><p><a href="lab.html?playground">Try the swing in the town playground</a></p><label>Asset <select id="asset"></select></label><label><input id="object-active" type="checkbox" checked> Preview interaction</label><canvas id="compare"></canvas><script type="module" src="art-studio.js"></script></html>
+<section id="lineup"></section>
+<h2 id="phase-9b">Phase 9B character prototypes</h2>
+<p>Compare the walk cycles with Theo and Mia, or choose Walk across to check foot contact during travel. <a href="../">Play Leo’s garden encounter in the game</a>.</p>
+<div id="prototype-tools">
+  <label>Character <select id="prototype-cast"></select></label>
+  <label>Direction <select id="prototype-direction"><option value="0">Front</option><option value="1">Back</option><option value="2">Right</option><option value="3">Left</option></select></label>
+  <label>Action <select id="prototype-action"></select></label>
+  <button id="prototype-pause" type="button">Pause</button>
+  <button id="prototype-step" type="button">Next frame</button>
+</div>
+<canvas id="prototype-lineup" width="640" height="328" style="width:100%;max-width:640px;height:auto" role="img" aria-label="Prototype character motion preview"></canvas>
+<p><a id="prototype-voice" href="audio-review.html?voice=leo">Review English and Indonesian voices</a></p>
+<figure style="max-width:620px">
+  <img id="prototype-views" width="620" height="204" style="display:block;width:100%;height:auto" alt="Five views of the selected character">
+  <figcaption>Front, three-quarter, left, right and back</figcaption>
+</figure>
+<h2 id="objects">Environment and items</h2><p><a href="lab.html?playground">Try the swing in the town playground</a></p><label>Asset <select id="asset"></select></label><label><input id="object-active" type="checkbox" checked> Preview interaction</label><canvas id="compare"></canvas>
+<script type="module" src="art-studio.js"></script><script type="module" src="phase-9b/studio.js"></script></html>

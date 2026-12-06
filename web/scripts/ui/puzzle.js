@@ -63,6 +63,7 @@ export function openPuzzle(app, category, startLines) {
   if (!q.choices.length) return;
   let busy = false;
   let speechRevision = 0;
+  let nextRound;
   const ask = h('p', {});
   const replay = iconButton('replay', 'puzzle.replay', () => speak());
   const prompt = h('div', { class: 'prompt' });
@@ -123,7 +124,7 @@ export function openPuzzle(app, category, startLines) {
       btn.classList.add('right');
       const feedback = `praise.${1 + Math.floor(Math.random() * PRAISE)}`;
       app.say(t(feedback), { key: feedback });
-      setTimeout(() => {
+      nextRound = setTimeout(() => {
         busy = false;
         if (r[0] === 'done') finish();
         else {
@@ -166,6 +167,7 @@ export function openPuzzle(app, category, startLines) {
   close = app.overlays.push(panel, {
     label: t(`activity.${category}`),
     onClose: () => {
+      clearTimeout(nextRound);
       speechRevision++;
       app.soundscape.stopAnimal();
       app.audio.stopSpeech();

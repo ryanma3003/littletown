@@ -287,6 +287,51 @@ await test('Corrupted saves are rejected (caller then restores the backup)', asy
   assert(c.importSave(good) === null, 'backup should load');
 });
 
+await test('Stage 9B walks hold stance and move the lower body in all four views', async () => {
+  const { articulateResidentWalk, RESIDENT_STRIDE } = await import('../scripts/art/resident-gait.js');
+  const { paintNpc, PROTOTYPE_NAMES } = await import('../scripts/art/characters.js');
+  const sampleDistance = RESIDENT_STRIDE.speed / RESIDENT_STRIDE.fps;
+  for (let frame = 0; frame < RESIDENT_STRIDE.frames; frame++) {
+    const pose = {
+      b: { armLen: 20, footH: 6, hipY: -24, legW: 7 }, side: true, up: false, torsoX: 0, shoulderY: -48, hipY: -24,
+      waistY: -29, head: { x: 0, y: -59 },
+      legs: [-1, 1].map(x => ({ hip: { x, y: -24 }, foot: { x, y: 0 } })),
+      arms: [-1, 1].map(x => ({ sh: { x, y: -48 }, el: { x, y: -39 }, hand: { x, y: -29 } })),
+    };
+    articulateResidentWalk(pose, frame, { bounce: 1, sway: 1, lift: 7, arms: .5 }, false);
+    const half = RESIDENT_STRIDE.frames / 2;
+    const phase = frame % half;
+    const stance = pose.legs[frame < half ? 0 : 1].foot;
+    const baseX = frame < half ? -1 : 1;
+    assert(Math.abs(stance.x - baseX + phase * sampleDistance - half * sampleDistance / 2) < .001,
+      `stance foot slides at sample ${frame}`);
+    assert(stance.y === 0, `stance foot lifts at sample ${frame}`);
+    assert(Math.abs(pose.headTilt) < .025 && Math.abs(pose.head.y + 59) < .35,
+      `head jolts at sample ${frame}`);
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = 96;
+  canvas.height = 148;
+  const ctx = canvas.getContext('2d');
+  for (const id of Object.keys(PROTOTYPE_NAMES)) {
+    for (let dir = 0; dir < 4; dir++) {
+      const steps = new Set();
+      for (let frame = 0; frame < RESIDENT_STRIDE.frames; frame++) {
+        ctx.clearRect(0, 0, 96, 148);
+        ctx.save();
+        ctx.translate(48, 125);
+        paintNpc(ctx, id, dir, 1, frame);
+        ctx.restore();
+        const lower = ctx.getImageData(19, 104, 58, 36).data;
+        const alpha = lower.filter((_, i) => i % 4 === 3);
+        assert(alpha.some(value => value > 100), `${id} feet render`);
+        steps.add(alpha.join(','));
+      }
+      assert(steps.size >= 12, `${id} direction ${dir} repeats lower-body artwork`);
+    }
+  }
+});
+
 await test('Offline: service worker controls the page and has the game cached', async () => {
   if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return 'skip';
   const keys = (await caches.keys()).filter((k) => k.startsWith('lt-'));

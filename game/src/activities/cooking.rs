@@ -49,6 +49,8 @@ pub fn write_steps(out: &mut String, mask: u8) {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Container {
     LooseProduce(&'static str),
+    /// A teaching-plot carrot, with its basket visit recorded.
+    FarmCarrot(bool),
     Toy(&'static str),
     Board,
     Bowl,
@@ -66,7 +68,7 @@ impl Container {
     pub fn name(self) -> &'static str {
         match self {
             Container::Toy(_) => "toy",
-            Container::LooseProduce(_) => "produce",
+            Container::LooseProduce(_) | Container::FarmCarrot(_) => "produce",
             Container::Board => "board",
             Container::Bowl => "bowl",
             Container::Pan => "pan",
@@ -85,7 +87,14 @@ pub struct Dish {
 
 impl Dish {
     pub fn is_prepared_food(&self) -> bool {
-        !matches!(self.container, Container::LooseProduce(_) | Container::Toy(_))
+        !matches!(self.container, Container::LooseProduce(_) | Container::FarmCarrot(_) | Container::Toy(_))
+    }
+
+    pub fn farm_carrot(&self) -> Option<bool> {
+        match self.container {
+            Container::FarmCarrot(basketed) => Some(basketed),
+            _ => None,
+        }
     }
 
     pub fn new(container: Container) -> Dish {
@@ -99,6 +108,10 @@ impl Dish {
             out.push(' ');
             out.push_str(crop);
             out.push_str(" -");
+            return;
+        }
+        if self.farm_carrot().is_some() {
+            out.push_str("produce carrot -");
             return;
         }
         out.push_str(self.container.name());
@@ -165,11 +178,13 @@ pub struct Kitchen {
     pub dish: Dish,
     /// Recipe the child is cooking for (the waiting customer's order), if any.
     pub order: Option<usize>,
+    /// Index of the held crop in the draft. The hand owns it until plating.
+    pub harvest: Option<usize>,
 }
 
 impl Default for Kitchen {
     fn default() -> Self {
-        Kitchen { dish: Dish::new(Container::Board), order: None }
+        Kitchen { dish: Dish::new(Container::Board), order: None, harvest: None }
     }
 }
 
@@ -177,9 +192,8 @@ impl Kitchen {
     pub fn start(&mut self, book: &RecipeBook, order: Option<usize>) {
         self.order = order;
         let container = order.map(|o| book.recipes[o].container).unwrap_or(Container::Board);
+        self.clear();
         self.dish.container = container;
-        self.dish.items.clear();
-        self.dish.steps = 0;
     }
 
     pub fn set_container(&mut self, c: Container) {
@@ -196,6 +210,17 @@ impl Kitchen {
 
     pub fn remove_last(&mut self) {
         self.dish.items.pop();
+        if self.harvest == Some(self.dish.items.len()) {
+            self.harvest = None;
+        }
+    }
+
+    pub fn add_harvest(&mut self, ingredient: u8) -> bool {
+        if self.harvest.is_some() || !self.add(ingredient) {
+            return false;
+        }
+        self.harvest = Some(self.dish.items.len() - 1);
+        true
     }
 
     /// Steps only make sense once something is in the container.
@@ -208,6 +233,7 @@ impl Kitchen {
     }
 
     pub fn clear(&mut self) {
+        self.harvest = None;
         self.dish.items.clear();
         self.dish.steps = 0;
     }

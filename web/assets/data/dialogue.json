@@ -1,4 +1,123 @@
 {
+ "grandpa_henry.greet": [
+  [
+   {
+    "t": "dlg.grandpa_henry.greet"
+   },
+   {
+    "t": "dlg.grandpa_henry.invite",
+    "c": [
+     {
+      "p": "ingredient.carrot",
+      "t": "farm.start",
+      "a": "farm:start"
+     },
+     {
+      "i": "arrow-right",
+      "t": "choice.later",
+      "a": "react:wave"
+     }
+    ]
+   }
+  ]
+ ],
+ "grandpa_henry.chat": [
+  [
+   {
+    "t": "dlg.grandpa_henry.invite",
+    "c": [
+     {
+      "p": "ingredient.carrot",
+      "t": "farm.start",
+      "a": "farm:start"
+     },
+     {
+      "i": "arrow-right",
+      "t": "choice.later",
+      "a": "react:wave"
+     }
+    ]
+   }
+  ]
+ ],
+ "grandpa_henry.harvest": [
+  [
+   {
+    "t": "farm.guide.grow",
+    "c": [
+     {
+      "p": "prop.harvest_basket",
+      "t": "farm.adventure",
+      "a": "farm:start"
+     },
+     {
+      "i": "arrow-right",
+      "t": "choice.later",
+      "a": "react:wave"
+     }
+    ]
+   }
+  ]
+ ],
+ "grandpa_henry.finished": [
+  [
+   {
+    "t": "farm.guide.finish"
+   }
+  ]
+ ],
+ "leo.greet": [
+  [
+   {
+    "t": "dlg.leo.greet",
+    "c": [
+     {"i": "heart","t": "choice.leo.find","n": 1},
+     {"i": "arrow-right","t": "choice.later","a": "react:wave"}
+    ]
+   },
+   {
+    "t": "dlg.leo.clue",
+    "c": [
+     {"p": "ingredient.carrot","t": "choice.leo.carrot","n": 3},
+     {"p": "ingredient.tomato","t": "choice.leo.tomato","n": 2}
+    ]
+   },
+   {
+    "t": "dlg.leo.hint",
+    "c": [
+     {"p": "ingredient.carrot","t": "choice.leo.carrot","n": 3},
+     {"p": "ingredient.tomato","t": "choice.leo.tomato","n": 2}
+    ]
+   },
+   {"t": "dlg.leo.found"}
+  ]
+ ],
+ "leo.chat": [
+  [
+   {
+    "t": "dlg.leo.invite",
+    "c": [
+     {"i": "heart","t": "choice.leo.find","n": 1},
+     {"i": "arrow-right","t": "choice.later","a": "react:wave"}
+    ]
+   },
+   {
+    "t": "dlg.leo.clue",
+    "c": [
+     {"p": "ingredient.carrot","t": "choice.leo.carrot","n": 3},
+     {"p": "ingredient.tomato","t": "choice.leo.tomato","n": 2}
+    ]
+   },
+   {
+    "t": "dlg.leo.hint",
+    "c": [
+     {"p": "ingredient.carrot","t": "choice.leo.carrot","n": 3},
+     {"p": "ingredient.tomato","t": "choice.leo.tomato","n": 2}
+    ]
+   },
+   {"t": "dlg.leo.found"}
+  ]
+ ],
  "benny.greet": [
   [
    {
@@ -408,6 +527,75 @@
   [
    {
     "t": "dlg.visitor.3"
+   }
+  ]
+ ],
+ "oscar.greet": [
+  [
+   {
+    "t": "dlg.oscar.greet"
+   },
+   {
+    "t": "dlg.oscar.invite",
+    "c": [
+     {
+      "i": "heart",
+      "t": "pond.accept",
+      "a": "pond:start"
+     },
+     {
+      "i": "hand",
+      "t": "choice.later",
+      "a": "react:wave"
+     }
+    ]
+   }
+  ]
+ ],
+ "oscar.chat": [
+  [
+   {
+    "t": "dlg.oscar.invite",
+    "c": [
+     {
+      "i": "heart",
+      "t": "pond.accept",
+      "a": "pond:start"
+     },
+     {
+      "i": "hand",
+      "t": "choice.later",
+      "a": "react:wave"
+     }
+    ]
+   }
+  ]
+ ],
+ "oscar.pond_active": [
+  [
+   {
+    "t": "pond.guide",
+    "c": [
+     {
+      "i": "book",
+      "t": "pond.show_guide",
+      "a": "pond:guide"
+     }
+    ]
+   }
+  ]
+ ],
+ "oscar.pond_done": [
+  [
+   {
+    "t": "dlg.oscar.found",
+    "c": [
+     {
+      "i": "book",
+      "t": "pond.show_guide",
+      "a": "pond:guide"
+     }
+    ]
    }
   ]
  ]

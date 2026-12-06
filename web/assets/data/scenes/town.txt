@@ -89,6 +89,7 @@ prop duck 36 11
 prop duck 37 13
 prop lilypad 35 12
 prop lilypad 37 10
+prop fishing_spot 34 11
 prop slide 3 20
 prop swings 8 20
 prop seesaw 3 25
@@ -118,6 +119,11 @@ prop veg_cabbage 20 27
 prop veg_cabbage 22 27
 prop veg_cabbage 24 27
 prop harvest_basket 14 24
+prop farm_plot 17 21 sunshine_west
+prop farm_plot 18 21 sunshine_east
+prop farm_yard 21 20 hen
+prop farm_yard 23 20 duck
+prop farm_yard 25 20 sheep
 item shell 36 16
 item leaf 11 4
 item feather 25 3
@@ -134,5 +140,6 @@ place school 32 7
 place square 20 17
 place playground 7 22
 place garden 20 24
+place farmyard 23 22
 place pond 33 12
 place clinic 32 21

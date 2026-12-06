@@ -148,3 +148,15 @@ Follow the [table interaction walkthrough](docs/INTERACTION_GUIDE.md) to carry t
 ## Stage 8B gameplay review
 
 Choose Garden on the map and talk to Mimi to try an illustrated help request. The [NPC behaviour guide](docs/NPC_BEHAVIOUR_GUIDE.md) covers the six resident routines, request flow and content authoring.
+
+## Stage 9B gameplay review
+
+Meet Leo in Mimi’s Garden and play the illustrated carrot activity. The [character guide](docs/CHARACTER_GUIDE.md) links the play walkthrough, directional animation review and bilingual voice samples for Leo, Grandpa Henry and Oscar.
+
+## Stage 9C first harvest
+
+Open **Mimi’s Garden** on the map, meet Grandpa Henry, grow and deliver a carrot, then cook with a second one. See the [farming guide](FARMING_SYSTEM.md) for the playable route and save behaviour.
+
+Choose **Farmyard** on the map to give a hen, a duck and a sheep their own feed and fresh water. Collect eggs from the hen’s nest and play the three-animal sound-matching activity. [Farmyard play guide](FARMING_SYSTEM.md#care-for-the-farm-animals)
+
+Choose **Willow Pond** on the map, talk to Oscar, and use the fish sign on the bank to cast a line. The Fish album in your book records each fish after you release it. [Willow Pond play guide](POND_SYSTEM.md)

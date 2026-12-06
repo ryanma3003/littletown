@@ -3,9 +3,9 @@
 // assets/data/dialogue.json (structure) and the localisation files (words).
 //
 // dialogue.json: { "<npc>.<topic>": [ variant, … ] }, variant = [ node, … ],
-// node = { "t": textKey, "c": [ { "i": icon, "t": textKey, "a": action, "n": nextNode } ] }
+// node = { "t": textKey, "c": [ { "i": icon, "p": picture, "t": textKey, "a": action, "n": nextNode } ] }
 // Without choices a node continues to the next one. Actions: react:<happy|wave|surprised>,
-// activity:<category>, open:<map|book>, say:<textKey> (one reply line, then end).
+// activity:<category>, open:<map|book>, farm:start, say:<textKey> (one reply line, then end).
 
 import { h, icon, iconButton, pic } from './dom.js';
 import { t } from '../i18n.js';
@@ -14,6 +14,8 @@ import { paintPortrait } from '../art/characters.js';
 import { openPuzzle } from './puzzle.js';
 import { openMap } from './map.js';
 import { openBook } from './book.js';
+import { openHarvestGuide } from './farming.js';
+import { openPondGuide } from './pond.js';
 
 export function openDialogue(app, npcId, topic, variant) {
   const npc = app.npcByName(npcId);
@@ -66,7 +68,9 @@ export function openDialogue(app, npcId, topic, variant) {
     const text = t(node.t, [`npc.${npcId}`]);
     showLine(node.t, text);
     const choices = node.c || [];
-    opts.replaceChildren(...choices.map((ch) => h('button', { onclick: () => pick(ch) }, ch.i ? icon(ch.i) : null, t(ch.t))));
+    opts.replaceChildren(...choices.map((ch) => h('button', { onclick: () => pick(ch) },
+      ch.p ? pic(44, (c, size) => paintPicture(c, ch.p, size), 'dialogue-choice-picture') : ch.i ? icon(ch.i) : null,
+      t(ch.t))));
     next.hidden = choices.length > 0;
     (choices.length ? opts.querySelector('button') : next).focus({ preventScroll: true });
   };
@@ -74,6 +78,12 @@ export function openDialogue(app, npcId, topic, variant) {
   const pick = (ch) => {
     app.audio.sfx('tap');
     const [verb, arg] = (ch.a || '').split(':');
+    if (verb === 'farm' && arg === 'start' && app.cmd('farm adventure start').startsWith('ok')) {
+      after = { verb, arg };
+    }
+    if (verb === 'pond' && (arg === 'guide' || app.cmd('pond adventure start').startsWith('ok'))) {
+      after = { verb, arg };
+    }
     if (verb === 'react') react = arg;
     if (verb === 'activity' || verb === 'open') after = { verb, arg };
     if (verb === 'say') {
@@ -113,7 +123,9 @@ export function openDialogue(app, npcId, topic, variant) {
       if (after && after.verb === 'activity') {
         const lines = app.core.cmdLines(`puzzle start ${after.arg}`);
         if (lines.length && lines[0][0] !== 'err') openPuzzle(app, after.arg, lines);
-      } else if (after && after.arg === 'map') openMap(app);
+      } else if (after?.verb === 'farm') openHarvestGuide(app);
+      else if (after?.verb === 'pond') openPondGuide(app);
+      else if (after && after.arg === 'map') openMap(app);
       else if (after && after.arg === 'book') openBook(app);
     },
   });

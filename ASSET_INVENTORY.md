@@ -175,3 +175,55 @@ The user approved the Stage E artwork and proposed world sizes on 23 November 20
 The renderer resolves approved source IDs through `web/scripts/art/atlas.js`. The exporter reads the Stage C and E mappings, packages shared WebP textures in `web/assets/art/`, and derives Canvas frame bounds and the matching Rust visual rectangles. Collision, use zones and sort lines live separately in `web/assets/data/props.txt`.
 
 Run `python3 tools/export-art.py` with Pillow after changing an approved master, then run `tools/build.sh`. The release includes the generated WebPs in its versioned offline cache. The developer studio uses reference-only player sheets in `web/dev/player-art/`. The live player retains the existing wardrobe and animation rig. See [Stage F validation](docs/STAGE_F_VALIDATION.md) for measurements and test coverage.
+
+## Phase 9 production inventory
+
+Stage 9A planning. The cast, art, audio and content below are proposed. Keep existing asset IDs and approved files. The [art guide](ART_STYLE_GUIDE.md), [audio guide](AUDIO_STYLE_GUIDE.md) and [Phase 9 plan](PHASE_9_PLAN.md) define review and integration.
+
+### Speaking cast
+
+All nine new NPCs need original five-view references (front, three-quarter, left, right, back), runtime directional clips, portrait art, reviewed English and Indonesian scripts and playable voices. Reuse the approved animation controller and hand attachment approach. Review idle, walk, turn, talk, wave, happy, sit, pick up, hold, give, receive and play, plus the occupation actions below. Require genuine limb motion on all runtime walks, stable ground anchors, side-profile anatomy, directional consistency and comparison beside both players. Repeated common actions can reuse rig timing where the new design's movement remains natural.
+
+| Stage | Character and proposed role | First activity, visual direction and casting brief |
+| --- | --- | --- |
+| 9B | Leo, human child, 6 | Curious and patient. Plant, water, collect crops and feed animals. Child proportions, distinct workwear and watering-can grip. Bright, unhurried voice. |
+| 9B | Grandpa Henry, human adult | Calm farm mentor. Prepare soil, water crops, demonstrate care and receive baskets. Older adult posture, sleeves, basket and watering grips. Warm, steady voice with room for responses. |
+| 9B | Oscar, anthropomorphic otter | Gentle fishing guide. Observe the pond, demonstrate cast and release, and identify fish. Otter muzzle, small ears, tapered tail and rod attachment. Quiet, friendly voice. |
+| 9F | Sophie, human child, 7 | Observant explorer. Kneel to observe, point out fish, gather fallen leaves and recognise butterflies. Attentive, curious delivery. |
+| 9F | Noah, human child, 5 | Playful playground friend. Hide, peek, throw, catch and model movements. Lively delivery at a comfortable volume. |
+| 9F | Amelia, human child, 5 | Imaginative friend. Draw, read, build sandcastles and prepare a picnic. Cheerful, reassuring delivery with distinct rhythm. |
+| 9H | Mrs. Clara, human adult | Organised market keeper. Arrange fruit, count, sort and receive baskets. Clear quantity phrasing and friendly pauses. |
+| 9I | Hazel, anthropomorphic hedgehog | Patient librarian. Sort books, point to pictures, turn pages and read seated. Defined snout and stable quill silhouette. Gentle storytelling voice. |
+| 9I | Theo, proposed anthropomorphic beaver | Practical craftsperson. Assemble and decorate toy parts. Beaver muzzle, incisors and paddle-tail silhouette. Encouraging, slightly deliberate voice. **Name conflict:** the approved boy is already called Theo in the Art Studio. Reserve a distinct ID such as `workshop_beaver` and propose **Toby** as the display name, subject to approval. Preserve the player's name and assets. |
+
+None of the other proposed names appears in the current runtime NPC definitions or the player/studio naming checked in this audit. Stage 9B voice pilots should cover greeting, invitation, one activity instruction and a warm response in each language. Confirm recording rights and pronunciation, preserve identity across both languages, and log approval per clip in the Audio Review Studio and existing licence records. Use approved pre-generated or licensed human recordings. Fully local, production-quality recordings are a stage dependency.
+
+### Farm animals and wildlife
+
+| Species | Existing reusable material | Production required |
+| --- | --- | --- |
+| Chicken | Clinic chick illustration and approved peep recording, egg ingredient icon | Adult hen and chick family silhouettes, directional idle/walk/eat, egg-laying/nest states and licensed authentic adult calls. |
+| Duck | Approved pond duck prop and quacks | Directional walking/swimming/eating for a mobile farm animal. Show appropriate feed, such as duck pellets, and a clear water station. |
+| Cow and sheep | Learning cards and approved cow moo/sheep bleats | Full-body directional idle/walk/eat and brush poses, textured species silhouettes and appropriate feed. |
+| Goat | No matching authentic clip in the current soundscape manifest | Full-body directional idle/walk/eat and brush poses, species-appropriate feeding and authentic licensed goat calls. |
+| Rabbit | Clinic art and approved rabbit nibble | Full-body directional rest/hop/eat and a sheltered pen. Reuse nibble or quiet movement where appropriate. |
+| Trail birds and insects | Approved goldfinch and bee cues, generic nature icons, foliage | Match recordings to the illustrated species, animate perch/fly/observe, and illustrate three butterfly patterns and identified flowers. Use calm observation cues and no capture affordance. |
+| Willow Pond fish | Generic learning card, fishbowl ripple reference | At least two recognisable fish for the first adventure, with localised fact, colour and size; expand with species illustrations and motion. Record restrained ripples/splash and reel Foley if existing water recordings are unsuitable. |
+
+### Locations, items and content packs
+
+| Stage | Reuse | Needed for review and production |
+| --- | --- | --- |
+| 9C Farm | Soil, paths, fences, basket, watering and produce Foley, existing carrot/tomato/cabbage props, approved produce icons | Prepared soil, seed packets, watering tool and contact FX, plant stages for carrot, tomato, potato, strawberry, pumpkin, corn, lettuce, cucumber, apple tree and sunflower. Include seed, sprout, growth and ripe states appropriate to each crop, including a flowering/fruiting tree and distinct lettuce/cabbage. Potato and several others already have ingredient pictures, but need world growth art. Add crop and quantity tiles for delivery. |
+| 9D Farm care | Fences, approved calm animal sounds, clinic picture vocabulary, existing food icon family | Feed, troughs, safe pen footprints, brush, nest/egg state, world-scale animals, animal families and visual/audio recognition prompts. |
+| 9E Pond | Existing shoreline, water, duck and lily pads | Fishing marker, rod and line attachment, cast/hold/reel/show/release animations, visual bite cue, ripples, album illustrations and dual-language narration. |
+| 9F Playground | Rides, sandbox, picnic blanket, floor toys, hats, furniture and ball/sand Foley | Safe hiding clues, trajectories and hands for ball passes, sand pieces/decor, group poses, invitations, leader action icons, picnic/shared-meal props and friendship memory thumbnails. |
+| 9G–9H Adventure and market | Existing map, request pictograms, fruit and vegetable icons, baskets and café items | Landmark/quantity guidance, market stall and display states, basket quantities, sorting markers, prepared picnic basket, teddy clues and delivery handoffs. |
+| 9I Nature, library and workshop | Trees, flowers, water, existing collectibles, bookcase and page/wood Foley | Trail sign/bridge, observation art and species cards. Two scale-matched doors/interiors with reachable props. Original or licensed story illustrations, English/Indonesian page scripts and recordings. Snap pieces and finished art for car, boat, train, birdhouse, shape tower and frame. Include a visual boat float effect and safe bench tools. |
+| 9J–9K Activities and accessibility | Existing UI symbols and approved feedback, puzzles and cooking visuals | Activity-specific pictures, hint and selection states, bilingual replayable instructions, optional pack readiness and mute-friendly cues. Author equivalent large touch targets and keyboard options. |
+
+Track each new source with a stable asset ID, stage, owner/source/licence, approval status, source/runtime paths, dimensions or audio length, compressed and estimated decoded bytes, locale and activation policy. Track story art and audio by page for on-demand use. Record the finished sizes as exports enter review. Keep masters outside the runtime bundle and keep sample playback in the development studios.
+
+### Stage 9B outputs
+
+Three original transparent turnaround masters are stored under [phase-9b](assets/references/phase-9b/). Each has five views. Runtime heads, hair, hats, clothing and limbs use Canvas geometry and move with the character rig. The Art Studio shows the five-view reference sheets and lets developers compare the animated prototypes with Theo and Mia. Leo has ten bilingual clips in the game. Henry and Oscar have review animations and sixteen bilingual clips in the studios. All new voices are review candidates. See the [character review guide](docs/CHARACTER_GUIDE.md) for the encounter, anchor checks and export workflow.
