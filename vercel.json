@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "dnf install -y rsync perl-Digest-SHA python3",
+  "buildCommand": "bash -e -o pipefail -c 'if ! command -v rustup >/dev/null; then curl --proto \"=https\" --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --no-modify-path; export PATH=\"$HOME/.cargo/bin:$PATH\"; fi; SKIP_COMPRESS=1 bash tools/build.sh; test -s dist/index.html && test -s dist/game.wasm && test -s dist/service-worker.js'",
+  "outputDirectory": "dist"
+}

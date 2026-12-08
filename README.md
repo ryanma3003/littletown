@@ -120,6 +120,8 @@ Offline check: build, load the site once, switch the browser offline (DevTools â
 
 **Updates:** a new build gets a new cache version. The new service worker installs in the background and waits; the parents' area shows "A new version is ready". Applying it reloads into the new version. Save data in IndexedDB is never touched by updates.
 
+**Vercel:** Import the repository and keep the project root at the folder containing `vercel.json`, `tools/`, and `game/`. The committed configuration installs the build dependencies, compiles WebAssembly, and publishes `dist/`. Deploy the commit that contains `vercel.json` so Vercel uses these settings.
+
 **Local HTTPS** (to test on a phone on the same network): create a certificate, e.g. with `mkcert`, then `TLS_CERT=cert.pem TLS_KEY=key.pem node tools/serve.mjs dist 8443`. `http://localhost` already counts as a secure context.
 
 ## Privacy and child safety
