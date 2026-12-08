@@ -29,32 +29,35 @@ ground
 |h.:::::::::::......==...,..==...,...,,,h|
 |h.:::::::::::......==..,...=======.....h|
 |h.:::::::::::..,...==.....,=======.....h|
-|h.:::::::::::..==========............,.h|
-|h.:::::::::::..%%%%%%%%%%......,.......h|
-|h.:::::::::::.........,................h|
-|h.:::::::::::..%%%%%%%%%%..............h|
-|h.:::::::::::...,......................h|
-|h.:::::::::::..%%%%%%%%%%...........,..h|
-|h...................................,..h|
+|h.:::::::::::..==========.......~~...,.h|
+|h.:::::::::::..%%%%%%%%%%...=..,~~.....h|
+|h.:::::::::::.........,.....=...~~..=..h|
+|h.:::::::::::..%%%%%%%%%%..===========.h|
+|h.:::::::::::...,...............~~..=..h|
+|h.:::::::::::..%%%%%%%%%%.......~~..,..h|
+|h...............................~...,..h|
 |hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh|
 end
 prop house_home 3 3
 prop house_bakery 16 3
 prop house_school 29 3
 prop house_clinic 29 17
+prop house_market 3 11
+prop house_workshop 9 11
+prop house_library 10 4
 prop tree_pine 1 1
 prop tree_round 10 2 apple
-prop tree_blossom 12 4
+prop tree_blossom 12 1
 prop tree_round 24 2
 prop tree_pine 26 4
 prop tree_pine 37 2
 prop tree_round 1 10
 prop tree_blossom 2 15
-prop tree_round 11 11
+prop tree_round 13 16
 prop tree_pine 13 20
 prop tree_round 26 24
-prop tree_pine 30 26
-prop tree_round 35 27
+prop tree_pine 27 28
+prop tree_round 38 28
 prop tree_blossom 37 20
 prop tree_round 34 24 apple
 prop tree_blossom 26 10
@@ -75,7 +78,7 @@ prop lamp 14 10
 prop lamp 25 10
 prop lamp 14 18
 prop lamp 25 18
-prop lamp 12 9
+prop lamp 11 9
 prop lamp 27 9
 prop signpost 21 9
 prop easel 23 13
@@ -90,10 +93,14 @@ prop duck 37 13
 prop lilypad 35 12
 prop lilypad 37 10
 prop fishing_spot 34 11
+prop pond_picnic 32 12
 prop slide 3 20
 prop swings 8 20
 prop seesaw 3 25
 prop sandbox_toys 9 25
+prop hiding_spot 2 23 leaf
+prop hiding_spot 12 23 flag
+prop hiding_spot 7 27 shell
 prop picnic_blanket 10 22
 prop fence 2 18
 prop fence 3 18
@@ -119,11 +126,31 @@ prop veg_cabbage 20 27
 prop veg_cabbage 22 27
 prop veg_cabbage 24 27
 prop harvest_basket 14 24
+prop picnic_fruit 22 22 strawberry
+prop market_apples 20 22
+prop market_carrots 20 24
+prop market_tomatoes 20 26
 prop farm_plot 17 21 sunshine_west
 prop farm_plot 18 21 sunshine_east
 prop farm_yard 21 20 hen
 prop farm_yard 23 20 duck
 prop farm_yard 25 20 sheep
+prop trail_gate 27 22
+prop trail_bridge 32 25
+prop trail_orange 29 23
+prop trail_blue 36 24
+prop trail_yellow 36 27
+prop trail_bird 30 26
+prop trail_flower 38 25
+prop trail_leaf 29 26
+prop boat_launch 34 27
+prop flowerbed 28 27
+prop flowerbed 35 22
+prop flowerbed 36 28
+prop rock 31 23
+prop rock 33 28
+prop lilypad 33 26
+prop lilypad 32 27
 item shell 36 16
 item leaf 11 4
 item feather 25 3
@@ -143,3 +170,11 @@ place garden 20 24
 place farmyard 23 22
 place pond 33 12
 place clinic 32 21
+place market 5 14
+place nature_trail 28 24
+place library 12 7
+place workshop 11 13
+place boat_launch 34 26
+prop mini_garden 19 20
+prop mini_nature 37 22
+prop mini_leader 10 27

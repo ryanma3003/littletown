@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Little Town — Stage 9L endurance</title>
+  <style>
+    body { margin: 0; font: 14px system-ui, sans-serif; }
+    header { padding: 8px; }
+    iframe { display: block; width: 100%; height: calc(100dvh - 120px); border: 0; }
+    pre { padding: 8px; overflow: auto; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Stage 9L endurance</h1>
+    <button id="start" disabled>Start 10, 30, and 60 minute checks</button>
+    <button id="stop" disabled>Stop and keep samples</button>
+    <output id="status">Loading the game…</output>
+  </header>
+  <iframe id="game" title="Little Town endurance run" src="../" allow="autoplay"></iframe>
+  <pre id="report" aria-label="Endurance measurements"></pre>
+  <script type="module" src="phase-9l.js"></script>
+</body>
+</html>

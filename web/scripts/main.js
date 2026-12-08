@@ -12,7 +12,7 @@ import { SceneMusic } from './music.js';
 import { Soundscape } from './soundscape.js';
 import { AnimationAudio } from './animation-audio.js';
 import { i18n, t } from './i18n.js';
-import { storage, prefs } from './storage.js';
+import { storage, prefs, restoreSave } from './storage.js';
 import { Overlays, repaint } from './ui/dom.js';
 import { paintPicture } from './art/index.js';
 import { paintProp, TILE } from './art/environment.js';
@@ -27,6 +27,11 @@ import { openFishing } from './ui/pond.js';
 import { openPuzzle } from './ui/puzzle.js';
 import { openBook } from './ui/book.js';
 import { openMap } from './ui/map.js';
+import { openAdventureDelivery, openAdventureShare, openAdventureSort } from './ui/adventures.js';
+import { openTrailMatch, openTrailPreview, openTrailSpot } from './ui/discovery.js';
+import { openLibrary, openLibraryShelf } from './ui/library.js';
+import { openBoatLaunch, openWorkshop } from './ui/workshop.js';
+import { openMiniGame } from './ui/minigames.js';
 import { RewardQueue } from './ui/reward.js';
 
 export const VERSION = '1.0.0';
@@ -36,13 +41,17 @@ const DATA_FILES = [
   [DATA.recipes, 'assets/data/recipes.txt'],
   [DATA.wardrobe, 'assets/data/wardrobe.txt'],
   [DATA.rewards, 'assets/data/rewards.txt'],
+  [DATA.adventures, 'assets/data/adventures.txt'],
   [DATA.scene, 'assets/data/scenes/town.txt'],
   [DATA.scene, 'assets/data/scenes/home.txt'],
   [DATA.scene, 'assets/data/scenes/bakery.txt'],
   [DATA.scene, 'assets/data/scenes/school.txt'],
   [DATA.scene, 'assets/data/scenes/clinic.txt'],
+  [DATA.scene, 'assets/data/scenes/market.txt'],
+  [DATA.scene, 'assets/data/scenes/library.txt'],
+  [DATA.scene, 'assets/data/scenes/workshop.txt'],
 ];
-const MUSIC = { town: 'town', home: 'home', bakery: 'bakery', school: 'school', clinic: 'clinic' };
+const MUSIC = { town: 'town', home: 'home', bakery: 'bakery', school: 'school', clinic: 'clinic', market: 'bakery', library: 'home', workshop: 'home' };
 const AUTOSAVE_MS = 2000;
 
 const $ = (s) => document.querySelector(s);
@@ -60,6 +69,8 @@ class App {
     this.overlays = new Overlays($('#overlays'), (open) => this.onOverlayChange(open));
     this.rewards = new RewardQueue(this);
     this.settings = {};
+    this.motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+    this.motionPreference.addEventListener('change', () => this.applyMotion());
     this.npcs = [];
     this.recipes = [];
     this.outfit = null;
@@ -100,13 +111,13 @@ class App {
       ]);
       progress(0.7);
       this.core = core;
-      await this.loadSave();
+      this.saveStatus = await restoreSave(core);
       progress(0.9);
       this.npcs = core.cmdLines('npcs').map((tk) => ({ index: +tk[1], id: tk[2], species: tk[3], voice: +tk[4], requestIcon: tk[5] }));
       this.renderer.setNpcs(this.npcs);
       this.refreshRecipes();
       this.refreshOutfit();
-      this.applySettings(true);
+      await this.applySettings(true);
       this.hud = new Hud(this);
       this.flushEvents();
       progress(1);
@@ -120,29 +131,6 @@ class App {
       $('#boot').classList.add('error');
       const offline = !navigator.onLine;
       msg.textContent = i18n.has('boot.error') ? t(offline ? 'boot.offline' : 'boot.error') : 'Something went wrong. Please reload.';
-    }
-  }
-
-  async loadSave() {
-    const core = this.core;
-    const primary = await storage.get('save');
-    this.saveStatus = 'new';
-    if (primary) {
-      const err = core.importSave(primary);
-      if (!err) {
-        this.saveStatus = 'ok';
-        await storage.put('save-backup', primary);
-        storage.lastWritten = primary;
-        return;
-      }
-      // Keep the damaged copy for inspection, then fall back to the last good one.
-      await storage.put(`save-corrupt-${Date.now()}`, primary);
-      const backup = await storage.get('save-backup');
-      if (backup && !core.importSave(backup)) {
-        this.saveStatus = 'recovered';
-        return;
-      }
-      this.saveStatus = 'reset';
     }
   }
 
@@ -166,7 +154,7 @@ class App {
     const s = this.readSettings();
     this.audio.setVolumes({ ...s, muted: s.muted === '1' });
     if (s.narration !== '1') this.audio.stopSpeech();
-    document.documentElement.classList.toggle('reduce-motion', s.reduce_motion === '1');
+    this.applyMotion();
     document.documentElement.classList.toggle('large-text', s.large_text === '1');
     $('#joystick').hidden = !(s.movement === 'joystick' && this.playing);
     const q = s.quality === 'auto' ? this.autoQuality() : s.quality;
@@ -175,8 +163,24 @@ class App {
       this.audio.stopSpeech();
       await i18n.load(s.lang);
       prefs.set('lang', i18n.lang);
-      if (this.hud) { this.hud.setScene(this.scene); this.hud.refreshRequest(); this.hud.refreshFarm(); this.hud.refreshPond(); }
+      if (this.hud) {
+        this.hud.setScene(this.scene);
+        this.hud.refreshRequest();
+        this.hud.refreshFarm();
+        this.hud.refreshPond();
+        this.hud.refreshFriends();
+        this.hud.refreshAdventure();
+      }
     }
+  }
+
+  get reduceMotion() {
+    return this.settings.reduce_motion === '1' || this.motionPreference.matches;
+  }
+
+  applyMotion() {
+    document.documentElement.classList.toggle('reduce-motion', this.reduceMotion);
+    this.renderer.reduceMotion = this.reduceMotion;
   }
 
   autoQuality() {
@@ -223,14 +227,15 @@ class App {
       const dt = Math.min(250, now - this.lastTime);
       this.lastTime = now;
       this.frame(dt);
-      requestAnimationFrame(loop);
+      if (this.running) this.frameRequest = requestAnimationFrame(loop);
     };
-    requestAnimationFrame(loop);
+    this.frameRequest = requestAnimationFrame(loop);
     if (!this.saveTimer) this.saveTimer = setInterval(() => this.autosave(), AUTOSAVE_MS);
   }
 
   stop() {
     this.running = false;
+    cancelAnimationFrame(this.frameRequest);
   }
 
   frame(dt) {
@@ -359,6 +364,25 @@ class App {
         if (a === 'adventure') this.hud?.refreshPond();
         else this.pondView?.();
         break;
+      case 'friends':
+        if (a === 'changed') this.hud?.refreshFriends();
+        if (a === 'turn') this.friendView?.();
+        if (a === 'missed') this.say(t('friends.seek.missed'), { key: 'friends.seek.missed', picture: 'npc.noah' });
+        if (a === 'found') this.say(t('friends.seek.found'), { key: 'friends.seek.found', speaker: 'noah', picture: 'npc.noah' });
+        if (a === 'reunited') this.say(t('friends.reunited', [`npc.${b}`]), { picture: `npc.${b}` });
+        break;
+      case 'adventure':
+        if (a === 'changed' || a === 'complete') this.hud?.refreshAdventure();
+        else if (a === 'counted') this.say(t('adventure.counted', [d, e[5]]), { picture: `prop.${e[6]}` });
+        else if (a === 'hint') {
+          const key = d === 'market_morning' && ['invitation', 'complete'].includes(b)
+            ? `adventure.${d}.${b}` : `adventure.hint.${b}`;
+          this.say(t(key), { key, picture: `prop.${c}` });
+        }
+        break;
+      case 'trail':
+        if (a === 'leaf') this.reloadScene();
+        break;
       case 'request':
         if (a === 'changed') this.hud?.refreshRequest();
         if (a === 'done') this.say(t('help.thanks', [`npc.${b}`]), { speaker: b, key: 'help.thanks', picture: `npc.${b}` });
@@ -370,6 +394,17 @@ class App {
         else if (a === 'farm') openFarmPlot(this);
         else if (a === 'farm_care') openFarmCare(this);
         else if (a === 'pond') openFishing(this);
+        else if (a === 'adventure_share') openAdventureShare(this, b, +c);
+        else if (a === 'adventure_sort') openAdventureSort(this, b, +c);
+        else if (a === 'adventure_deliver') openAdventureDelivery(this, b, +c);
+        else if (a === 'trail_match') openTrailMatch(this, b, +c, d);
+        else if (a === 'trail_preview') openTrailPreview(this, b, c === '1');
+        else if (a === 'trail') openTrailSpot(this, b, +c);
+        else if (a === 'workshop') openWorkshop(this);
+        else if (a === 'minigame') openMiniGame(this, b);
+        else if (a === 'boat_launch') openBoatLaunch(this);
+        else if (a === 'library') openLibrary(this);
+        else if (a === 'library_shelf') openLibraryShelf(this);
         else if (a === 'book') openBook(this);
         else if (a === 'map') openMap(this);
         break;
@@ -454,8 +489,9 @@ class App {
   // --- narration & subtitles ----------------------------------------------------------------
 
   /** Show a subtitle and (if narration is on) read it aloud. */
-  say(text, { picture, key, speaker, params } = {}) {
+  say(text, { picture, key, speaker, params, above = false } = {}) {
     const box = $('#subtitle');
+    box.classList.toggle('subtitle-above', above);
     box.querySelector('p').textContent = text;
     const c = box.querySelector('canvas');
     c.hidden = !picture;
@@ -482,7 +518,7 @@ class App {
     if (!this.audio.canSpeak(priority)) return;
     const clip = key && i18n.clip(key, params);
     const fallback = () => {
-      // Lesson and cooking instructions have local recordings and visible text.
+      // Voice-backed instructions retain their visible text if audio is unavailable.
       if (priority === SpeechPriority.lesson || feedback || key?.startsWith('cook.')
         || !this.audio.speak(text, i18n.meta.speech || i18n.lang, { onend: onEnd, priority })) onEnd?.();
     };
@@ -515,7 +551,7 @@ class App {
     const speech = this.npcSpeech;
     if (!speech || now < speech.updateAt) return;
     speech.updateAt = now + 75;
-    speech.open = this.settings.reduce_motion !== '1' && this.audio.mouthOpen();
+    speech.open = !this.reduceMotion && this.audio.mouthOpen();
     this.renderer.npcSpeech = speech;
     speech.showMouth?.(speech.open);
   }
@@ -549,6 +585,7 @@ class App {
   }
 
   onOverlayChange(open) {
+    $('#hud').inert = open;
     this.input.blocked = open || !this.playing;
     if (!open) this.rewards.showNext();
   }
@@ -556,20 +593,25 @@ class App {
   // --- saving ------------------------------------------------------------------------------
 
   async autosave() {
-    if (this.core && this.core.dirty()) await this.saveNow();
+    if (this.core && (this.core.dirty() || this.saveStatus === 'failed')) await this.saveNow();
   }
 
   async saveNow() {
-    if (!this.core) return;
-    const text = this.core.exportSave();
-    const ok = await storage.writeSave(text);
+    if (!this.core || this.saveStatus === 'unreadable' || this.resetting) return false;
+    const ok = await storage.writeSave(this.core.exportSave());
     if (!ok) this.saveStatus = 'failed';
+    else if (this.saveStatus === 'failed') this.saveStatus = 'ok';
+    return ok;
   }
 
   async resetProgress() {
-    await storage.del('save');
-    await storage.del('save-backup');
-    location.reload();
+    this.resetting = true;
+    if (await storage.clearSave()) location.reload();
+    else {
+      this.resetting = false;
+      return false;
+    }
+    return true;
   }
 
   // --- offline / updates -------------------------------------------------------------------
@@ -597,10 +639,12 @@ class App {
 
   async applyUpdate() {
     const reg = this.offline && this.offline.update;
-    if (!reg || !reg.waiting) return;
-    await this.saveNow();
+    if (!reg?.waiting || !(await this.saveNow())) return false;
+    const worker = reg.waiting;
+    if (!worker) return false;
     this.updating = true;
-    reg.waiting.postMessage('skip-waiting');
+    worker.postMessage('skip-waiting');
+    return true;
   }
 }
 
@@ -609,6 +653,7 @@ window.addEventListener('resize', () => app.renderer.resize());
 document.addEventListener('visibilitychange', () => {
   if (!app.core) return;
   if (document.hidden) {
+    app.overlays.pauseTop();
     app.stop();
     app.soundscape.suspend();
     app.animationAudio.reset();

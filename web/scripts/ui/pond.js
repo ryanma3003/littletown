@@ -2,12 +2,13 @@ import { h, icon, iconButton, pic } from './dom.js';
 import { t } from '../i18n.js';
 import { paintPicture } from '../art/index.js';
 import { POND_FRAME, paintFishingScene, paintPondFish, paintRodCard } from '../art/pond.js';
+import { trackArt } from '../art/raster.js';
 import { openBook } from './book.js';
 
 export const POND_MENTOR = 'oscar';
 const SPOKEN = {
-  choose: 'pond.prompt.choose', ready: 'pond.prompt.ready', waiting: 'dlg.oscar.clue',
-  bite: 'pond.prompt.bite', observe: 'pond.prompt.observe', identified: 'pond.prompt.identified', done: 'dlg.oscar.found',
+  choose: 'pond.prompt.choose', ready: 'pond.prompt.ready', waiting: 'pond.prompt.waiting',
+  bite: 'pond.prompt.bite', observe: 'pond.prompt.observe', identified: 'pond.prompt.identified', done: 'pond.prompt.done',
 };
 const FISH = ['goldfish', 'bluegill'];
 const FOLEY_SCOPE = 'toolFoley';
@@ -42,16 +43,25 @@ export function openFishing(app) {
   });
 
   function speak() {
-    const key = SPOKEN[state.stage];
+    const key = state.stage === 'done' && state.adventure === 'complete' ? 'pond.complete' : SPOKEN[state.stage];
     if (key) app.narrateNpc(POND_MENTOR, key);
   }
 
-  function draw(now) {
-    const clock = now / 1000;
-    const progress = state.duration ? Math.max(0, Math.min(1, (now - phaseStart) / 1000 / state.duration)) : 0;
-    ctx.save(); ctx.scale(2,2);
-    paintFishingScene(ctx, app.renderer.outfit, state.stage, state.fish, progress, clock, app.settings.reduce_motion === '1');
+  function paint(progress, clock, still) {
+    ctx.save(); ctx.scale(2, 2);
+    paintFishingScene(ctx, app.renderer.outfit, state.stage, state.fish, progress, clock, still);
     ctx.restore();
+  }
+
+  function draw(now) {
+    animationFrame = null;
+    if (app.reduceMotion) {
+      const restFrame = () => paint(1, 0, true);
+      trackArt(restFrame, () => { if (preview.isConnected) restFrame(); });
+      return;
+    }
+    const progress = state.duration ? Math.max(0, Math.min(1, (now - phaseStart) / 1000 / state.duration)) : 0;
+    paint(progress, now / 1000, false);
     animationFrame = requestAnimationFrame(draw);
   }
 
@@ -99,17 +109,18 @@ export function openFishing(app) {
     if (state.stage === 'identified') app.audio.sfx('correct');
     render();
     speak();
+    if (!animationFrame) draw(performance.now());
   };
   render();
   speak();
-  animationFrame = requestAnimationFrame(draw);
+  draw(performance.now());
 }
 
 export function openPondGuide(app) {
   const [, state, count] = app.core.cmdLines('pond album').find(row => row[0] === 'adventure') || [];
   if (!state || state === 'optional') return;
   const complete = state === 'complete';
-  const speak = () => app.narrateNpc(POND_MENTOR, complete ? 'dlg.oscar.found' : 'pond.guide');
+  const speak = () => app.narrateNpc(POND_MENTOR, complete ? 'pond.complete' : 'pond.guide');
   const close = app.overlays.push(h('div', { class: 'panel help-card' },
     h('h2', {}, t('pond.adventure')),
     pic(92, (ctx, size) => paintPicture(ctx, `npc.${POND_MENTOR}`, size)),

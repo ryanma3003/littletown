@@ -3,12 +3,18 @@ const FADE = 0.85;
 const EFFECT_CACHE = 2 * 1024 * 1024;
 const EFFECT_BUSES = {
   playerStep: 'steps', npcStep: 'steps', call: 'animalDuck', uiFoley: 'ui',
-  interactionFoley: 'interaction', worldFoley: 'interaction', rideFoley: 'interaction', applianceFoley: 'interaction', toolFoley: 'interaction',
+  interactionFoley: 'interaction', activityFoley: 'interaction', worldFoley: 'interaction', rideFoley: 'interaction', applianceFoley: 'interaction', toolFoley: 'interaction',
 };
 const UPDATE_SECONDS = 0.12;
-const FOLEY_SLOTS = ['playerStep', 'npcStep', 'worldFoley', 'rideFoley', 'applianceFoley', 'toolFoley', 'interactionFoley', 'uiFoley'];
+const FOLEY_SLOTS = ['playerStep', 'npcStep', 'worldFoley', 'rideFoley', 'applianceFoley', 'toolFoley', 'interactionFoley', 'activityFoley', 'uiFoley'];
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const distance = (x, y, point) => Math.hypot(x - point.x, y - point.y);
+
+export function canHearAnimal(settings = {}, soundscape, species) {
+  return settings.muted !== '1'
+    && ['master', 'sfx', 'animals'].every(key => Number(settings[key] ?? 100) > 0)
+    && Boolean(soundscape.data?.animals[species]?.length);
+}
 
 export function spatialMix(x, y, point, radius) {
   return {

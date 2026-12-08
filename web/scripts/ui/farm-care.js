@@ -17,7 +17,9 @@ function read(lines) {
 export function openFarmCare(app) {
   let state = read(app.core.cmdLines('farm_care state'));
   if (!state) return;
-  const name = t('word.' + state.animal);
+  const args = ['word.' + state.animal];
+  const name = t(args[0]);
+  let prompt;
   const preview = h('canvas', { class: 'care-yard', width: PREVIEW_WIDTH * 2, height: PREVIEW_HEIGHT * 2, 'aria-hidden': 'true' });
   const status = h('p', { class: 'care-status', role: 'status', 'aria-live': 'polite' });
   const eggs = h('p', { class: 'care-eggs' });
@@ -32,11 +34,14 @@ export function openFarmCare(app) {
 
   const close = app.overlays.push(h('div', { class: 'panel farm-care' },
     iconButton('close', 'ui.close', () => close(), 'close-btn'),
-    h('h2', {}, t('carefarm.title', [name])), preview, status, actions, eggs, extras,
+    h('h2', {}, t('carefarm.title', [name])), preview,
+    h('div', { class: 'instruction-with-replay' }, status,
+      iconButton('voice', 'puzzle.replay', () => speak(), 'adventure-action')), actions, eggs, extras,
   ), {
     label: t('carefarm.title', [name]),
     onClose: () => {
       cancelAnimationFrame(animationFrame);
+      app.audio.stopSpeech();
       app.soundscape.stopAnimal();
       app.core.cmd('farm_care close');
     },
@@ -50,9 +55,21 @@ export function openFarmCare(app) {
     context.save();
     context.translate(preview.width / 2, preview.height * .88);
     context.scale(6.1, 6.1);
-    paintFarmYard(context, state.animal, bits, (now - started) / 1000, remaining, app.settings.reduce_motion === '1');
+    paintFarmYard(context, state.animal, bits, (now - started) / 1000, remaining, app.reduceMotion);
     context.restore();
-    animationFrame = requestAnimationFrame(draw);
+    if (!app.reduceMotion) animationFrame = requestAnimationFrame(draw);
+  }
+
+  function speak() {
+    app.soundscape.stopAnimal();
+    app.audio.stopSpeech();
+    app.narrate(t(prompt, args), prompt, undefined, args);
+  }
+
+  function setPrompt(key) {
+    prompt = key;
+    status.textContent = t(prompt, args);
+    speak();
   }
 
   function apply(command, feedback, action = 0) {
@@ -60,7 +77,7 @@ export function openFarmCare(app) {
     app.flushEvents();
     const updated = read(lines);
     if (!updated) {
-      status.textContent = t(lines[0]?.[1] === 'food' ? 'carefarm.try_feed' : 'carefarm.unavailable');
+      setPrompt(lines[0]?.[1] === 'food' ? 'carefarm.try_feed' : 'carefarm.unavailable');
       return;
     }
     state = updated;
@@ -68,6 +85,7 @@ export function openFarmCare(app) {
     motion = action;
     motionStart = performance.now();
     render(feedback);
+    if (app.reduceMotion || !animationFrame) draw(performance.now());
     actions.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
   }
 
@@ -85,7 +103,7 @@ export function openFarmCare(app) {
 
   function render(message) {
     const fed = Boolean(state.flags & 1), watered = Boolean(state.flags & 2);
-    status.textContent = t(message ?? (selectedFood ? 'carefarm.choose_feed' : 'carefarm.welcome'), [name]);
+    setPrompt(message ?? (selectedFood ? 'carefarm.choose_feed' : 'carefarm.welcome'));
     eggs.hidden = state.animal !== 'hen' || selectedFood;
     eggs.textContent = t('carefarm.collected', [`num.${state.eggs}`, `num.${state.total}`]);
     extras.hidden = selectedFood;
@@ -105,12 +123,15 @@ export function openFarmCare(app) {
     if (state.animal === 'hen') actions.append(actionButton(t(state.eggs < state.total ? 'carefarm.egg' : 'carefarm.empty'),
       (ctx, size) => paintPicture(ctx, 'ingredient.egg', size), () => apply('egg', 'carefarm.egg_prompt'), state.eggs >= state.total));
     extras.replaceChildren(
-      h('button', { onclick: () => app.soundscape.animal(state.animal, { lesson: true }) }, icon('sound'), t('carefarm.listen', [name])),
+      h('button', { onclick: () => {
+        app.audio.stopSpeech();
+        app.soundscape.animal(state.animal, { lesson: true });
+      } }, icon('sound'), t('carefarm.listen', [name])),
       h('button', { onclick: startQuiz }, t('carefarm.match')),
     );
     if (fed && watered) extras.append(h('button', { onclick: () => apply('again', 'carefarm.welcome') }, t('carefarm.again')));
   }
 
   render();
-  animationFrame = requestAnimationFrame(draw);
+  draw(performance.now());
 }

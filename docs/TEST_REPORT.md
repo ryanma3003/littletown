@@ -78,3 +78,22 @@ In the browser, the map led to all three pens. A wrong feed gave a retry, and th
 The installed release booted with its local HTTP server stopped. In Indonesian, the player reached the farmyard, fed and watered the hen, collected one egg and saved. After another offline reload, the care marks and one collected egg were restored. The player collected the remaining egg and used the hen sound control without reported browser errors.
 
 The release precaches 960 files. Its raw package grew by 38,552 bytes from the reviewed pre-9D build `315e8000ecef`. The care card allocates one 720 × 416 canvas, about 1.14 MiB at four bytes per pixel. Extended sessions and physical-device listening are separate review checks.
+
+## Stage 9L integration
+
+The Apple-silicon macOS runs used Chromium 158 via the in-app browser. The final regression suite used staging package `0df648309684`. The historical upgrade and endurance runs used `0e6f3df372b0`, which preceded the Follow Noah gesture adjustment.
+
+| Check | Observed result |
+| --- | --- |
+| Native regression suite | 118 passed. Includes fishing release and cancellation, farm ownership and migration, cooperative play, and one-time adventure completion. |
+| Desktop production browser suite | 27 automatic checks passed with no skips. Three additional gesture-triggered audio checks passed. The suite covers 14 named destinations, all seven building doors, the six Stage 9J stations, Market Morning, the Nature Trail, Hazel’s books, Toby’s workshop, the nine Phase 9 residents’ directional poses, and the raised-hand cue in Follow Noah’s reduced-motion mode. |
+| Historical save | Exported a real version 1 fixture from Phase 8 commit `3b0e253`. Confirmed the existing character and outfit, bunny sticker, Mimi’s active request, and Indonesian preferences after migration. |
+| Interrupted and completed update | Installed the historical build, served the new worker with its WASM temporarily unavailable, and observed the candidate fail installation while the old build stayed active. Reinstating the WASM let the new worker wait for approval. Applying the update loaded the same save in version 2. |
+| Offline launch and playback | After stopping the historical-update server, the new build launched in Indonesian and opened the saved Mimi reminder. The release cache contained all locale voice paths and soundscape files. English and Indonesian audio playback and cancellation passed in the release browser fixture. The final package also reopened from cache with its server stopped. |
+| Touch, keyboard, and accessibility | The browser suite exercised touch pointer events, keyboard movement, modal focus restoration, narrated prompts, and picture cues when muted. A separate 390 × 650 CSS pixel production preview exercised the character creator, the laundry station, replay, and keyboard sorting. Physical-device testing remains open. |
+
+The audio files passed a full decoder check for all 132 Stage 9K recordings and eight farm and trail recording variants. This verifies readability of the audio. Native-language listening review remains open.
+
+The final package uses the full gesture in Follow Noah and selects a raised-hand frame for reduced motion. Both animation checks passed in the production browser suite. Native Safari coverage remains open.
+
+The sustained run recorded 10-, 30-, and 60-minute checkpoints using live animation frames and scripted inputs. The earlier fixture logged 12 scenario timeouts around background suspension and resumption. The maintained fixture now pauses scenario deadlines while the game loop is suspended. The measured run resumed and reached minute 60 with no further timeouts. [Performance report](PERFORMANCE_REPORT.md)

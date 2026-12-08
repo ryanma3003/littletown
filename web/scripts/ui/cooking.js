@@ -7,6 +7,7 @@ import { t } from '../i18n.js';
 import { paintPicture, dishId } from '../art/index.js';
 import { bitmap } from '../art/raster.js';
 import { paintDish } from '../art/food.js';
+import { adventureState } from './adventures.js';
 
 const TOOL_CONTACTS = {
   cut: [['chop', 160], ['chop', 480]],
@@ -31,6 +32,10 @@ function parseState(lines) {
 
 export function openCooking(app) {
   let state = parseState(app.core.cmdLines('cook state'));
+  const adventure = adventureState(app);
+  const recipeNeed = adventure?.stepKind === 'pack' && adventure.scene === app.scene
+    ? adventure.items.find(item => item.art === 'recipe' && item.count < item.need) : null;
+  const picnicRecipe = recipeNeed ? app.recipes.find(recipe => recipe.id === recipeNeed.name) : null;
   const WS = 340;
   const work = pic(WS, () => {});
   const workspace = h('div', { class: 'workspace', role: 'img' }, work);
@@ -52,13 +57,15 @@ export function openCooking(app) {
     workspace.setAttribute('aria-label', t('cook.workspace', [state.looksLike ? `recipe.${state.looksLike}` : 'cook.something']));
     // Order card (what the visitor would like) with ingredient hints for younger children.
     top.replaceChildren();
-    if (state.order) {
-      const o = state.order;
+    const goal = picnicRecipe || state.order;
+    if (goal) {
+      const o = goal;
       top.append(h('div', { class: 'order-card' },
         pic(110, (c) => paintPicture(c, `dish.${o.container}.${o.ingredients.join('+')}.${o.steps.join('+') || '-'}`, 110)),
         h('div', {},
+          picnicRecipe ? h('small', {}, t('adventure.cook_picnic')) : null,
           h('div', {}, t(`recipe.${o.id}`)),
-          state.hints ? h('div', { class: 'needs' }, ...o.ingredients.map((i) => pic(50, (c) => paintPicture(c, `ingredient.${i}`, 50)))) : null)));
+          picnicRecipe || state.hints ? h('div', { class: 'needs' }, ...o.ingredients.map((i) => pic(50, (c) => paintPicture(c, `ingredient.${i}`, 50)))) : null)));
     }
     top.append(containers);
     if (state.harvest) {
@@ -85,7 +92,7 @@ export function openCooking(app) {
       },
     }, pic(64, (ctx) => paintPicture(ctx, `container.${c}`, 64)))));
 
-    const need = state.order && state.hints ? state.order : null;
+    const need = picnicRecipe || (state.hints ? state.order : null);
     shelf.replaceChildren(...state.shelf.map((ing) => {
       const b = h('button', {
         class: need && need.ingredients.includes(ing) && !d.items.includes(ing) ? 'hint' : '',
@@ -237,6 +244,10 @@ export function openCooking(app) {
     app.flushEvents();
     close();
     const looks = r[0] && r[0][1];
+    if (looks && looks === picnicRecipe?.id) {
+      app.say(t('adventure.hint.pack_meal'), { picture: 'prop.picnic_pack' });
+      return;
+    }
     const known = looks && looks !== '-';
     const key = known ? 'cook.done' : 'cook.done_new';
     const params = known ? [`recipe.${looks}`] : [];
@@ -260,7 +271,9 @@ export function openCooking(app) {
     label: t('cook.title'),
     onClose: () => { clearUtensil(); app.cmd('cook cancel'); },
   });
-  if (state.order) {
+  if (picnicRecipe) {
+    app.say(t('adventure.cook_recipe', [`recipe.${picnicRecipe.id}`]), { picture: 'prop.picnic_pack' });
+  } else if (state.order) {
     const key = 'cook.order';
     const params = [`recipe.${state.order.id}`];
     const picture = dishId(`${state.order.container} ${state.order.ingredients.join(',')} ${state.order.steps.join(',') || '-'}`);

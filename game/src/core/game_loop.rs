@@ -133,6 +133,8 @@ impl Game {
         }
         self.scene.update(dt);
         self.update_fishing(dt);
+        self.update_friend_play(dt);
+        self.update_adventures();
         self.effects.update(dt);
         let top = self.data.scenes[self.scene.index].backdrop * TILE;
         // Look slightly ahead of the child so they see where they are going.
@@ -182,16 +184,27 @@ impl Game {
     }
 
     fn update_npcs(&mut self, dt: f32, blocking: bool) {
+        self.update_companion(dt, blocking);
+        let following = self.following_friend();
         let scene_idx = self.scene.index;
         let player = self.player.mover.pos;
         for i in 0..self.npcs.len() {
             let npc = &mut self.npcs[i];
-            if npc.scene != Some(scene_idx) {
+            if npc.scene != Some(scene_idx) || following == Some(i) {
                 continue;
             }
             let def = &self.data.npcs[npc.def];
             // Visitors are driven by the cafe.
             if def.scene.is_none() && !npc.bench {
+                continue;
+            }
+            // Give the child a steady approach when they tap a new friend who is walking.
+            if self.player.target == Some(Target::Npc(i)) && crate::activities::friends::FRIENDS.contains(&def.id.as_str()) {
+                npc.mover.prev = npc.mover.pos;
+                npc.mover.face_point(player);
+                npc.tick_timers(dt);
+                npc.anim.set(Anim::Idle);
+                npc.anim.update(dt);
                 continue;
             }
             // Level of detail: far NPCs think four times a second instead of sixty.
@@ -225,8 +238,10 @@ impl Game {
         let scene_idx = self.scene.index;
         for (i, n) in self.npcs.iter().enumerate() {
             if n.scene == Some(scene_idx) && !n.bench {
-                let body = n.mover.pos - Vec2::new(0.0, 28.0);
-                if body.dist(p) < 36.0 {
+                let tall = self.data.npcs[n.def].id == "clara";
+                let (height, radius) = if tall { (52.0, 44.0) } else { (28.0, 36.0) };
+                let body = n.mover.pos - Vec2::new(0.0, height);
+                if body.dist(p) < radius {
                     return Some(Target::Npc(i));
                 }
             }
@@ -236,15 +251,19 @@ impl Game {
                 return Some(Target::Item(i));
             }
         }
-        // Front-most prop first (deepest ground line), using its visual box: tapping
-        // anywhere on the drawn object selects it, without enlarging its physical shape.
+        // Prefer the front-most prop. An authored tap shape can reserve the
+        // rest of a large sprite for movement, such as the ground under a roof.
         let mut best: Option<(usize, f32)> = None;
         for (i, pr) in self.scene.props.iter().enumerate() {
             let k = &self.data.props[pr.kind];
-            if !pr.visible || !k.interact.is_some() {
+            if !pr.visible || !k.interact.is_some() || (k.interact == Interaction::HidingSpot && !self.seeking_friend()) {
                 continue;
             }
-            if pr.visual.contains(p) && best.map_or(true, |(_, y)| pr.sort_y > y) {
+            let hit = k.tap_zone.as_ref().map_or_else(
+                || pr.visual.contains(p),
+                |zone| zone.contains(p - pr.anchor),
+            );
+            if hit && best.map_or(true, |(_, y)| pr.sort_y > y) {
                 best = Some((i, pr.sort_y));
             }
         }
@@ -314,6 +333,7 @@ impl Game {
                 let pr = &self.scene.props[i];
                 match self.data.props[pr.kind].interact {
                     Interaction::Enter(_) => p.tile() == (pr.tx + pr.fw / 2, pr.ty + pr.fh),
+                    Interaction::HidingSpot => self.seeking_friend() && pr.use_zone.contains(p),
                     _ => pr.use_zone.contains(p),
                 }
             }
@@ -417,8 +437,7 @@ impl Game {
             self.npcs[i].talks = self.npcs[i].talks.wrapping_add(1);
             return;
         }
-        if self.request_owner == Some(self.npcs[i].def) && def.request.as_deref() == Some("dish")
-            && self.player.carrying.as_ref().is_some_and(Dish::is_prepared_food) {
+        if self.matches_request(crate::activities::adventures::RequestAction::DeliverMeal(i)) {
             self.player.carrying = None;
             emit!(self.events, "carry empty");
             self.finish_request();
@@ -493,11 +512,7 @@ impl Game {
         let interact = self.data.props[pr.kind].interact.clone();
         self.player.mover.face_point(pr.focus());
         let above = pr.anchor - Vec2::new(0.0, TILE);
-        if self.request_owner.is_some_and(|owner| {
-            let npc = &self.data.npcs[owner];
-            npc.scene.as_deref() == Some(self.scene_name())
-                && npc.request.as_deref() == Some(self.data.props[pr.kind].id.as_str())
-        }) {
+        if self.matches_request(crate::activities::adventures::RequestAction::UseProp(&self.data.props[pr.kind].id)) {
             self.finish_request();
         }
         match interact {
@@ -546,6 +561,19 @@ impl Game {
             Interaction::FarmPlot => self.use_farm_plot(i),
             Interaction::FarmYard => self.use_farm_yard(i),
             Interaction::Fishing => self.use_fishing_spot(i),
+            Interaction::HidingSpot => self.use_hiding_spot(i),
+            Interaction::AdventureCollect => self.use_adventure_prop(i, crate::activities::adventures::StepKind::Collect),
+            Interaction::AdventurePack => self.use_adventure_prop(i, crate::activities::adventures::StepKind::Pack),
+            Interaction::AdventureShare => self.use_adventure_prop(i, crate::activities::adventures::StepKind::Share),
+            Interaction::AdventureSort => self.use_adventure_prop(i, crate::activities::adventures::StepKind::Sort),
+            Interaction::AdventureDeliver => self.use_adventure_prop(i, crate::activities::adventures::StepKind::Deliver),
+            Interaction::AdventureObserve => self.use_adventure_prop(i, crate::activities::adventures::StepKind::Observe),
+            Interaction::TrailSpot(id) => self.use_trail_spot(i, id),
+            Interaction::Library => emit!(self.events, "open library"),
+            Interaction::LibraryShelf => emit!(self.events, "open library_shelf"),
+            Interaction::Workshop => emit!(self.events, "open workshop"),
+            Interaction::MiniGame(game) => self.open_mini(game),
+            Interaction::BoatLaunch => emit!(self.events, "open boat_launch"),
             Interaction::Basket => {
                 if self.use_farm_basket() { return; }
                 use crate::activities::interactions::BASKET_CROPS;
@@ -894,6 +922,27 @@ mod tests {
     }
 
     #[test]
+    fn clinic_roof_allows_walking_behind_it_and_door_still_opens() {
+        let mut g = test_game();
+        let town = g.data.scene_index("town").unwrap();
+        g.enter_scene(town, Vec2::tile_center(27, 15), Dir::Right);
+        let clinic = g.scene.props.iter().position(|p| g.data.props[p.kind].id == "house_clinic").unwrap();
+        let roof = Vec2::tile_center(32, 15);
+        assert!(g.scene.props[clinic].visual.contains(roof));
+        assert!(g.target_at(roof).is_none());
+        tap(&mut g, roof);
+        run(&mut g, 5.0);
+        assert_eq!(g.scene_name(), "town");
+        assert!(g.player.mover.pos.dist(roof) < 3.0);
+
+        let door = g.scene.props[clinic].anchor - Vec2::new(0.0, 70.0);
+        assert_eq!(g.target_at(door), Some(Target::Prop(clinic)));
+        tap(&mut g, door);
+        run(&mut g, 12.0);
+        assert_eq!(g.scene_name(), "clinic");
+    }
+
+    #[test]
     fn joystick_moves_and_walls_block() {
         let mut g = test_game();
         let start = g.player.mover.pos;
@@ -1223,7 +1272,7 @@ mod tests {
         let mut g = test_game();
         let town = g.data.scene_index("town").unwrap();
         g.enter_scene(town, Vec2::tile_center(19, 17), Dir::Down);
-        let places = ["home", "bakery", "school", "clinic", "square", "playground", "garden", "pond"];
+        let places = ["home", "bakery", "school", "clinic", "square", "playground", "garden", "pond", "nature_trail", "library", "workshop", "boat_launch"];
         for (k, p) in places.iter().cycle().take(40).enumerate() {
             g.goto_place(p);
             run(&mut g, 8.0);

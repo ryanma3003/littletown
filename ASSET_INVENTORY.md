@@ -227,3 +227,7 @@ Track each new source with a stable asset ID, stage, owner/source/licence, appro
 ### Stage 9B outputs
 
 Three original transparent turnaround masters are stored under [phase-9b](assets/references/phase-9b/). Each has five views. Runtime heads, hair, hats, clothing and limbs use Canvas geometry and move with the character rig. The Art Studio shows the five-view reference sheets and lets developers compare the animated prototypes with Theo and Mia. Leo has ten bilingual clips in the game. Henry and Oscar have review animations and sixteen bilingual clips in the studios. All new voices are review candidates. See the [character review guide](docs/CHARACTER_GUIDE.md) for the encounter, anchor checks and export workflow.
+
+### Stage 9L release inventory
+
+Build `0df648309684` ships 1,272 original files including the generated service worker. The browser cache lists 1,271 entries. It includes 904 MP3s, 279 WebP images and the 416,036-byte WebAssembly module. Each locale has 404 voice-map entries. The build checks referenced audio exists before creating the cache. Developer studios, endurance fixtures, historical saves, and model files are outside the release. [Performance report](docs/PERFORMANCE_REPORT.md)

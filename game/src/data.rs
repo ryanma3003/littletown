@@ -25,8 +25,10 @@ pub struct PropKind {
     pub fw: i32,
     pub fh: i32,
     pub interact: Interaction,
-    /// Sprite box (culling, tap picking, see-through). Matches `PROP_ART` in environment.js.
+    /// Sprite box (culling, default tap picking, see-through). Matches `PROP_ART` in environment.js.
     pub visual: Rect,
+    /// Optional tap shape in prop-local coordinates.
+    pub tap_zone: Option<Shape>,
     /// Physical ground shapes. Empty = decorative, never blocks.
     pub solids: Vec<Shape>,
     /// Where the child's feet must be to use the prop.
@@ -169,6 +171,7 @@ pub struct GameData {
     pub recipes: RecipeBook,
     pub wardrobe: WardrobeCatalog,
     pub rewards: Vec<RewardRule>,
+    pub adventures: Vec<crate::activities::adventures::Definition>,
 }
 
 /// Which file is being loaded (numbering is part of the JS ABI: `lt_load(kind, len)`).
@@ -180,6 +183,7 @@ pub enum DataKind {
     Recipes = 3,
     Wardrobe = 4,
     Rewards = 5,
+    Adventures = 6,
 }
 
 impl DataKind {
@@ -191,6 +195,7 @@ impl DataKind {
             3 => DataKind::Recipes,
             4 => DataKind::Wardrobe,
             5 => DataKind::Rewards,
+            6 => DataKind::Adventures,
             _ => return None,
         })
     }
@@ -261,6 +266,10 @@ impl GameData {
             DataKind::Recipes => self.load_recipes(text),
             DataKind::Wardrobe => self.load_wardrobe(text),
             DataKind::Rewards => self.load_rewards(text),
+            DataKind::Adventures => {
+                self.adventures = crate::activities::adventures::parse(text)?;
+                Ok(())
+            }
         }
     }
 
@@ -294,7 +303,7 @@ impl GameData {
                     return Err(format!("line {ln}: duplicate prop kind {id}"));
                 }
                 let placeholder = Shape::Rect(Rect::default());
-                self.props.push(PropKind { id, fw, fh, interact, visual: Rect::default(), solids: Vec::new(), use_zone: placeholder, sort_dy: 0.0 });
+                self.props.push(PropKind { id, fw, fh, interact, visual: Rect::default(), tap_zone: None, solids: Vec::new(), use_zone: placeholder, sort_dy: 0.0 });
                 pending.push(Pending { visual: None, use_zone: None, sort_dy: None });
                 continue;
             }
@@ -309,9 +318,10 @@ impl GameData {
                     p.visual = Some(Rect::new(x0, y0, x1, y1));
                 }
                 Some("solid") => kind.solids.push(shape(t)?),
+                Some("tap") => kind.tap_zone = Some(shape(t)?),
                 Some("use") => p.use_zone = Some(shape(t)?),
                 Some("sort") => p.sort_dy = Some(num(t.next(), ln, "sort dy")?),
-                _ => return Err(format!("line {ln}: expected kind/visual/solid/use/sort")),
+                _ => return Err(format!("line {ln}: expected kind/visual/solid/tap/use/sort")),
             }
         }
         for (k, p) in self.props[first..].iter_mut().zip(pending) {
@@ -594,24 +604,28 @@ impl GameData {
                 return Err(format!("reward {} {} refers to unknown id", r.counter, r.id));
             }
         }
-        Ok(())
+        crate::activities::adventures::validate(self)
     }
 
     /// The real data files, compiled in for host tests.
     #[cfg(test)]
     pub fn for_tests() -> GameData {
         let mut d = GameData::default();
-        let files: [(DataKind, &str); 10] = [
+        let files: [(DataKind, &str); 14] = [
             (DataKind::Props, include_str!("../../web/assets/data/props.txt")),
             (DataKind::Npcs, include_str!("../../web/assets/data/npcs.txt")),
             (DataKind::Recipes, include_str!("../../web/assets/data/recipes.txt")),
             (DataKind::Wardrobe, include_str!("../../web/assets/data/wardrobe.txt")),
             (DataKind::Rewards, include_str!("../../web/assets/data/rewards.txt")),
+            (DataKind::Adventures, include_str!("../../web/assets/data/adventures.txt")),
             (DataKind::Scene, include_str!("../../web/assets/data/scenes/town.txt")),
             (DataKind::Scene, include_str!("../../web/assets/data/scenes/home.txt")),
             (DataKind::Scene, include_str!("../../web/assets/data/scenes/bakery.txt")),
             (DataKind::Scene, include_str!("../../web/assets/data/scenes/school.txt")),
             (DataKind::Scene, include_str!("../../web/assets/data/scenes/clinic.txt")),
+            (DataKind::Scene, include_str!("../../web/assets/data/scenes/market.txt")),
+            (DataKind::Scene, include_str!("../../web/assets/data/scenes/library.txt")),
+            (DataKind::Scene, include_str!("../../web/assets/data/scenes/workshop.txt")),
         ];
         for (k, t) in files {
             d.load(k, t).unwrap_or_else(|e| panic!("{k:?}: {e}"));
@@ -628,8 +642,8 @@ mod tests {
     #[test]
     fn repository_data_parses_and_validates() {
         let d = GameData::for_tests();
-        assert_eq!(d.scenes.len(), 5);
-        assert_eq!(d.npcs.iter().filter(|n| n.scene.is_some()).count(), 9);
+        assert_eq!(d.scenes.len(), 8);
+        assert_eq!(d.npcs.iter().filter(|n| n.scene.is_some()).count(), 15);
         assert_eq!(d.recipes.recipes.len(), 5);
         let town = &d.scenes[d.scene_index("town").unwrap()];
         assert_eq!((town.w, town.h), (40, 30));

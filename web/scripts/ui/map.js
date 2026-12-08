@@ -9,8 +9,8 @@ import { TILE, PROP_ART, paintGround, paintProp } from '../art/environment.js';
 import { makeCanvas } from '../engine/sprites.js';
 
 const PLACE_ICON = {
-  home: 'prop.house_home', bakery: 'prop.house_bakery', school: 'prop.house_school', clinic: 'prop.house_clinic',
-  square: 'prop.fountain', playground: 'prop.slide', garden: 'prop.veg_tomato', farmyard: 'animal.hen', pond: 'prop.duck',
+  home: 'prop.house_home', bakery: 'prop.house_bakery', school: 'prop.house_school', clinic: 'prop.house_clinic', market: 'prop.house_market', library: 'prop.house_library', workshop: 'prop.house_workshop', boat_launch: 'prop.boat_launch',
+  square: 'prop.fountain', playground: 'prop.slide', garden: 'prop.veg_tomato', farmyard: 'animal.hen', pond: 'prop.duck', nature_trail: 'prop.trail_gate',
 };
 const SCALE = 0.5;
 let townImage = null;

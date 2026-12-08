@@ -2,7 +2,7 @@
 // Per frame: JS writes the input block, calls frame() once, reads the render list.
 // Everything else (UI actions, events, saves) uses short UTF-8 texts, never per frame.
 
-export const DATA = { props: 0, scene: 1, npcs: 2, recipes: 3, wardrobe: 4, rewards: 5 };
+export const DATA = { props: 0, scene: 1, npcs: 2, recipes: 3, wardrobe: 4, rewards: 5, adventures: 6 };
 export const IN = { moveX: 0, moveY: 1, tap: 2, tapX: 3, tapY: 4, interact: 5, ui: 6, viewW: 7, viewH: 8 };
 export const ENTRY = 8;
 

@@ -18,3 +18,10 @@ npc leo    human  town  16 24  2 2 1.0 up  18 24
 npc grandpa_henry human town 16 21 2 2 1.0 right 15 22
 # Oscar watches the western bank and leaves the fishing marker approachable.
 npc oscar otter town 32 11 2 2 1.0 right 33 10
+# Playground friends and pond explorer, each with a clear walk to their activity station.
+npc sophie human town 30 12 2 2 1.0 right 31 12
+npc noah human town 6 22 2 2 1.0 down 6 24
+npc amelia human town 11 24 2 2 1.0 left 11 26
+npc clara human market 10 4 0 3 0.95 down
+npc hazel hedgehog library 11 4 0 2 1.0 down
+npc workshop_beaver beaver workshop 8 4 0 3 0.95 down

@@ -8,6 +8,8 @@ import { openMap } from './map.js';
 import { openBook } from './book.js';
 import { openHarvestGuide } from './farming.js';
 import { openPondGuide } from './pond.js';
+import { friendStatus, openFriendsGuide } from './friends.js';
+import { adventureState, openAdventureGuide } from './adventures.js';
 
 const HINT_CLASS = ['', 'talk', 'use', 'door', 'use', 'serve'];
 const HINT_ICON = ['hand', 'voice', 'hand', 'door', 'sparkle', 'plate'];
@@ -26,9 +28,15 @@ export class Hud {
     this.farm.onclick = () => openHarvestGuide(app);
     this.pond = document.querySelector('#pond-reminder');
     this.pond.onclick = () => openPondGuide(app);
+    this.friends = document.querySelector('#friends-reminder');
+    this.friends.onclick = () => openFriendsGuide(app);
+    this.adventure = document.querySelector('#adventure-reminder');
+    this.adventure.onclick = () => openAdventureGuide(app);
     this.refreshFarm();
     this.refreshPond();
     this.refreshRequest();
+    this.refreshFriends();
+    this.refreshAdventure();
     this.hint = -1;
     document.querySelector('#btn-menu').onclick = () => app.pauseToMenu();
     document.querySelector('#btn-map').onclick = () => openMap(app);
@@ -58,6 +66,19 @@ export class Hud {
       this.request.textContent = this.owner.requestIcon;
       this.request.setAttribute('aria-label', t(`help.${id}`));
     }
+  }
+
+  refreshFriends() {
+    const [friend, clue] = friendStatus(this.app);
+    this.friends.hidden = friend === '-' && clue === '-';
+    this.friends.textContent = clue === '-' ? '♥' : '🔎';
+    this.friends.setAttribute('aria-label', t(clue === '-' ? 'friends.guide' : 'friends.seek.title'));
+  }
+
+  refreshAdventure() {
+    const state = adventureState(this.app);
+    this.adventure.hidden = !state;
+    if (state) this.adventure.setAttribute('aria-label', t(`adventure.${state.id}.title`));
   }
 
   showRequest() {

@@ -6,6 +6,7 @@
       "creator": "alys",
       "source": "https://commons.wikimedia.org/wiki/File:Hen_announcing_shes_lain_an_egg.ogg",
       "license": "Public Domain",
+      "licenseURL": "https://commons.wikimedia.org/wiki/File:Hen_announcing_shes_lain_an_egg.ogg#Licensing",
       "original": "Hen announcing shes lain an egg.ogg",
       "volume": 0.78,
       "loop": false,
@@ -1599,9 +1600,18 @@
     "home": "ambience.home.bed",
     "bakery": "ambience.bakery.bed",
     "school": "ambience.school.bed",
-    "clinic": "ambience.clinic.bed"
+    "clinic": "ambience.clinic.bed",
+    "market": "ambience.clinic.bed",
+    "library": "ambience.school.bed",
+    "workshop": "ambience.home.bed",
+    "farmyard": "ambience.garden.bed",
+    "pond": "ambience.playground.bed",
+    "nature_trail": "ambience.garden.bed"
   },
   "accents": {
+    "farmyard": ["animals.hen.cluck", "animals.duck.quack-1", "animals.sheep.bleat-1"],
+    "pond": ["animals.frog.croak", "animals.duck.quack-2"],
+    "nature_trail": ["animals.bird.goldfinch-1", "animals.bird.goldfinch-4", "ambience.garden.leaves"],
     "town": [
       "animals.bird.goldfinch-1",
       "animals.bird.goldfinch-4"
@@ -1622,7 +1632,10 @@
   },
   "zones": {
     "garden": 196,
-    "playground": 198
+    "playground": 198,
+    "farmyard": 155,
+    "pond": 168,
+    "nature_trail": 226
   },
   "fountain": {
     "id": "ambience.fountain.basin",

@@ -4,6 +4,7 @@
 #   visual x0 y0 x1 y1     sprite box (must match PROP_ART in web/scripts/art/environment.js;
 #                          checked by /dev/lab.html)
 #   solid <shape>          physical ground shape; any number; none = never blocks
+#   tap <shape>            clickable area (default: the visual box)
 #   use <shape>            where the child's feet must be to use it
 #                          (default: the solid shapes' bounds grown by 24)
 #   sort <dy>              depth-sort ground line (default: middle of the solid shapes)
@@ -32,6 +33,7 @@ kind house_school    7 3 enter:school
 kind house_clinic    7 3 enter:clinic
   visual -175 -339 175 10
   solid rect -164 -144 164 -4
+  tap rect -42 -144 42 18
 # trees: trunk only (canopy overhangs, walk under/behind it)
 kind tree_round      1 1 -
   visual -91 -198 91 9
@@ -257,3 +259,158 @@ kind farm_yard 2 1 farm_yard
 kind fishing_spot 1 1 fishing
   visual -25 -42 25 7
   use rect -40 -32 36 31
+
+kind hiding_spot 1 1 hiding_spot
+  visual -24 -40 24 4
+  use rect -34 -46 34 21
+
+kind picnic_fruit 1 1 adventure_collect
+  visual -24 -31 24 5
+  use rect -34 -33 34 25
+
+kind picnic_pack 1 1 adventure_pack
+  visual -26 -48 26 4
+  use rect -36 -44 36 24
+
+kind pond_picnic 1 1 adventure_share
+  visual -28 -30 28 6
+  use rect -39 -40 39 25
+
+# Little Town Market
+kind house_market 5 3 enter:market
+  visual -134 -188 134 3
+  solid rect -114 -144 114 -4
+
+kind market_apples 1 1 adventure_collect
+  visual -24 -31 24 4
+  use rect -34 -33 34 25
+
+kind market_carrots 1 1 adventure_collect
+  visual -24 -31 24 4
+  use rect -34 -33 34 25
+
+kind market_tomatoes 1 1 adventure_collect
+  visual -24 -31 24 4
+  use rect -34 -33 34 25
+
+kind market_sort 3 1 adventure_sort
+  visual -69 -60 69 4
+  solid rect -64 -24 64 -3
+  use rect -67 -28 67 34
+
+kind market_display 3 1 -
+  visual -69 -60 69 4
+  solid rect -64 -24 64 -3
+
+kind market_delivery 2 1 adventure_deliver
+  visual -48 -62 48 4
+  solid rect -43 -27 43 -3
+  use rect -49 -30 49 33
+
+# Butterfly Nature Trail
+kind trail_gate 1 1 -
+  visual -28 -57 28 4
+  solid rect -22 -14 22 -4
+
+kind trail_bridge 2 1 -
+  visual -55 -47 55 4
+
+kind trail_orange 1 1 adventure_observe
+  visual -30 -59 30 4
+  use rect -38 -47 38 31
+
+kind trail_blue 1 1 adventure_observe
+  visual -30 -59 30 4
+  use rect -38 -47 38 31
+
+kind trail_yellow 1 1 adventure_observe
+  visual -30 -59 30 4
+  use rect -38 -47 38 31
+
+kind trail_bird 1 1 trail:bird
+  visual -26 -79 26 4
+  solid circle 0 -8 11
+  use rect -42 -42 42 37
+
+kind trail_flower 1 1 trail:flower
+  visual -30 -44 30 4
+  use rect -36 -32 36 30
+
+kind trail_leaf 1 1 trail:leaf
+  visual -21 -18 21 4
+  use rect -34 -25 34 21
+
+kind house_library 5 3 enter:library
+  visual -132 -199 132 4
+  solid rect -115 -144 115 -4
+  tap rect -37 -124 37 19
+
+kind library_books 3 1 library
+  visual -73 -85 73 4
+  solid rect -66 -28 66 -4
+  use rect -70 -27 70 36
+
+kind library_cart 2 1 library_shelf
+  visual -47 -52 47 4
+  solid rect -38 -25 38 -3
+  use rect -45 -28 45 32
+
+kind library_rug 3 2 -
+  visual -72 -95 72 4
+
+kind library_bookcase 2 1 library
+  visual -52 -114 52 5
+  solid rect -43 -25 43 -4
+  use rect -48 -27 48 34
+
+# Happy Hands Workshop
+kind house_workshop 5 2 enter:workshop
+  visual -124 -176 124 4
+  solid rect -110 -96 110 -4
+  tap rect -41 -112 41 16
+
+kind workshop_bench 3 1 workshop
+  visual -70 -79 70 4
+  solid rect -65 -29 65 -4
+  use rect -71 -31 71 34
+
+kind workshop_parts 2 1 -
+  visual -48 -60 48 4
+  solid rect -43 -26 43 -4
+
+kind boat_launch 1 1 boat_launch
+  visual -86 -66 31 8
+  tap rect -18 -54 31 8
+  solid circle 8 -10 8
+  use rect -18 -34 39 33
+
+# Stage 9J activity stations
+kind mini_garden 1 1 minigame:garden_jobs
+  visual -23 -45 23 4
+  solid circle 0 -7 7
+  use rect -34 -31 34 28
+
+kind mini_nature 1 1 minigame:nature_pairs
+  visual -23 -45 23 4
+  solid circle 0 -7 7
+  use rect -34 -31 34 28
+
+kind mini_leader 1 1 minigame:follow_leader
+  visual -23 -45 23 4
+  solid circle 0 -7 7
+  use rect -34 -31 34 28
+
+kind mini_music 1 1 minigame:copy_tune
+  visual -27 -46 27 4
+  solid rect -22 -22 22 -3
+  use rect -34 -26 34 30
+
+kind mini_grocery 1 1 minigame:basket_count
+  visual -25 -43 25 4
+  solid ellipse 0 -9 17 7
+  use rect -34 -30 34 29
+
+kind mini_laundry 1 1 minigame:laundry_sort
+  visual -25 -40 25 4
+  solid ellipse 0 -9 17 7
+  use rect -34 -28 34 28

@@ -168,7 +168,7 @@ try {
   const foleyRecording = get('foley-recording');
   const musicTrack = get('music-track');
   const names = {
-    cat: 'Domestic cat', cow: 'Cow', dog: 'Dog', duck: 'Duck', sheep: 'Sheep', pig: 'Pig',
+    cat: 'Domestic cat', hen: 'Hen', cow: 'Cow', dog: 'Dog', duck: 'Duck', sheep: 'Sheep', pig: 'Pig',
     frog: 'Pig frog', bird: 'European goldfinch', horse: 'Horse', owl: 'Tawny owl',
     bee: 'Honeybee', fish: 'Fishbowl', rabbit: 'Rabbit', chick: 'Chick',
   };
@@ -194,7 +194,7 @@ try {
     paintPortrait(get('portrait'), picture);
     get('profile').textContent = `${species} · ${age} · ${personality}. ${delivery} ${emotions}. ${pronunciation} ${source || 'Casting pending.'}`;
     const previous = lineSelect.selectedOptions[0]?.dataset.key;
-    lines = manifest.voices.filter((entry) => entry.character === id && entry.language === language.value);
+    lines = reviewVoices.filter((entry) => entry.character === id && entry.language === language.value);
     addOptions(lineSelect, lines.map((entry) => [entry.id, `${entry.emotion} · ${entry.key}`]));
     lines.forEach((entry, index) => { lineSelect.options[index].dataset.key = entry.key; });
     const initial = lines.find((entry) => entry.key === previous)
@@ -206,7 +206,7 @@ try {
   function refreshAnimal() {
     selectedAnimal = soundscape.assets[variation.value];
     get('old-animal').hidden = species.value !== 'cat';
-    get('new-animal').textContent = selectedAnimal.review === 'approved' ? 'Play approved cat sound' : 'Play recording';
+    get('new-animal').textContent = 'Play recording';
     showSource(get('animal-source'), selectedAnimal);
   }
 
@@ -246,11 +246,15 @@ try {
     showFoleySource();
   };
 
-  addOptions(character, profiles.map(({ id, name }) => [id, name]));
-  const requestedVoice = new URLSearchParams(location.search).get('voice');
-  if (profiles.some(({ id }) => id === requestedVoice)) character.value = requestedVoice;
+  const query = new URLSearchParams(location.search);
+  const stage = query.get('stage') === '9K' ? '9K' : null;
+  const reviewVoices = stage ? manifest.voices.filter(entry => entry.stage === stage) : manifest.voices;
+  const reviewProfiles = stage ? profiles.filter(profile => reviewVoices.some(entry => entry.character === profile.id)) : profiles;
+  addOptions(character, reviewProfiles.map(({ id, name }) => [id, name]));
+  const requestedVoice = query.get('voice');
+  if (reviewProfiles.some(({ id }) => id === requestedVoice)) character.value = requestedVoice;
   addOptions(species, Object.entries(names));
-  const backgrounds = [...Object.values(soundscape.beds), soundscape.fountain.id, 'ambience.garden.leaves'];
+  const backgrounds = [...new Set([...Object.values(soundscape.beds), soundscape.fountain.id, 'ambience.garden.leaves'])];
   addOptions(environment, backgrounds.map((id) => [id, soundscape.assets[id].label]));
   addOptions(foleyCategory, [...foleyGroups.keys()].map((group) => [group, group]));
   addOptions(musicTrack, MUSIC_TRACKS.map((name) => [name, name[0].toUpperCase() + name.slice(1)]));

@@ -34,14 +34,19 @@ function context(c,w,h,z) {
 el('body').onchange = () => {
   el('walk-demo').href = 'lab.html?walk&body=' + el('body').value;
 };
-for (const id of Object.keys(NPC)) el('npc-review').add(new Option(id[0].toUpperCase()+id.slice(1),id));
+const friends = ['sophie', 'noah', 'amelia', 'clara', 'hazel', 'workshop_beaver'];
+for (const id of [...Object.keys(NPC), ...friends]) el('npc-review').add(new Option(id === 'workshop_beaver' ? 'Toby the Beaver' : id[0].toUpperCase()+id.slice(1),id));
 el('npc-review').value = 'benny';
 function npcTiming(action) {
-  if (el('npc-review').value === 'mimi' && Number(action) === 9) return [12,8];
-  if (el('npc-review').value === 'benny' && bearTiming[action]) return bearTiming[action];
+  const id = el('npc-review').value;
+  if (['clara', 'hazel', 'workshop_beaver'].includes(id) && Number(action) === 9) return [16,12];
+  if (id === 'mimi' && Number(action) === 9) return [12,8];
+  if (id === 'benny' && bearTiming[action]) return bearTiming[action];
+  if (friends.includes(id) && friendTiming[action]) return friendTiming[action];
   return ({0:[2,2],1:[8,12],2:[2,6],5:[2,4],6:[2,5],9:[2,3],10:[2,2]})[action];
 }
 const bearTiming = {0: [2,2], 1: [8,12], 2: [2,6], 6: [8,9], 9: [4,5]};
+const friendTiming = {0: [16,8], 1: [16,24], 2: [12,8], 6: [12,10], 9: [12,8]};
 let bearTime = 0;
 let elapsed = 0, previous, paused = false;
 el('pause').onclick = () => {

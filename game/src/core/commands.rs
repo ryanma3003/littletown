@@ -202,6 +202,12 @@ impl Game {
             ("farm", _) => self.farm_command(a, b, out),
             ("farm_care", _) => self.farm_care_command(a, b, out),
             ("pond", _) => self.pond_command(a, b, out),
+            ("friends", _) => self.friend_command(a, b, out),
+            ("adventure", _) => self.adventure_command(a, b, c, out),
+            ("trail", _) => self.trail_command(a, b, out),
+            ("library", _) => self.library_command(a, b, c, out),
+            ("workshop", _) => self.workshop_command(a, b, c, out),
+            ("minigame", _) => self.mini_command(a, b, out),
             ("puzzle", "start") => match crate::education::learning::Category::parse(b) {
                 Some(cat) => {
                     let practice = self.progress.value(cat.counter());

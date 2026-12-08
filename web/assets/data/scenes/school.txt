@@ -29,3 +29,5 @@ prop kid_desk 6 7
 prop kid_desk 9 7
 prop letter_board 13 7
 prop plant_pot 1 9
+
+prop mini_music 11 8

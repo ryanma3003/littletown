@@ -342,7 +342,78 @@ export function rigFor(dir, anim, frame, b = CHILD, resident = false) {
   };
   const workPose = () => {
     const W = b.work;
-    if (W === 'knead') {
+    if (W === 'study') {
+      const lift = (1 - Math.cos((frame % 12) / 12 * TAU)) * .5;
+      const lowered = shY + 13 * s, raised = hY + 2.2 * s;
+      const y = lowered + (raised - lowered) * lift;
+      if (side) {
+        // The far arm stays behind the torso. The visible hand raises the binoculars.
+        setHands({ x: torsoX, y: restY }, { x: (9.5 + 3 * lift) * s, y }, 'back', 'over');
+        elbows[0] = { x: -3.8 * s, y: shY + 11 * s };
+        elbows[1] = { x: (2 + 7 * lift) * s, y: shY + (15 - 13 * lift) * s };
+        handPoses[1] = 'grip';
+      } else {
+        const pass = up ? 'back' : 'over';
+        setHands({ x: -5.5 * s, y }, { x: 5.5 * s, y }, pass, pass);
+        handPoses.fill('grip');
+      }
+      headDY += (1 - lift) * 1.2 * s;
+      if (!up) R.prop = { kind: 'binoc', followsGrip: true };
+    } else if (W === 'hold_ball' || W === 'sketch') {
+      const lift = (1 - Math.cos((frame % 12) / 12 * TAU)) * .5;
+      const centre = side ? 13 * s : 0;
+      const y = shY + (15 - 3 * lift) * s;
+      const span = (side ? 2.6 : 4.2) * s;
+      const pass = up ? 'back' : 'front';
+      const x = W === 'sketch' && !side ? 4 * s : centre;
+      if (W === 'sketch' && side) {
+        // In profile the far arm rests behind the dress while the near hand draws.
+        setHands({ x: -3 * s, y: restY }, { x: (11.5 + 4 * lift) * s, y }, 'back', 'front');
+        elbows[0] = { x: -3.8 * s, y: shY + 11 * s };
+        elbows[1] = { x: 1.8 * s, y: y + (6 - lift) * s };
+        handPoses[1] = 'grip';
+      } else {
+        setHands({ x: x - span, y: y + (W === 'sketch' ? 3 : 0) * s },
+          { x: x + span + (W === 'sketch' ? 5 * lift * s : 0), y }, pass, pass);
+      }
+      headDY += lift * 1.2 * s;
+      if (W === 'hold_ball') R.prop = { kind: 'ball', x, y: y - 3 * s, abs: true };
+      if (W === 'sketch') R.prop = { kind: 'brush', profileGrip: side };
+    } else if (W === 'fit_block') {
+      const fit = (1 - Math.cos(frame % 16 * TAU / 16)) * .5;
+      const y = shY + (14 - 6 * fit) * s;
+      if (side) {
+        setHands({ x: torsoX, y: restY }, { x: (13 + 3 * fit) * s, y }, 'back', 'front');
+        elbows[1] = { x: 5 * s, y: shY + 16 * s };
+      } else {
+        setHands({ x: -7 * s, y }, { x: 7 * s, y }, up ? 'back' : 'front', up ? 'back' : 'front');
+      }
+      headDY += 1.5 * fit * s;
+      if (!up) R.prop = { kind: 'workshop_block' };
+    } else if (W === 'shelve_book') {
+      const lift = (1 - Math.cos(frame % 16 * TAU / 16)) * .5;
+      const y = shY + (13 - 6 * lift) * s;
+      if (side) {
+        setHands({ x: torsoX, y: restY }, { x: (13 + 3 * lift) * s, y }, 'back', 'front');
+        elbows[1] = { x: 4 * s, y: shY + 16 * s };
+      } else {
+        setHands({ x: -6 * s, y }, { x: 6 * s, y }, up ? 'back' : 'front', up ? 'back' : 'front');
+      }
+      headDY += lift * 1.6 * s;
+      if (!up) R.prop = { kind: 'library_book' };
+    } else if (W === 'arrange_produce') {
+      const lift = (1 - Math.cos(frame % 16 * TAU / 16)) * .5;
+      // Slot 0 is Clara's left arm from behind or when it is the far arm.
+      const grip = up || d === 2 ? 0 : 1;
+      const facing = up ? -1 : 1;
+      const x = (side ? 16 + 3 * lift : 23 + lift) * s * facing;
+      hand[grip] = { x, y: shY + (15 - 9 * lift) * s };
+      elbows[grip] = { x: (side ? 5 : 14) * s * facing, y: shY + 17 * s };
+      layer[grip] = grip === 0 ? 'back' : 'over';
+      handPoses[grip] = 'fruit-cradle';
+      headDY += 1.4 * lift * s;
+      R.prop = { kind: 'market_apple', grip };
+    } else if (W === 'knead') {
       bob = f ? 1 * s : 0;
       const dy = shY + 13 * a;
       if (side) { setHands({ x: 14 * a, y: dy - 3 * s + f * 1.5 * s }, { x: 10 * a, y: dy - 2.5 * s + f * 1.5 * s }, 'back', 'front'); R.prop = { kind: 'dough', x: 12 * a, y: dy, sq: f }; }
@@ -598,7 +669,7 @@ export function rigFor(dir, anim, frame, b = CHILD, resident = false) {
     }
     const casting = R.prop?.kind === 'rod' && i === R.prop.grip;
     const speaking = name === 'interact' && b.work === 'rod';
-    const seamlessSleeve = !up && (casting || (i === 1 && name === 'work' && b.work === 'check_crop'));
+    const seamlessSleeve = !up && (casting || (handPoses[i] === 'fruit-cradle' && layer[i] === 'over') || (i === 1 && name === 'work' && b.work === 'check_crop'));
     const bend = casting || (speaking && side && i === 1) ? { x: up ? .3 : -.3, y: 1 } : outward(i);
     const el = elbows[i] ? { x: elbows[i].x + torsoX, y: elbows[i].y + ub } : elbowFor(S, H, b.armLen, bend);
     return { sh: S, hand: H, el, layer: layer[i], seamlessSleeve, handPose: handPoses[i] };
@@ -1813,14 +1884,51 @@ function paintProp(ctx, R, stage, D) {
         ctx.fill();
       }
     }
-  } else if (P.kind === 'binoc' && stage === 'top') {
+  } else if (P.kind === 'workshop_block' && stage === 'mid') {
+    const x = R.side ? h1.x + 3 * s : (h0.x + h1.x) / 2;
+    const y = h1.y - 3 * s;
+    const w = R.side ? 10 : 18;
+    blob(ctx, () => rr(ctx, x - w * s / 2, y - 5 * s, w * s, 8 * s, 1.4 * s),
+      '#d7ac77', { lw: 1.05 * s });
+    line(ctx, () => {
+      ctx.moveTo(x - (w / 2 - 2) * s, y - 2.8 * s);
+      ctx.lineTo(x + (w / 2 - 2) * s, y - 2.8 * s);
+    }, '#ebce98', .9 * s);
+  } else if (P.kind === 'library_book' && stage === 'mid') {
+    const x = R.side ? h1.x + 3 * s : (h0.x + h1.x) / 2;
+    const y = h1.y - 3.5 * s;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(R.side ? -.24 : .02);
+    const w = R.side ? 8 : 17;
+    blob(ctx, () => rr(ctx, -w * s / 2, -6 * s, w * s, 10.5 * s, 1.5 * s), '#8696b1', { lw: 1.05 * s });
+    line(ctx, () => { ctx.moveTo((-w / 2 + 1) * s, -4.7 * s); ctx.lineTo((w / 2 - 1.5) * s, -4.7 * s); }, '#f6eccf', 1.1 * s);
+    if (!R.side) blob(ctx, () => rr(ctx, -2.7 * s, -2 * s, 5.4 * s, 3 * s, .65 * s), '#efe0b9', { lw: .65 * s });
+    ctx.restore();
+  } else if (P.kind === 'market_apple' && stage === (P.grip === 0 ? 'under' : 'held')) {
+    const { hand } = R.arms[P.grip];
+    const x = hand.x + (R.up ? -1.2 : 1.2) * s, y = hand.y - 4 * s;
+    blob(ctx, () => {
+      ctx.moveTo(x, y - 2.9 * s);
+      ctx.bezierCurveTo(x - 5.2 * s, y - 5.5 * s, x - 5.4 * s, y + 1.4 * s, x - 2.7 * s, y + 3 * s);
+      ctx.quadraticCurveTo(x - 1.3 * s, y + 3.9 * s, x, y + 3 * s);
+      ctx.quadraticCurveTo(x + 1.5 * s, y + 3.9 * s, x + 2.8 * s, y + 2.9 * s);
+      ctx.bezierCurveTo(x + 5.4 * s, y + .8 * s, x + 5 * s, y - 5.4 * s, x, y - 2.9 * s);
+    }, '#d37d69', { lw: .9 * s, hl: .9 * s });
+    line(ctx, () => {
+      ctx.moveTo(x, y - 2.8 * s);
+      ctx.quadraticCurveTo(x - .3 * s, y - 4.2 * s, x + 1.4 * s, y - 5.6 * s);
+    }, '#6e7851', 1.1 * s);
+  } else if (P.kind === 'binoc' && stage === (P.followsGrip ? 'held' : 'top')) {
     if (R.up) return;
     const { x: hx, y: hy, r } = R.head, dk = '#7d6a8e';
     if (R.side) {
-      blob(ctx, () => rr(ctx, hx + 0.45 * r, hy - 0.15 * r, 9 * s, 6 * s, 2 * s), dk, { shade: 0.8 * s, hl: 0.8 * s });
-      blob(ctx, () => ell(ctx, hx + 0.45 * r + 9 * s, hy - 0.15 * r + 3 * s, 1.4 * s, 3 * s), '#bfe6f7', { shade: 0, hl: 0, lw: 1.4 });
+      const x = P.followsGrip ? h1.x - 4 * s : hx + 0.45 * r;
+      const y = P.followsGrip ? h1.y - 6 * s : hy - 0.15 * r;
+      blob(ctx, () => rr(ctx, x, y, 9 * s, 6 * s, 2 * s), dk, { shade: 0.8 * s, hl: 0.8 * s });
+      blob(ctx, () => ell(ctx, x + 9 * s, y + 3 * s, 1.4 * s, 3 * s), '#bfe6f7', { shade: 0, hl: 0, lw: 1.4 });
     } else {
-      const ey = hy + 0.05 * r;
+      const ey = P.followsGrip ? (h0.y + h1.y) * .5 - 3 * s : hy + 0.05 * r;
       blob(ctx, () => rr(ctx, hx - 2 * s, ey - 2 * s, 4 * s, 4 * s, 1 * s), dk, { shade: 0, hl: 0, lw: 1.4 });
       for (const g of [-1, 1]) {
         blob(ctx, () => circ(ctx, hx + g * 0.37 * r, ey, 3.8 * s), dk, { shade: 0.8 * s, hl: 0.8 * s });
@@ -1828,11 +1936,11 @@ function paintProp(ctx, R, stage, D) {
       }
     }
   } else if (P.kind === 'brush') {
-    if (stage === 'mid' && !R.up) {
+    if (stage === 'mid' && !R.up && !P.profileGrip) {
       const p = h0;
       blob(ctx, () => ell(ctx, p.x - 1 * s, p.y + 0.5 * s, 6 * s, 4 * s, -0.2), '#f3dcb9', { shade: 0.8 * s, hl: 0, lw: 1.8, pattern: () => { for (const [dx, dy, c] of [[-3, -1, PAL.red], [0, -2, PAL.blue], [2.5, 0, PAL.yellow], [-1, 1.8, PAL.green]]) { ctx.beginPath(); circ(ctx, p.x - 1 * s + dx * s, p.y + 0.5 * s + dy * s, 1.1 * s); ctx.fillStyle = c; ctx.fill(); } } });
     }
-    if (stage === 'top') {
+    if (stage === (P.profileGrip ? 'mid' : 'top')) {
       const p = h1, tx = p.x + (R.up ? 2 : 4) * s, ty = p.y - 8 * s;
       limb(ctx, () => { ctx.moveTo(p.x - 1 * s, p.y + 2.5 * s); ctx.lineTo(tx, ty); }, 1.8 * s, '#c99a72', 1.3);
       blob(ctx, () => ell(ctx, tx + 0.5 * s, ty - 1.5 * s, 1.5 * s, 2.4 * s, 0.4), PAL.pink, { shade: 0, hl: 0, lw: 1.3 });
@@ -2015,11 +2123,10 @@ function otterVest(ctx, R) {
 }
 
 
-// Draw faces on the head joint so the neck, jaw, eyes, hair, and hats share the pose.
-function sculptedHead(ctx, R, D) {
+// Connect the moving head joint to the shoulders.
+function paintResidentNeck(ctx, R, skin) {
   const { x, y, r } = R.head;
   const pivotY = R.shoulderY + 2 * R.s;
-  const skin = D.sp.fur;
   const neckX = R.torsoX + (R.side ? R.torsoW * 0.04 : 0);
   const headBase = y + r * 0.63;
   blob(ctx, () => {
@@ -2029,7 +2136,11 @@ function sculptedHead(ctx, R, D) {
     ctx.quadraticCurveTo(neckX + 3.6 * R.s, pivotY - 3, x + r * 0.26, headBase);
     ctx.closePath();
   }, skin, { shade: .7, hl: 0 });
+  return { neckX, headBase };
+}
 
+function sculptedHead(ctx, R, D) {
+  const { neckX, headBase } = paintResidentNeck(ctx, R, D.sp.fur);
   ctx.save();
   ctx.translate(neckX, headBase);
   ctx.rotate(R.headTilt || 0);
@@ -2084,33 +2195,35 @@ function paintTownProfile(ctx, R, look) {
     }, dark(beard, .19), .035);
   }
 
-  const tuft = look.tuft ? R.sway * .035 : 0;
-  blob(ctx, () => {
-    ctx.moveTo(-.58, .56);
-    ctx.bezierCurveTo(-1.12, .50, -1.23, -.56, -.79, -.91);
-    ctx.quadraticCurveTo(-.71, -1.10, -.52, -.99);
-    ctx.quadraticCurveTo(-.48, -1.26, -.21, -1.20);
-    ctx.quadraticCurveTo(-.25 + tuft, -1.38, .02 + tuft, -1.27);
-    ctx.quadraticCurveTo(.24, -1.30, .39, -1.106);
-    ctx.quadraticCurveTo(.73, -1.17, .817, -.896);
-    ctx.quadraticCurveTo(1.0, -.82, .89, -.655);
-    ctx.quadraticCurveTo(.75, -.54, .62, -.67);
-    ctx.quadraticCurveTo(.53, -.46, .25, -.34);
-    ctx.quadraticCurveTo(.19, -.48, .18, -.56);
-    ctx.quadraticCurveTo(.02, -.39, -.02, -.16);
-    ctx.quadraticCurveTo(-.15, -.02, -.29, -.085);
-    ctx.quadraticCurveTo(-.41, -.05, -.39, .13);
-    ctx.quadraticCurveTo(-.48, .26, -.58, .56);
-    ctx.closePath();
-  }, hairColor, { shade: .078, hl: .085, lw: .062 });
-  line(ctx, () => {
-    ctx.moveTo(-.90, -.21);
-    ctx.quadraticCurveTo(-.85, -.65, -.53, -.78);
-    ctx.moveTo(-.44, -.57);
-    ctx.quadraticCurveTo(-.25, -.88, -.06 + tuft, -.92);
-    ctx.moveTo(.16, -.72);
-    ctx.quadraticCurveTo(.38, -.94, .57, -.87);
-  }, light(hairColor, beard ? .42 : .22), .044);
+  if (!look.hairstyle) {
+    const tuft = look.tuft ? R.sway * .035 : 0;
+    blob(ctx, () => {
+      ctx.moveTo(-.58, .56);
+      ctx.bezierCurveTo(-1.12, .50, -1.23, -.56, -.79, -.91);
+      ctx.quadraticCurveTo(-.71, -1.10, -.52, -.99);
+      ctx.quadraticCurveTo(-.48, -1.26, -.21, -1.20);
+      ctx.quadraticCurveTo(-.25 + tuft, -1.38, .02 + tuft, -1.27);
+      ctx.quadraticCurveTo(.24, -1.30, .39, -1.106);
+      ctx.quadraticCurveTo(.73, -1.17, .817, -.896);
+      ctx.quadraticCurveTo(1.0, -.82, .89, -.655);
+      ctx.quadraticCurveTo(.75, -.54, .62, -.67);
+      ctx.quadraticCurveTo(.53, -.46, .25, -.34);
+      ctx.quadraticCurveTo(.19, -.48, .18, -.56);
+      ctx.quadraticCurveTo(.02, -.39, -.02, -.16);
+      ctx.quadraticCurveTo(-.15, -.02, -.29, -.085);
+      ctx.quadraticCurveTo(-.41, -.05, -.39, .13);
+      ctx.quadraticCurveTo(-.48, .26, -.58, .56);
+      ctx.closePath();
+    }, hairColor, { shade: .078, hl: .085, lw: .062 });
+    line(ctx, () => {
+      ctx.moveTo(-.90, -.21);
+      ctx.quadraticCurveTo(-.85, -.65, -.53, -.78);
+      ctx.moveTo(-.44, -.57);
+      ctx.quadraticCurveTo(-.25, -.88, -.06 + tuft, -.92);
+      ctx.moveTo(.16, -.72);
+      ctx.quadraticCurveTo(.38, -.94, .57, -.87);
+    }, light(hairColor, beard ? .42 : .22), .044);
+  }
 
   blob(ctx, () => ell(ctx, -.31, .145, .185, .224, -.31), skin, { shade: .048, hl: .045, lw: .057 });
   line(ctx, () => {
@@ -2151,6 +2264,7 @@ function paintTownProfile(ctx, R, look) {
     }, '#654035', .049);
   }
   ctx.restore();
+  if (look.hairstyle) paintHair(ctx, R, look, 'front');
 }
 
 function paintTownHumanHead(ctx, R, look) {
@@ -2298,7 +2412,190 @@ function paintOtterHead(ctx, R, sp) {
   paintMouth(ctx, R, 'w', x + (side ? .91 * r : 0), y + (.55 + jaw * .45) * r);
 }
 
+function childFriend({ scale = 1, skin, hair, hairColor, top, bottom, shoes, dress = false, trim, work, neck = false }) {
+  const shirt = { color: top, collar: true, sleeve: { len: .45, cuff: true, cuffColor: trim } };
+  return {
+    procedural: true, top: -84 * scale, neck,
+    gait: { bounce: .8, sway: 1.55, lift: 6.2, arms: .7 },
+    build: mkBuild({ s: scale, headR: 13.8, headY: neck ? -61 : -62, shoulderY: -46, hipY: -22,
+      torsoW: 19, hipW: 18, legGap: 3.9, legW: 5.9, armW: 4.9, armLen: 19, smoothPose: true,
+      wave: { upper: 1.06, forearm: 2.65 }, work }),
+    human: { skin, hairstyle: hair, hairColor, eyes: 'round', expression: 'smile', hat: 'none' },
+    sp: { fur: skin }, sleeve: topSleeve(shirt),
+    footwear: { color: shoes, boot: false },
+    trousers: dress ? null : { color: bottom, cuff: trim },
+    torso: (ctx, R) => {
+      paintTopGarment(ctx, R, shirt);
+      if (dress) paintDressBody(ctx, R, { color: bottom, straps: true, len: 6.5, flare: 4, sash: trim });
+    },
+  };
+}
+
+const marketShirt = { color: '#e2a267', collar: true, sleeve: { len: .46, cuff: true, cuffColor: '#f4d2a2' } };
+
+function hazelHead(ctx, R) {
+  const { x, y, r } = R.head;
+  const { side, up } = R;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(r, r);
+  const quills = side
+    ? [[.57,-.71],[.29,-1.12],[-.09,-1.07],[-.46,-1.25],[-.64,-.97],[-1.05,-1.04],[-.98,-.67],[-1.31,-.70],[-1.21,-.33],[-1.43,-.19],[-1.26,.09],[-1.36,.35],[-1.08,.49],[-1.09,.78],[-.70,.75],[-.46,.93],[.29,.80]]
+    : [[.95,.61],[1.14,.32],[1.27,.06],[1.09,-.17],[1.24,-.47],[.96,-.53],[.98,-.89],[.64,-.82],[.54,-1.15],[.23,-1.03],[0,-1.26],[-.24,-1.04],[-.55,-1.15],[-.65,-.83],[-.97,-.89],[-.97,-.53],[-1.23,-.47],[-1.10,-.17],[-1.27,.06],[-1.12,.34],[-.93,.64],[-.51,.86],[.52,.86]];
+  blob(ctx, () => {
+    const last = quills.at(-1), first = quills[0];
+    ctx.moveTo((last[0] + first[0]) / 2, (last[1] + first[1]) / 2);
+    for (let i = 0; i < quills.length; i++) {
+      const [px, py] = quills[i], [nx, ny] = quills[(i + 1) % quills.length];
+      ctx.quadraticCurveTo(px, py, (px + nx) / 2, (py + ny) / 2);
+    }
+    ctx.closePath();
+  }, '#77564d', { lw: .076, hl: .065, shade: .12 });
+  for (const [px, py, dx] of (side ? [[-.97,-.39,.19],[-.7,.11,.18],[-.77,-.68,.19],[-.30,-.79,.15]]
+    : [[-.74,-.55,.14],[-.29,-.83,.13],[.17,-.83,.14],[.58,-.56,.15],...(up ? [[-.45,.10,.16],[.15,.24,.15],[.57,.13,.16]] : [])])) {
+    line(ctx, () => { ctx.moveTo(px, py); ctx.quadraticCurveTo(px + dx * .2, py + .12, px + dx, py + .22); }, '#9b7362', .055);
+  }
+  if (!up) {
+    const coat = '#dfb68c';
+    if (side) {
+      blob(ctx, () => {
+        ctx.moveTo(-.49,-.56); ctx.bezierCurveTo(.00,-.79,.69,-.67,.86,-.11);
+        ctx.quadraticCurveTo(.97,.13,1.22,.28);
+        ctx.quadraticCurveTo(1.35,.44,1.02,.57);
+        ctx.bezierCurveTo(.78,.91,-.17,1.00,-.52,.59);
+        ctx.quadraticCurveTo(-.80,.15,-.49,-.56); ctx.closePath();
+      }, coat, { lw: .066, hl: .06, shade: .08 });
+    } else {
+      blob(ctx, () => {
+        ctx.moveTo(-.79,.15); ctx.bezierCurveTo(-.8,-.21,-.58,-.68,0,-.60);
+        ctx.bezierCurveTo(.58,-.68,.8,-.21,.79,.15);
+        ctx.bezierCurveTo(.96,.56,.58,.99,0,.98);
+        ctx.bezierCurveTo(-.58,.99,-.96,.56,-.79,.15); ctx.closePath();
+      }, coat, { lw: .066, hl: .06, shade: .08 });
+    }
+    for (const ex of (side ? [-.49] : [-.69, .69])) {
+      blob(ctx, () => ell(ctx, ex, -.45, .20, .22, ex * .35), coat, { lw: .066, hl: .03, shade: .05 });
+      blob(ctx, () => ell(ctx, ex, -.45, .10, .12, ex * .35), '#bc8b79', { lw: 0, hl: 0 });
+    }
+    const nose = side ? 1.11 : 0;
+    blob(ctx, () => ell(ctx, nose, .34, .14, .10, .04), '#554048', { lw: .04, hl: .045 });
+    for (const ex of (side ? [.47] : [-.38, .38])) {
+      blob(ctx, () => ell(ctx, ex, .02, .086, .121), '#4a3541', { lw: 0, hl: .045 });
+      line(ctx, () => circ(ctx, ex, .035, .225), '#805e65', .055);
+      blob(ctx, () => ell(ctx, ex + (side ? .01 : .09), .35, .11, .07), '#d09280', { lw: 0, hl: 0 });
+    }
+    if (!side) line(ctx, () => { ctx.moveTo(-.155,.026); ctx.quadraticCurveTo(0,-.04,.155,.026); }, '#805e65', .053);
+    if (R.mouth === 'open') blob(ctx, () => ell(ctx, side ? .90 : 0, .57, .17, .11), '#6c454c', { lw: 0, hl: 0 });
+    else line(ctx, () => { ctx.moveTo(nose - .19,.53); ctx.quadraticCurveTo(nose - .05,.68,nose + .11,.51); }, '#734d55', .055);
+  }
+  ctx.restore();
+}
+
+function beaverTail(ctx, R) {
+  const { s, side, up } = R;
+  const rootX = R.torsoX + (side ? -6 : up ? 2 : -5) * s;
+  const rootY = R.hipY + 1.5 * s;
+  const angle = (up ? .24 : Math.PI - .26) + R.wag * .09;
+  ctx.save();
+  ctx.translate(rootX, rootY);
+  ctx.rotate(angle);
+  ctx.scale((side ? 1 : up ? .82 : .58) * s, s);
+  const paddle = () => {
+    ctx.moveTo(-2, -2);
+    ctx.bezierCurveTo(5, -2, 9, -5.3, 16, -5.3);
+    ctx.bezierCurveTo(28, -5.3, 28, 5.7, 17, 5.7);
+    ctx.bezierCurveTo(9, 5.7, 4, 2.4, -2, 2.4);
+    ctx.closePath();
+  };
+  blob(ctx, paddle, '#876257', { lw: 1.15, hl: .6 });
+  ctx.beginPath();
+  paddle();
+  ctx.clip();
+  for (const k of [5, 10, 15, 20, 25]) line(ctx, () => {
+    ctx.moveTo(k - 3, -6); ctx.lineTo(k + 3, 6);
+    ctx.moveTo(k + 3, -6); ctx.lineTo(k - 3, 6);
+  }, '#a57a68', .72);
+  ctx.restore();
+}
+
+function beaverHead(ctx, R) {
+  const { x, y, r } = R.head;
+  const { side, up } = R;
+  ctx.save(); ctx.translate(x, y); ctx.scale(r, r);
+  for (const ex of (side ? [-.56] : [-.67, .67])) {
+    blob(ctx, () => circ(ctx, ex, -.67, .30), '#966954', { lw: .07, hl: .055 });
+    blob(ctx, () => circ(ctx, ex, -.67, .15), '#b78a72', { lw: 0 });
+  }
+  blob(ctx, () => {
+    ctx.moveTo(-.88,-.39); ctx.bezierCurveTo(-.71,-1.14,.71,-1.15,.91,-.38);
+    ctx.bezierCurveTo(1.13,.18,1.00,.67,.69,.81);
+    ctx.bezierCurveTo(.29,1.05,-.38,1.01,-.75,.75);
+    ctx.bezierCurveTo(-1.06,.55,-1.1,.01,-.88,-.39); ctx.closePath();
+  }, '#ae7e60', { lw: .065, hl: .085, shade: .13 });
+  if (!up) {
+    const nose = side ? .93 : 0;
+    blob(ctx, () => ell(ctx, side ? .69 : 0, .44, side ? .51 : .69, .36), '#dfbb91', { lw: .048, hl: .045, shade: .06 });
+    blob(ctx, () => ell(ctx, nose, .22, .20, .125), '#614741', { lw: .045, hl: .058 });
+    blob(ctx, () => rr(ctx, nose - .12, .51, .24, R.mouth === 'open' ? .28 : .20, .045),
+      '#fff0ce', { lw: .037, hl: 0 });
+    line(ctx, () => { ctx.moveTo(nose,.53); ctx.lineTo(nose,.69); }, '#a68770', .025);
+    for (const ex of (side ? [.52] : [-.41, .41])) {
+      blob(ctx, () => ell(ctx, ex, -.06, .087, .123), '#4f3c3a', { lw: 0, hl: .046 });
+      blob(ctx, () => ell(ctx, ex + (side ? .01 : .11), .33, .13, .067), '#c69177', { lw: 0 });
+    }
+    line(ctx, () => {
+      ctx.moveTo(nose - .26,.46); ctx.quadraticCurveTo(nose,.63,nose + .22,.44);
+    }, '#755349', .047);
+  }
+  ctx.restore();
+}
+
 const NPC_DEFS = {
+  workshop_beaver: {
+    procedural: true, top: -91, head: beaverHead, back: beaverTail, neck: true,
+    gait: { bounce: .68, sway: 1.18, lift: 5.9, arms: .55 },
+    build: mkBuild({ headR: 15.6, headY: -70, shoulderY: -52, hipY: -27, torsoW: 24,
+      hipW: 21, legGap: 4.5, legW: 6.2, armW: 5.5, armLen: 20, handR: 3.5, smoothPose: true,
+      work: 'fit_block', wave: { upper: 1.08, forearm: 2.67 } }),
+    sp: { fur: '#ae7e60', paw: '#ba8c6b' },
+    sleeve: { color: '#dfb47e', len: .47, cuff: true },
+    footwear: { color: '#78584c', boot: true },
+    trousers: { color: '#6e857d', cuff: '#9aa892' },
+    torso: (ctx, R) => overalls(ctx, R, '#dfb47e', '#6e857d'),
+  },
+  hazel: {
+    procedural: true, top: -86, head: hazelHead, neck: true,
+    gait: { bounce: .65, sway: 1.1, lift: 5.7, arms: .59 },
+    build: mkBuild({ headR: 15.3, headY: -65, shoulderY: -48, hipY: -24, torsoW: 21,
+      hipW: 19, legGap: 4, legW: 6.1, armW: 5.2, armLen: 18, handR: 3.25, smoothPose: true,
+      work: 'shelve_book', wave: { upper: 1.06, forearm: 2.67 } }),
+    sp: { fur: '#dcb28d', paw: '#d2a982' },
+    sleeve: { color: '#a8adc3', len: .44, cuff: true },
+    footwear: { color: '#7a6373', boot: false },
+    trousers: { color: '#a68b98', cuff: '#c7a9ac' },
+    torso: (ctx, R) => paintTopGarment(ctx, R, { color: '#a8adc3', collar: true }),
+  },
+  clara: {
+    procedural: true, neck: true, top: -105,
+    gait: { bounce: .67, sway: 1.24, lift: 6.5, arms: .58 },
+    build: mkBuild({ headR: 14.7, headY: -77, shoulderY: -61, hipY: -28, torsoW: 24,
+      hipW: 21, legGap: 4.7, legW: 6.9, armW: 5.4, armLen: 23, smoothPose: true,
+      work: 'arrange_produce', wave: { upper: 1.06, forearm: 2.72 } }),
+    human: { skin: '#bc805f', hairstyle: 'bun', hairColor: '#543b37', eyes: 'round', expression: 'smile', hat: 'none' },
+    sp: { fur: '#bc805f' }, sleeve: topSleeve(marketShirt),
+    footwear: { color: '#77534f', boot: false },
+    trousers: { color: '#7f7a8e', cuff: '#b1a4a4' },
+    torso: (ctx, R) => {
+      paintTopGarment(ctx, R, marketShirt);
+      paintDressBody(ctx, R, { color: '#749984', straps: true, len: 6.5, flare: 3.5, sash: '#eee0b8' });
+    },
+  },
+  sophie: childFriend({ scale: 1.02, skin: '#bf865b', hair: 'ponytail', hairColor: '#332b2a',
+    top: '#9eba9a', bottom: '#698f96', shoes: '#705b56', trim: '#d7dcc2', work: 'study', neck: true }),
+  noah: childFriend({ scale: .88, skin: '#e8ad84', hair: 'curly', hairColor: '#7b4b39',
+    top: '#e8ad62', bottom: '#7489a3', shoes: '#b2654d', trim: '#f4d7a6', work: 'hold_ball', neck: true }),
+  amelia: childFriend({ scale: .90, skin: '#f4c5a7', hair: 'bob', hairColor: '#573c39',
+    top: '#f5e3c9', bottom: '#ac8fbb', shoes: '#896487', trim: '#d4aec3', dress: true, work: 'sketch', neck: true }),
   leo: {
     prototype: true, top: -76,
     gait: { bounce: .78, sway: 1.6, lift: 7.9, arms: .59 },
@@ -2490,19 +2787,23 @@ function paintNpcRig(ctx, D, R, opt = {}) {
   }
   if (D.bottom) D.bottom(ctx, R);
   armPass(ctx, R, 'back', paw, D.sleeve);
+  if (D.neck) paintResidentNeck(ctx, R, D.human?.skin ?? sp.fur);
   blob(ctx, () => torsoPath(ctx, R), sp.fur, { shade: 2 * s });
   if (sp.belly && !R.up) blob(ctx, () => ell(ctx, R.torsoX + (R.side ? R.torsoW * 0.2 : 0), R.hipY - 6 * s, R.torsoW * (R.side ? 0.25 : 0.32), 6.5 * s), sp.muzzle, { shade: 0, hl: 0, lw: 0 });
   if (D.torso) D.torso(ctx, R);
   if (R.up) paintTail(ctx, R, sp);
   paintProp(ctx, R, 'mid', D);
   armPass(ctx, R, 'front', paw, D.sleeve);
-  if (D.prototype) sculptedHead(ctx, R, D);
+  if (D.head) D.head(ctx, R);
+  else if (D.prototype) sculptedHead(ctx, R, D);
+  else if (D.procedural && R.side) paintTownProfile(ctx, R, D.human);
   else if (D.human && R.side && R.resident) emmaProfile(ctx,R,D.human);
   else if (D.human) {
     layerHead(ctx, R, D.human.skin); layerFace(ctx, R, null, D.human); paintHair(ctx, R, D.human, 'front');
   } else if (R.resident && R.side) animalProfile(ctx,R,sp);
   else paintAnimalHead(ctx, R, sp);
   if (D.hat && !D.prototype) D.hat(ctx, R);
+  paintProp(ctx, R, 'held', D);
   armPass(ctx, R, 'over', paw, D.sleeve);
   paintProp(ctx, R, 'top', { paw });
   if (D.front) D.front(ctx, R);
@@ -2515,7 +2816,7 @@ export function paintNpc(ctx, id, dir, anim, frame) {
     return;
   }
   const def = NPC_DEFS[id], art = NPC[id];
-  if (!def || (!art && !def.prototype)) return;
+  if (!def || (!art && !def.prototype && !def.procedural)) return;
   if (dir === 4) {
     if (!art) return;
     const reference = bitmap('npc.' + id);
@@ -2537,6 +2838,46 @@ export function paintNpc(ctx, id, dir, anim, frame) {
   if (def.prototype && (anim === 7 || anim === 8)) pose.prop = { kind: 'crop' };
   paintNpcRig(ctx, def, pose, { noShadow: true });
   ctx.restore();
+}
+
+/** Noah's story pose, with the umbrella shaft anchored in his left hand. */
+export function paintNoahWithUmbrella(ctx, drawUmbrella) {
+  const def = NPC_DEFS.noah;
+  const R = rigFor(0, 0, 0, def.build, true);
+  const { s, head } = R;
+  const [right, left] = R.arms;
+  left.hand = { x: 18 * s, y: R.shoulderY - 1 * s };
+  left.el = { x: 14 * s, y: R.shoulderY + 12 * s };
+  left.layer = 'over';
+  left.handPose = 'grip';
+  left.seamlessSleeve = true;
+
+  // The free hand waves towards Amelia while the umbrella stays steady.
+  const mirror = ({ x, y }) => ({ x: -x, y });
+  const wave = waveArm(mirror(right.sh), mirror(right.hand), R.b.armLen, 5, R.b.wave);
+  Object.assign(right, { hand: mirror(wave.hand), el: mirror(wave.el),
+    handPose: wave.handPose, palmTurn: -wave.palmTurn, layer: 'over' });
+
+  drawUmbrella(ctx, left.hand, head.y - head.r - 3 * s);
+  paintNpcRig(ctx, def, R, { noShadow: true });
+}
+
+/** Pose a side-facing player and return the ball's contact point. */
+export function paintBallPartner(ctx, id, outfit, direction, reach) {
+  const { L, R } = id === 'player' ? storyPose(outfit, direction, 0, 0)
+    : { R: rigFor(direction, 0, 0, NPC_DEFS[id].build, true) };
+  const [far, near] = R.arms;
+  const { s, shoulderY, torsoX } = R;
+  // Keep the far arm close to the body in profile. The near arm leads the pass and catch.
+  far.hand = { x: torsoX, y: shoulderY + (17 - 3 * reach) * s };
+  far.el = { x: far.sh.x - 2 * s, y: shoulderY + 11 * s };
+  far.layer = 'back';
+  near.hand = { x: torsoX + (13 + 6 * reach) * s, y: shoulderY + (17 - 10 * reach) * s };
+  near.el = elbowFor(near.sh, near.hand, R.b.armLen, { x: -.35, y: 1 });
+  near.layer = 'over';
+  if (id === 'player') paintPlayerRig(ctx, L, R, { noShadow: true, approved: true });
+  else paintNpcRig(ctx, NPC_DEFS[id], R, { noShadow: true });
+  return { x: (near.hand.x + 3 * s) * R.fx, y: near.hand.y - 7 };
 }
 
 export function headTop(id) {

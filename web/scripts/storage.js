@@ -13,13 +13,14 @@ function req(r) {
   });
 }
 
-class Storage {
+export class Storage {
   constructor() {
     this.db = null;
     this.memory = new Map();
     this.ok = false;
     this.error = null;
     this.lastWritten = null;
+    this.saveWrites = Promise.resolve();
   }
 
   async open() {
@@ -73,16 +74,59 @@ class Storage {
     }
   }
 
-  /** Write the save only if it changed. */
-  async writeSave(text) {
-    if (text === this.lastWritten) return true;
-    const ok = await this.put('save', text);
-    if (ok) this.lastWritten = text;
-    return ok;
+  /** Persist snapshots in request order, including a change back to the previous value. */
+  writeSave(text) {
+    this.saveWrites = this.saveWrites.then(async () => {
+      if (text === this.lastWritten) return true;
+      const ok = await this.put('save', text);
+      if (ok) this.lastWritten = text;
+      return ok;
+    });
+    return this.saveWrites;
+  }
+
+  async clearSave() {
+    await this.saveWrites;
+    if (this.ok) {
+      try {
+        const tx = this.db.transaction(STORE, 'readwrite');
+        const store = tx.objectStore(STORE);
+        store.delete('save');
+        store.delete('save-backup');
+        await new Promise((resolve, reject) => {
+          tx.oncomplete = resolve;
+          tx.onabort = tx.onerror = () => reject(tx.error);
+        });
+      } catch (error) {
+        this.error = String(error);
+        return false;
+      }
+    }
+    this.memory.delete('save');
+    this.memory.delete('save-backup');
+    this.lastWritten = null;
+    return true;
   }
 }
 
 export const storage = new Storage();
+
+/** Prefer the validated primary, then the validated backup. Leave unreadable saves available. */
+export async function restoreSave(core, local = storage) {
+  const primary = await local.get('save');
+  if (primary !== null && core.importSave(primary) === null) {
+    await local.put('save-backup', primary);
+    local.lastWritten = primary;
+    return 'ok';
+  }
+  const backup = await local.get('save-backup');
+  if (backup !== null && core.importSave(backup) === null) {
+    if (primary !== null) await local.put(`save-corrupt-${Date.now()}`, primary);
+    await local.writeSave(backup);
+    return 'recovered';
+  }
+  return primary !== null || backup !== null ? 'unreadable' : 'new';
+}
 
 export const prefs = {
   get(k, d) {

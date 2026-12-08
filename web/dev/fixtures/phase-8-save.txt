@@ -1,0 +1,42 @@
+LTSAVE 1
+sum 8296302b
+outfit skin skin2
+outfit hairstyle pigtails
+outfit haircolor dark
+outfit eyes sparkle
+outfit expression smile
+outfit top tee_stripe
+outfit bottom skirt_pink
+outfit dress none
+outfit shoes sneakers_white
+outfit hat cap_red
+outfit glasses none
+outfit backpack none
+outfit accessory bow_pink
+outfit body girl
+counter character_created 1
+counter colors 1
+counter met_mimi 1
+counter help_mimi 1
+unlock sticker colors
+unlock sticker bunny
+met mimi
+setting lang id
+setting master 80
+setting music 50
+setting sfx 42
+setting voice 90
+setting ambient 80
+setting npc_voice 100
+setting narrator 100
+setting animals 100
+setting steps 100
+setting interaction 100
+setting ui 100
+setting muted 0
+setting movement tap
+setting quality auto
+setting reduce_motion 1
+setting narration 1
+setting large_text 0
+setting difficulty 1

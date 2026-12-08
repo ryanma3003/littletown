@@ -89,6 +89,14 @@ export function openParentGate(app) {
   while (options.size < 4) options.add(answer + (Math.floor(Math.random() * 13) - 6) || answer + 7);
   const opts = [...options].sort(() => Math.random() - 0.5);
   let close;
+  const updateStatus = h('p', { class: 'note', role: 'status', hidden: true });
+  const update = h('button', { class: 'big-btn', onclick: async () => {
+    update.disabled = true;
+    if (await app.applyUpdate()) return;
+    update.disabled = false;
+    updateStatus.hidden = false;
+    updateStatus.textContent = t('parent.update_wait');
+  } }, icon('refresh'), t('parent.update'));
   const panel = h('div', { class: 'panel parent' },
     h('h2', { 'data-i18n': 'parent.gate' }),
     h('p', { class: 'gate-q' }, `${a} × ${b} = ?`),
@@ -113,7 +121,7 @@ export function openParent(app) {
   app.readSettings();
   const off = app.offline || {};
   const storageLine = {
-    ok: 'parent.save_ok', new: 'parent.save_ok', recovered: 'parent.save_recovered', reset: 'parent.save_reset', failed: 'parent.save_failed',
+    ok: 'parent.save_ok', new: 'parent.save_ok', recovered: 'parent.save_recovered', unreadable: 'parent.save_unreadable', failed: 'parent.save_failed',
   }[app.saveStatus] || 'parent.save_ok';
   const offlineLine = !off.supported ? 'parent.offline_unsupported' : off.ready ? 'parent.offline_ready' : 'parent.offline_pending';
   const perfBtn = h('button', { class: 'pill', onclick: () => { app.setPerfOverlay(!app.perf.on); perfBtn.classList.toggle('on', app.perf.on); } }, t('parent.perf'));
@@ -149,7 +157,7 @@ export function openParent(app) {
     toggle(app, 'reduce_motion', 'parent.reduce_motion'),
     toggle(app, 'large_text', 'parent.large_text'),
     h('p', { class: 'note' }, t(storageLine), ' ', t(offlineLine)),
-    off.update ? h('button', { class: 'big-btn', onclick: () => app.applyUpdate() }, icon('refresh'), t('parent.update')) : null,
+    off.update ? update : null, updateStatus,
     h('p', { class: 'note', 'data-i18n': 'parent.privacy' }),
     h('div', { class: 'row' },
       perfBtn,
@@ -162,12 +170,20 @@ export function openParent(app) {
 
 function confirmReset(app) {
   let close;
+  const resetStatus = h('p', { class: 'note', role: 'status', hidden: true });
+  const reset = h('button', { class: 'pill', onclick: async () => {
+    reset.disabled = true;
+    if (await app.resetProgress()) return;
+    reset.disabled = false;
+    resetStatus.hidden = false;
+    resetStatus.textContent = t('parent.save_failed');
+  } }, t('parent.reset_yes'));
   const panel = h('div', { class: 'panel parent' },
     h('h2', { 'data-i18n': 'parent.reset_q' }),
     h('div', { class: 'row' },
       h('button', { class: 'pill', onclick: () => close() }, t('parent.cancel')),
-      h('button', { class: 'pill', onclick: () => app.resetProgress() }, t('parent.reset_yes')),
-    ),
+      reset,
+    ), resetStatus,
   );
   close = app.overlays.push(panel, { label: t('parent.reset_q') });
 }

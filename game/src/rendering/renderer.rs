@@ -48,6 +48,9 @@ impl Game {
                 flags |= FLAG_HIGHLIGHT;
             }
             let kind = self.data.props[p.kind].id.as_str();
+            if kind == "hiding_spot" && !self.seeking_friend() {
+                continue;
+            }
             let mut state = p.state;
             let mut timing = 0.0;
             let frame = match kind {
@@ -61,6 +64,12 @@ impl Game {
                     }
                     time as f32
                 }
+                "trail_orange" | "trail_blue" | "trail_yellow" => prop_frame(time, 10.0) % 12.0,
+                "boat_launch" if state != 0 => {
+                    let duration = crate::activities::workshop::FLOAT_SECONDS;
+                    (1.0 - p.timer / duration).clamp(0.0, 1.0)
+                }
+                "trail_bird" => prop_frame(time, 5.0) % 10.0,
                 "wardrobe" | "house_home" | "house_school" | "house_bakery" | "house_clinic" if state != 0 => {
                     let duration = if kind == "wardrobe" { 0.35 } else { crate::core::game_state::FADE };
                     let progress = match state { 3 => 1.0 - p.timer/duration, 4 => p.timer/duration, _ => 1.0 };
@@ -154,6 +163,8 @@ impl Game {
             }
             let pos = n.mover.prev.lerp(n.mover.pos, alpha);
             let npc_id = self.data.npcs[n.def].id.as_str();
+            let social = crate::activities::friends::FRIENDS.contains(&npc_id);
+            let smooth_walk = social || matches!(npc_id, "leo" | "grandpa_henry" | "oscar" | "clara" | "hazel" | "workshop_beaver");
             let (half_width, height) = if npc_id == "oscar" { (TILE * 2.0, TILE * 4.0) } else { (TILE, TILE * 3.0) };
             if !visible(pos.x, pos.y, half_width, height) {
                 continue;
@@ -177,12 +188,15 @@ impl Game {
                     use crate::character::animation::{Anim, NPC_WALK_FPS, NPC_WALK_FRAMES};
                     let anim = n.anim.anim;
                     let (count, fps) = match (npc_id, anim) {
-                        ("leo" | "grandpa_henry" | "oscar", Anim::Walk) => (NPC_WALK_FRAMES * 2, NPC_WALK_FPS * 2.0),
-                        ("leo", Anim::Work) => (16, 12.0),
+                        (_, Anim::Walk) if smooth_walk => (NPC_WALK_FRAMES * 2, NPC_WALK_FPS * 2.0),
+                        (_, Anim::Interact | Anim::Work) if social => (12, 8.0),
+                        (_, Anim::Wave | Anim::Happy) if social => (12, 10.0),
+                        (_, Anim::Idle) if social => (16, 8.0),
+                        ("leo" | "clara" | "hazel" | "workshop_beaver", Anim::Work) => (16, 12.0),
                         ("grandpa_henry" | "oscar", Anim::Work) => (24, 16.0),
                         ("oscar", Anim::Interact) => (12, 8.0),
-                        ("leo" | "grandpa_henry" | "oscar", Anim::Wave | Anim::Happy) => (12, 10.0),
-                        ("leo" | "grandpa_henry" | "oscar", Anim::Idle) => (16, 8.0),
+                        ("leo" | "grandpa_henry" | "oscar" | "clara" | "hazel" | "workshop_beaver", Anim::Wave | Anim::Happy) => (12, 10.0),
+                        ("leo" | "grandpa_henry" | "oscar" | "clara" | "hazel" | "workshop_beaver", Anim::Idle) => (16, 8.0),
                         ("mimi", Anim::Work) => (12, 8.0),
                         ("benny", Anim::Wave) => (8, 9.0),
                         ("benny", Anim::Work) => (4, 5.0),
@@ -190,7 +204,7 @@ impl Game {
                         _ => (anim.frames(), anim.fps()),
                     };
                     // Match the denser walk samples to the interpolated world position.
-                    let t = if matches!(npc_id, "leo" | "grandpa_henry" | "oscar") && anim == Anim::Walk {
+                    let t = if smooth_walk && anim == Anim::Walk {
                         let distance = n.mover.prev.dist(n.mover.pos) * (1.0 - alpha);
                         (n.anim.t - distance / crate::npc::npc::NPC_SPEED).max(0.0)
                     } else {
@@ -278,13 +292,13 @@ mod tests {
     fn player_behind_a_tree_sees_through_it() {
         let mut g = test_game();
         let town = g.data.scene_index("town").unwrap();
-        // tree_round at (11,11): stand just north of its trunk, under the canopy
-        g.enter_scene(town, crate::core::math::Vec2::new(11.5 * 48.0, 12.0 * 48.0 - 26.0), crate::character::movement::Dir::Up);
+        // tree_round at (13,16): stand just north of its trunk, under the canopy
+        g.enter_scene(town, crate::core::math::Vec2::new(13.5 * 48.0, 17.0 * 48.0 - 26.0), crate::character::movement::Dir::Up);
         g.frame(16.7);
         let tree = g
             .entries
             .iter()
-            .find(|e| e.kind == KIND_PROP && g.data.props[g.scene.props[e.id as usize].kind].id == "tree_round" && (e.x - 11.5 * 48.0).abs() < 1.0)
+            .find(|e| e.kind == KIND_PROP && g.data.props[g.scene.props[e.id as usize].kind].id == "tree_round" && (e.x - 13.5 * 48.0).abs() < 1.0)
             .unwrap();
         assert!(tree.flags as u32 & FLAG_OCCLUDING != 0);
     }
@@ -301,11 +315,11 @@ mod tests {
             let ti = g
                 .entries
                 .iter()
-                .position(|e| e.kind == KIND_PROP && g.data.props[g.scene.props[e.id as usize].kind].id == "tree_round" && (e.x - 11.5 * 48.0).abs() < 1.0)
+                .position(|e| e.kind == KIND_PROP && g.data.props[g.scene.props[e.id as usize].kind].id == "tree_round" && (e.x - 13.5 * 48.0).abs() < 1.0)
                 .unwrap();
             pi < ti
         };
-        assert!(order(&mut g, Vec2::new(11.5 * 48.0, 12.0 * 48.0 - 24.0)), "north of the trunk: behind the tree");
-        assert!(!order(&mut g, Vec2::new(11.5 * 48.0, 12.0 * 48.0 + 14.0)), "south of the trunk: in front");
+        assert!(order(&mut g, Vec2::new(13.5 * 48.0, 17.0 * 48.0 - 24.0)), "north of the trunk: behind the tree");
+        assert!(!order(&mut g, Vec2::new(13.5 * 48.0, 17.0 * 48.0 + 14.0)), "south of the trunk: in front");
     }
 }

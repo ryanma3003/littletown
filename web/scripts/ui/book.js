@@ -6,6 +6,8 @@ import { h, icon, iconButton, pic } from './dom.js';
 import { t } from '../i18n.js';
 import { paintPicture, paintIllustration } from '../art/index.js';
 import { STICKERS, ILLUSTRATIONS } from '../art/stickers.js';
+import { craftAlbum } from './workshop.js';
+import { trailAlbum } from './discovery.js';
 import { paintPondFish } from '../art/pond.js';
 
 export function openBook(app, initialTab = 'stickers') {
@@ -15,7 +17,10 @@ export function openBook(app, initialTab = 'stickers') {
   }
   let tab = initialTab;
   const body = h('div', { style: 'min-height:0; overflow:auto' });
-  const tabOptions = [['stickers', 'star', 'book.stickers'], ['pictures', 'book', 'book.pictures'], ['fish', 'book', 'pond.album']];
+  const tabOptions = [
+    ['stickers', 'star', 'book.stickers'], ['pictures', 'book', 'book.pictures'],
+    ['fish', 'book', 'pond.album'], ['trail', 'book', 'trail.album'], ['memories', 'heart', 'friends.memories'], ['crafts', 'star', 'workshop.album'],
+  ];
   const tabs = h('div', { class: 'book-tabs' }, ...tabOptions.map(([id, symbol, label]) =>
     h('button', { class: 'pill', 'data-page': id, onclick: () => {
       tab = id;
@@ -38,6 +43,10 @@ export function openBook(app, initialTab = 'stickers') {
           onclick: () => app.say(has ? t(`sticker.${id}`) : t('book.empty'), has ? { picture: `sticker.${id}` } : {}),
         }, pic(104, (c) => paintPicture(c, has ? `sticker.${id}` : 'sticker-slot', 104)));
       })));
+    } else if (tab === 'crafts') {
+      body.replaceChildren(craftAlbum(app));
+    } else if (tab === 'trail') {
+      body.replaceChildren(trailAlbum(app));
     } else if (tab === 'fish') {
       const fish = app.core.cmdLines('pond album').filter(row => row[0] === 'fish');
       const total = fish.filter(([, , known]) => known === '1').length;
@@ -56,6 +65,13 @@ export function openBook(app, initialTab = 'stickers') {
             h('p', {}, t(`fish.${id}.colour`)), h('p', {}, t(`fish.${id}.size`)),
             h('p', {}, t(`fish.${id}.fact`)));
         }))));
+    } else if (tab === 'memories') {
+      const memories = app.core.cmdLines('friends memories');
+      body.replaceChildren(h('section', { class: 'friend-memories', 'aria-label': t('friends.memories') },
+        ...(memories.length ? memories.map(([, id, activity]) => h('article', { class: 'friend-memory' },
+          pic(64, (ctx, size) => paintPicture(ctx, `npc.${id}`, size)),
+          h('div', {}, h('h3', {}, t(`npc.${id}`)), h('p', {}, t(`friends.${activity}`)))))
+          : [h('p', {}, t('friends.memories.empty'))])));
     } else {
       body.replaceChildren(h('div', { class: 'pics' }, ...ILLUSTRATIONS.map((id) => {
         const has = owned.illustration.has(id);

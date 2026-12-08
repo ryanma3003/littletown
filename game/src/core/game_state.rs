@@ -105,8 +105,10 @@ pub struct Game {
     pub farm_plot: Option<usize>,
     pub farm_yard: Option<usize>,
     pub fishing: Option<crate::activities::fishing::Fishing>,
+    pub friends: crate::activities::friends::Friends,
     pub surfaces: std::collections::BTreeMap<(usize, usize), crate::activities::cooking::Dish>,
     pub puzzle: Option<PuzzleSession>,
+    pub minigame: Option<crate::activities::minigames::MiniSession>,
     pub effects: Effects,
     pub transition: Transition,
     pub hint: (Hint, Option<Target>),
@@ -155,8 +157,10 @@ impl Game {
             farm_plot: None,
             farm_yard: None,
             fishing: None,
+            friends: Default::default(),
             surfaces: Default::default(),
             puzzle: None,
+            minigame: None,
             effects: Effects::default(),
             transition: Transition { fade: Fade::None, t: 0.0, scene: 0, pos: Vec2::ZERO, dir: Dir::Down, sleep: false },
             hint: (Hint::None, None),
@@ -238,9 +242,14 @@ impl Game {
 
     /// Switch scene immediately (the fade is handled by [`Game::begin_transition`]).
     pub fn enter_scene(&mut self, index: usize, pos: Vec2, dir: Dir) {
+        let previous = self.scene_name();
+        let destination = self.data.scenes[index].name.as_str();
+        let keep_companion = matches!((previous, destination), ("town", "library") | ("library", "town"));
+        self.reset_friends(keep_companion);
         self.farm_plot = None;
         self.farm_yard = None;
         self.fishing = None;
+        self.minigame = None;
         self.kitchen.clear();
         if let Some(i) = self.talking_to.take() {
             crate::npc::behaviour::end_interaction(&mut self.npcs[i], None);
@@ -249,6 +258,7 @@ impl Game {
         self.apply_scene_states();
         self.player.mover.teleport(pos);
         self.player.mover.dir = dir;
+        if keep_companion { self.place_companion_in_scene(); }
         self.player.target = None;
         self.player.cancel_pose();
         self.effects.clear();
@@ -273,6 +283,7 @@ impl Game {
         let held = self.player.carrying.as_ref().map(|item| item.container);
         let toy = self.data.prop_kind("floor_toy");
         let toybox = self.data.prop_kind("toybox");
+        let trail_leaf = self.data.prop_kind("trail_leaf");
         let contents = crate::activities::interactions::BASKET_CROPS.iter().enumerate()
             .fold(0u8, |bits, (i, (_, key))| {
                 let count = self.progress.value(key).saturating_add(if i == 0 { self.farm.basket } else { 0 });
@@ -280,6 +291,7 @@ impl Game {
             });
         let def = &self.data.scenes[self.scene.index];
         for (i, p) in self.scene.props.iter_mut().enumerate() {
+            if Some(p.kind) == trail_leaf { p.visible = self.progress.value("trail-fallen-leaf") == 0; }
             if Some(p.kind) == toybox { p.state = packed as u8; }
             if Some(p.kind) == toy {
                 if let Some((slot, &id)) = crate::activities::interactions::HOME_TOYS.iter()
@@ -381,6 +393,7 @@ impl Game {
     /// Load a save. On error nothing changes (JS then tries the backup, then defaults).
     pub fn import_save(&mut self, text: &str) -> Result<(), SaveError> {
         let d = save::read(text)?;
+        self.reset_friends(false);
         self.progress = d.progress;
         self.farm = d.farm;
         self.farm.plots.retain(|id, _| self.data.scenes.iter().any(|s| s.props.iter().any(|prop| {
@@ -389,6 +402,7 @@ impl Game {
         self.farm_plot = None;
         self.farm_yard = None;
         self.fishing = None;
+        self.minigame = None;
         self.kitchen.clear();
         self.restore_farm_surfaces(&d.farm_surfaces);
         if let Some(basketed) = d.farm_held {

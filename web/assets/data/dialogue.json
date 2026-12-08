@@ -598,5 +598,205 @@
     ]
    }
   ]
- ]
+ ],
+ "sophie.greet": [
+  [
+   {
+    "t": "dlg.sophie.greet",
+    "c": [
+     {
+      "i": "sparkle",
+      "t": "friends.observe",
+      "a": "friends:observe"
+     },
+     {
+      "i": "star",
+      "t": "friends.draw",
+      "a": "friends:draw"
+     },
+     {
+      "i": "heart",
+      "t": "friends.invite",
+      "a": "friends:invite"
+     },
+     {
+      "i": "hand",
+      "t": "choice.hello",
+      "a": "react:wave"
+     }
+    ]
+   }
+  ]
+ ],
+ "sophie.chat": [
+  [
+   {
+    "t": "dlg.sophie.chat",
+    "c": [
+     {
+      "i": "sparkle",
+      "t": "friends.observe",
+      "a": "friends:observe"
+     },
+     {
+      "i": "star",
+      "t": "friends.draw",
+      "a": "friends:draw"
+     },
+     {
+      "i": "heart",
+      "t": "friends.invite",
+      "a": "friends:invite"
+     },
+     {
+      "i": "hand",
+      "t": "choice.hello",
+      "a": "react:wave"
+     }
+    ]
+   }
+  ]
+ ],
+ "noah.greet": [
+  [
+   {
+    "t": "dlg.noah.greet",
+    "c": [
+     {
+      "i": "sparkle",
+      "t": "friends.seek",
+      "a": "friends:seek"
+     },
+     {
+      "i": "hand",
+      "t": "friends.ball",
+      "a": "friends:ball"
+     },
+     {
+      "i": "heart",
+      "t": "friends.share",
+      "a": "friends:share"
+     },
+     {
+      "i": "heart",
+      "t": "friends.invite",
+      "a": "friends:invite"
+     },
+     {
+      "i": "hand",
+      "t": "choice.hello",
+      "a": "react:wave"
+     }
+    ]
+   }
+  ]
+ ],
+ "noah.chat": [
+  [
+   {
+    "t": "dlg.noah.chat",
+    "c": [
+     {
+      "i": "sparkle",
+      "t": "friends.seek",
+      "a": "friends:seek"
+     },
+     {
+      "i": "hand",
+      "t": "friends.ball",
+      "a": "friends:ball"
+     },
+     {
+      "i": "heart",
+      "t": "friends.share",
+      "a": "friends:share"
+     },
+     {
+      "i": "heart",
+      "t": "friends.invite",
+      "a": "friends:invite"
+     },
+     {
+      "i": "hand",
+      "t": "choice.hello",
+      "a": "react:wave"
+     }
+    ]
+   }
+  ]
+ ],
+ "amelia.greet": [
+  [
+   {
+    "t": "dlg.amelia.greet",
+    "c": [
+     {
+      "i": "hand",
+      "t": "friends.sand",
+      "a": "friends:sand"
+     },
+     {
+      "i": "star",
+      "t": "friends.draw",
+      "a": "friends:draw"
+     },
+     {
+      "i": "book",
+      "t": "friends.read",
+      "a": "friends:read"
+     },
+     {
+      "i": "heart",
+      "t": "friends.invite",
+      "a": "friends:invite"
+     },
+     {
+      "i": "hand",
+      "t": "choice.hello",
+      "a": "react:wave"
+     }
+    ]
+   }
+  ]
+ ],
+ "amelia.chat": [
+  [
+   {
+    "t": "dlg.amelia.chat",
+    "c": [
+     {
+      "i": "hand",
+      "t": "friends.sand",
+      "a": "friends:sand"
+     },
+     {
+      "i": "star",
+      "t": "friends.draw",
+      "a": "friends:draw"
+     },
+     {
+      "i": "book",
+      "t": "friends.read",
+      "a": "friends:read"
+     },
+     {
+      "i": "heart",
+      "t": "friends.invite",
+      "a": "friends:invite"
+     },
+     {
+      "i": "hand",
+      "t": "choice.hello",
+      "a": "react:wave"
+     }
+    ]
+   }
+  ]
+ ],
+ "clara.greet": [[{"t":"dlg.clara.greet"}]],
+ "clara.chat": [[{"t":"dlg.clara.chat"}]],
+ "hazel.greet": [[{"t":"dlg.hazel.greet","c":[{"i":"book","t":"library.open","a":"open:library"},{"i":"arrow-right","t":"library.later","a":"react:wave"}]}]],
+ "hazel.chat": [[{"t":"dlg.hazel.chat","c":[{"i":"book","t":"library.open","a":"open:library"},{"i":"arrow-right","t":"library.later","a":"react:wave"}]}]],
+ "workshop_beaver.greet": [[{"t":"dlg.workshop_beaver.greet","c":[{"i":"star","t":"workshop.open","a":"open:workshop"},{"i":"arrow-right","t":"workshop.later","a":"react:wave"}]}]],
+ "workshop_beaver.chat": [[{"t":"dlg.workshop_beaver.chat","c":[{"i":"star","t":"workshop.open","a":"open:workshop"},{"i":"arrow-right","t":"workshop.later","a":"react:wave"}]}]]
 }

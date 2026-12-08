@@ -39,3 +39,5 @@ prop deco_teddy 1 9
 prop floor_toy 4 6 ball
 prop floor_toy 9 8 teddy
 prop floor_toy 5 9 bus
+
+prop mini_laundry 5 4

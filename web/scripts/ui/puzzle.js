@@ -4,6 +4,7 @@
 // after a try or two. There are no scores, timers or failure screens.
 
 import { h, icon, iconButton, pic, confetti } from './dom.js';
+import { canHearAnimal } from '../soundscape.js';
 import { t } from '../i18n.js';
 import { paintPicture } from '../art/index.js';
 
@@ -71,8 +72,7 @@ export function openPuzzle(app, category, startLines) {
   const dots = h('div', { class: 'dots', 'aria-hidden': 'true' });
 
   const soundPrompt = () => q.prompt.find((p) => p.startsWith('sound.'));
-  const soundEnabled = () => app.settings.muted !== '1' && +app.settings.master > 0 && +app.settings.sfx > 0 && +app.settings.animals > 0
-    && app.soundscape.data?.animals[soundPrompt()?.slice(6)]?.length;
+  const soundEnabled = () => canHearAnimal(app.settings, app.soundscape, soundPrompt()?.slice(6));
   const instructionKey = () => soundPrompt() && !soundEnabled()
     ? 'puzzle.animals.match_picture' : `puzzle.${q.category}.${q.variant}`;
   const instruction = () => t(instructionKey(), q.params);

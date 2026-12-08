@@ -296,6 +296,38 @@ export class AudioSystem {
     return !!(this.ctx && this._bus && !this._suspended && this.ctx.state === 'running');
   }
 
+  // This instrument belongs to one open activity. Closing it cuts any remaining note.
+  openMiniInstrument() {
+    let output;
+    return {
+      play: (key) => {
+        if (!this.ready) return;
+        if (!output) {
+          output = this.ctx.createGain();
+          output.connect(this._bus.interaction);
+        }
+        const pitch = [523.25, 659.25, 783.99][key];
+        if (pitch) {
+          const now = this.ctx.currentTime;
+          const duck = this._bus.instrumentDuck.gain;
+          duck.cancelScheduledValues(now);
+          duck.setTargetAtTime(.35, now, .04);
+          duck.setTargetAtTime(1, now + .5, .18);
+          this._inst('marimba', now + .01, pitch, .45, .22, output);
+        }
+      },
+      close: () => {
+        if (!output) return;
+        output.disconnect();
+        output = null;
+        const now = this.ctx.currentTime;
+        const duck = this._bus.instrumentDuck.gain;
+        duck.cancelScheduledValues(now);
+        duck.setTargetAtTime(1, now, .16);
+      },
+    };
+  }
+
   get speechActive() {
     return !!(this._clipRequest || this._utter);
   }
@@ -659,12 +691,13 @@ export class AudioSystem {
     master.connect(comp);
     const music = c.createGain();
     const duck = c.createGain();
-    music.connect(duck).connect(master);
+    const instrumentDuck = c.createGain();
+    music.connect(duck).connect(instrumentDuck).connect(master);
     const sfx = c.createGain();
     sfx.connect(master);
     const voice = c.createGain();
     voice.connect(master);
-    const bus = { out: comp, master, music, duck, sfx, voice };
+    const bus = { out: comp, master, music, duck, instrumentDuck, sfx, voice };
     const gainTo = (destination) => {
       const gain = c.createGain();
       gain.connect(destination);

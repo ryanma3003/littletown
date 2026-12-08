@@ -1,0 +1,23 @@
+scene workshop
+size 15 10
+ground
+|XXXXXXXXXXXXXXX|
+|XXXXXXXXXXXXXXX|
+|XwwwwwwwwwwwwwX|
+|XwwwwwwwwwwwwwX|
+|XwwwwwwwwwwwwwX|
+|XwwwwwwwwwwwwwX|
+|XwwwwwwwwwwwwwX|
+|XwwwwwwwwwwwwwX|
+|XwwwwwwwwwwwwwX|
+|XXXXXXXmXXXXXXX|
+end
+prop window 3 1
+prop window 10 1
+prop plant_pot 1 2
+prop plant_pot 13 2
+prop workshop_parts 2 3
+prop workshop_parts 10 3
+prop workshop_bench 5 5
+prop bench 11 7
+prop deco_plant 1 8

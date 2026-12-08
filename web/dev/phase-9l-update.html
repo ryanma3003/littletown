@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Little Town — Stage 9L update fixture</title>
+  <style>
+    body { font: 16px system-ui, sans-serif; }
+    iframe { width: 100%; height: 60vh; border: 0; }
+    pre { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Stage 9L update fixture</h1>
+  <p>Use a fresh local origin and serve the historical build before the new build.</p>
+  <button id="seed">Write the historical save</button>
+  <button id="check" disabled>Check for an update</button>
+  <button id="apply" disabled>Apply the waiting update</button>
+  <pre id="events" aria-label="Update results"></pre>
+  <iframe id="game" src="../" title="Game under update" allow="autoplay"></iframe>
+  <script type="module" src="phase-9l-update.js"></script>
+</body>
+</html>

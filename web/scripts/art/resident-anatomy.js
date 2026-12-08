@@ -178,7 +178,8 @@ export function residentArm(c,R,i,skin,sleeve) {
   const size=R.b.handR, grip=Boolean(R.prop)||R.anim==='eat';
   const human=R.handType==='human', hoof=R.handType==='hoof';
   const wrist={x:hand.x-Math.sin(lower)*size*.65,y:hand.y-Math.cos(lower)*size*.65};
-  const mirror=R.side?1:i===0?1:-1;
+  const fruitCradle = handPose === 'fruit-cradle';
+  const mirror = fruitCradle ? (R.up ? 1 : -1) : R.side ? 1 : i === 0 ? 1 : -1;
   const at=(x,y)=>{
     const palm = lower + palmTurn * Math.min(y, 1);
     return [wrist.x+(Math.cos(palm)*x*mirror+Math.sin(palm)*y)*size,
@@ -186,6 +187,7 @@ export function residentArm(c,R,i,skin,sleeve) {
   };
   const near=k=>[normal(sh,upper,k*w*.48),normal(el,elbowAngle,k*w*.46),at(k*mirror*.51,0)];
   const [s,e,p]=near(mirror), [u,n,v]=near(-mirror);
+  const onCradle = (x, y) => [hand.x + (R.up ? -x : x) * size, hand.y + y * size];
   const rodGrip = handPose === 'rod-grip';
   const raisedPaw = handPose === 'paw-open' || handPose === 'paw-back' || handPose === 'paw-edge';
   const onPaw = (x, y) => [hand.x + (i ? x : -x) * size, hand.y + y * size];
@@ -205,6 +207,14 @@ export function residentArm(c,R,i,skin,sleeve) {
     c.quadraticCurveTo(...p, ...point(entry));
     c.ellipse(hand.x, hand.y, rx, ry, 0, entry, reverse ? start : end, reverse);
     c.lineTo(...v);
+  } else if (fruitCradle) {
+    // The fingers curl up around the fruit while the forearm joins the base of the palm.
+    c.bezierCurveTo(...onCradle(-.51,.75),...onCradle(.70,.82),...onCradle(1.06,.39));
+    c.bezierCurveTo(...onCradle(1.36,.07),...onCradle(1.34,-.63),...onCradle(.99,-.61));
+    c.quadraticCurveTo(...onCradle(.77,-.60),...onCradle(.69,-.17));
+    c.quadraticCurveTo(...onCradle(.31,.02),...onCradle(.04,-.12));
+    c.quadraticCurveTo(...onCradle(-.17,-.44),...onCradle(-.50,-.33));
+    c.quadraticCurveTo(...onCradle(-.68,-.28),...v);
   } else if (handPose === 'palm') {
     const tip = human ? 1.78 : 1.43;
     c.quadraticCurveTo(...at(.78,.55),...at(.70,tip-.22));
@@ -230,7 +240,7 @@ export function residentArm(c,R,i,skin,sleeve) {
     c.bezierCurveTo(...at(.62,tip),...at(.26,tip+.14),...at(.06,tip));
     c.bezierCurveTo(...at(-.36,pointing?.95:tip+.08),...at(-.68,pointing?.85:tip-.13),...at(-.67,.88));
   }
-  if (!rodGrip && !raisedPaw) c.quadraticCurveTo(...at(-.65,.34),...v);
+  if (!rodGrip && !raisedPaw && !fruitCradle) c.quadraticCurveTo(...at(-.65,.34),...v);
   edge(v,n,u);finish(c,skin,.72*R.s);
   if (rodGrip) {
     c.beginPath();
@@ -256,6 +266,11 @@ export function residentArm(c,R,i,skin,sleeve) {
       c.moveTo(...onPaw(.17,-.49)); c.lineTo(...onPaw(.17,-.18));
     }
     c.strokeStyle=ink; c.lineWidth=.42*R.s; c.stroke();
+  } else if (fruitCradle) {
+    c.beginPath();
+    c.moveTo(...onCradle(.91,-.16));
+    c.quadraticCurveTo(...onCradle(.77,.18),...onCradle(.52,.24));
+    c.strokeStyle=ink; c.lineWidth=.36*R.s; c.stroke();
   } else if (handPose === 'palm' || handPose === 'grip') {
     c.beginPath();
     c.moveTo(...at(-.50,.80));

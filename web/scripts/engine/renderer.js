@@ -1,3 +1,4 @@
+import { paintFloatingBoat } from '../art/workshop.js';
 import { rideSeat, seesawAngle } from '../art/object-motion.js';
 import { LAYOUT } from '../art/atlas.js';
 import { bitmap, decodedBytes, releaseSceneArt, trackArt } from '../art/raster.js';
@@ -18,6 +19,8 @@ import { CHAR_BOUNDS, NPC_BOUNDS, paintSeatedPlayer, paintRidePose, paintPlayer,
 import { paintDish } from '../art/food.js';
 import { SpriteCache, makeCanvas } from './sprites.js';
 import { ENTRY } from './wasm.js';
+
+const DECORATIVE_MOTION = new Set(['fountain', 'trail_orange', 'trail_blue', 'trail_yellow', 'trail_bird']);
 
 const CHUNK = 8; // tiles per chunk side
 const SEAM = 1; // world units of overlap between ground chunks
@@ -288,9 +291,17 @@ export class Renderer {
             ctx.save();ctx.translate(x,y);paintProp(ctx,p.kind,p.variant,anim,frame);ctx.restore();
           } else if (p.kind === 'farm_yard') {
             ctx.save(); ctx.translate(x, y);
-            paintFarmYard(ctx, p.variant, anim, frame, dir, document.documentElement.classList.contains('reduce-motion'));
+            paintFarmYard(ctx, p.variant, anim, frame, dir, this.reduceMotion);
             ctx.restore();
-          } else this.blit(ctx,this.propSprite(p,anim,frame),x,y);
+          } else {
+            const fixed = p.kind === 'boat_launch' || (this.reduceMotion && DECORATIVE_MOTION.has(p.kind));
+            this.blit(ctx, this.propSprite(p, p.kind === 'boat_launch' ? 0 : anim, fixed ? 0 : frame), x, y);
+          }
+          if (p.kind === 'boat_launch' && anim) {
+            ctx.save(); ctx.translate(x, y);
+            paintFloatingBoat(ctx, anim, frame, this.reduceMotion);
+            ctx.restore();
+          }
           if (p.dish) this.blit(ctx, this.dishSprite(p.dish, 35), x, y - art.ay * 0.65);
           ctx.globalAlpha = 1;
           if (flags & FLAG_HIGHLIGHT) {
@@ -371,17 +382,17 @@ export class Renderer {
           const it = s.items[id];
           if (!it) break;
           const a = COLLECT_ART;
-          const f = frame % a.frames;
+          const f = this.reduceMotion ? 0 : frame % a.frames;
           const sp = this.sprites.get(`c|${it.kind}|${f}`, a.w, a.h, a.ax, a.ay, (c) => paintCollectible(c, it.kind, f));
           this.blit(ctx, sp, x, y);
           break;
         }
-        case 5: this.drawEffect(ctx, id, x, y, frame); break;
+        case 5: if (!this.reduceMotion) this.drawEffect(ctx, id, x, y, frame); break;
         case 6: this.drawBubble(ctx, id, x, y, anim, frame); break;
       }
     }
     if (highlight) this.drawPointer(ctx, highlight.x, highlight.y);
-    if (s.name === 'town' && !this.low) this.drawCloudShadows(ctx, view);
+    if (s.name === 'town' && !this.low && !this.reduceMotion) this.drawCloudShadows(ctx, view);
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (h[3] > 0) {
@@ -392,7 +403,7 @@ export class Renderer {
   }
 
   drawPointer(ctx, x, y) {
-    const bob = Math.sin(this.time * 5) * 5;
+    const bob = this.reduceMotion ? 0 : Math.sin(this.time * 5) * 5;
     ctx.save();
     ctx.translate(x, y - 18 + bob);
     ctx.fillStyle = '#fff';
@@ -447,7 +458,8 @@ export class Renderer {
   drawBubble(ctx, npcIndex, x, y, type, payload) {
     const npc = this.npcs[npcIndex];
     if (!npc) return;
-    const top = y + headTop(npc.id) - 10 + Math.sin(this.time * 3 + npcIndex) * 2;
+    const bob = this.reduceMotion ? 0 : Math.sin(this.time * 3 + npcIndex) * 2;
+    const top = y + headTop(npc.id) - 10 + bob;
     const w = type === 0 ? 64 : 40, hh = type === 0 ? 58 : 38;
     ctx.save();
     ctx.translate(x, top);

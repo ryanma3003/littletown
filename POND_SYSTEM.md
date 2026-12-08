@@ -12,3 +12,7 @@ The album shows each fish’s illustration, name, colour, example length and one
 Each species gets one entry, recorded on release. The adventure finishes once both entries are recorded and can be paused from Oscar’s guide. Closing a fishing session brings you back to the bank. The rod, line and fish encounter are temporary, while the album and adventure progress are stored in the local save.
 
 Keyboard players can activate a focused step with Enter and leave with Escape. The cast and release use the player’s outfit rig. The line starts at the animated rod tip, and the on-screen bite prompt remains available until the player reels in.
+
+## Integration review
+
+The Stage 9L endurance route repeatedly opens the pond, casts, waits, and closes the activity. Scheduled completion runs also reel in a fish, identify it, and release it. [Test report](docs/TEST_REPORT.md)

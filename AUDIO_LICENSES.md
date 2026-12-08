@@ -78,3 +78,37 @@ Stage 9C reuses Henry’s bilingual greeting and invitation and adds 34 locally 
 ## Stage 9E pond dialogue and cues
 
 Willow Pond ships Oscar’s eight Stage 9B recordings and twelve new bilingual recordings made with his existing Supertonic 3 M3/M4 style blend (58/42). The same output terms and machine-generated disclosure apply. The pond ripple cue reuses the CC0 fishbowl splash listed above. [Audio Review manifest](web/dev/audio/metadata/production-manifest.json)
+
+## Stage 9F friendship voices
+
+The release includes 24 English and Indonesian clips for Sophie, Noah and Amelia. The local Supertonic 3 style blends are F1/F4 (64/36) for Sophie, M2/M4 (62/38) for Noah and F3/F2 (71/29) for Amelia. The OpenRAIL-M output terms and machine-generated disclosure apply. Amelia reads the three original pages of *The Little Seed*. Ball passing uses the existing game effects. [Audio Review manifest](web/dev/audio/metadata/production-manifest.json)
+
+## Stage 9G picnic voices
+
+Amelia’s invitation, step prompts, and completion line add 18 English and Indonesian recordings. They use her existing local Supertonic 3 F3/F2 voice blend (71/29) and the same OpenRAIL-M output terms and machine-generated disclosure. [Audio Review manifest](web/dev/audio/metadata/production-manifest.json)
+
+### Stage 9H Market Morning
+
+Mrs. Clara’s 24 bilingual recordings use a locally generated Supertonic 3 F5/F2 style blend (73/27). The same OpenRAIL-M terms and machine-generated voice disclosure apply. [Audio Review manifest](web/dev/audio/metadata/production-manifest.json)
+
+### Stage 9I Butterfly Nature Trail
+
+Sophie’s 18 bilingual trail prompts use her existing local Supertonic 3 F1/F4 voice blend (64/36). The goldfinch observation uses the existing bird recordings in the runtime soundscape manifest. [Audio Review manifest](web/dev/audio/metadata/production-manifest.json)
+
+### Stage 9I Little Story Library
+
+Hazel’s 40 bilingual story, dialogue, and activity clips use a locally generated Supertonic 3 F2/F4 style blend (62/38). The existing OpenRAIL-M terms and machine-generated voice disclosure apply. *The Lantern in the Rain* is original to Little Town. *The Little Seed* reuses the original story and artwork from the playground reading activity with a new narration by Hazel. [Audio Review manifest](web/dev/audio/metadata/production-manifest.json)
+
+### Stage 9I Happy Hands Workshop
+
+Toby’s 18 English and Indonesian dialogue and activity clips use a locally generated Supertonic 3 M4/M2 style blend (67/33). The existing OpenRAIL-M terms and machine-generated voice disclosures apply. The toy boat reuses the existing pond ripple cue. [Audio Review manifest](web/dev/audio/metadata/production-manifest.json)
+
+## Stage 9K bilingual narration and soundscape
+
+The release adds 132 local Supertonic 3 recordings. The narrator uses F2, while Sophie, Oscar, Noah and Toby retain their established voice blends. The English and Indonesian scripts, styles, durations and review status are listed in the [Audio Review Studio manifest](web/dev/audio/metadata/production-manifest.json). The OpenRAIL-M output terms and machine-generated voice disclosure apply.
+
+The farm, pond and Nature Trail use the existing species recordings and outdoor room tones. Indoor ambience reuses the existing quiet recordings. Crafting and mini-game interactions reuse the credited paper, cloth, wooden toy, sand, produce and watering-can sounds. The farm hen excerpt comes from alys’s public-domain [hen recording](https://commons.wikimedia.org/wiki/File:Hen_announcing_shes_lain_an_egg.ogg). Exact source and adaptation details are in the [runtime soundscape manifest](web/assets/audio/environment.json).
+
+### Release validation
+
+Stage 9L validated that both locale voice maps and the recorded environment manifest are present in the built offline cache. The release browser tests exercised English and Indonesian voice playback, replay and cancellation. [Test report](docs/TEST_REPORT.md)

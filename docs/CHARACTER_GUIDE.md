@@ -27,3 +27,9 @@ The [turnaround masters](../assets/references/phase-9b/) retain transparent sour
 The [exporter](../tools/export-phase-9b.py) uses Pillow to align the five static reference views for the Art Studio. Run it from the repository with `python3 tools/export-phase-9b.py` after changing a prototype master. Leo’s ten conversation clips ship with the game. Henry and Oscar’s sixteen clips and all three reference sheets are available under the developer studio directory. Both studios are excluded by the release build.
 
 The recorded voice candidates use separate fixed Supertonic 3 style blends across both languages. There are five clips per locale for Leo and four each for Henry and Oscar. They retain the existing recorded-audio mixer and offline path. Review the delivery, age fit and native pronunciation in both languages before cast approval. [Voice profiles](../web/dev/audio/metadata/voice-profiles.json) · [Audio licensing](../AUDIO_LICENSES.md)
+
+## Phase 9 cast and activity review
+
+The nine speaking residents introduced in Phase 9 are Leo, Grandpa Henry, Oscar, Sophie, Noah, Amelia, Clara, Hazel, and Toby. All use the existing world renderer and speaker-specific English and Indonesian clip maps. The studio previews the resident directions, walking frames, waves and working animations. The game uses dedicated action poses for fishing, ball passing, binoculars, produce handling and story illustrations.
+
+The browser suite verifies distinct lower-body walk samples in all four directions for Leo, Henry and Oscar. Activity tests cover the player-facing flows for the market, butterfly trail, library, and workshop. Pose-by-pose visual approval is recorded separately from working activity controls. [Art Review Studio](../web/dev/art-studio.html) · [Test report](TEST_REPORT.md)

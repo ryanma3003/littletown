@@ -1,0 +1,27 @@
+# adventure <id> <owner> <illustration|-> <memory|-> <keep|reset>
+# step <stable_id> <visit|collect|pack|with|share|sort|deliver|observe> <scene> <map_place> <target|-> <item:quantity,...|->
+adventure picnic amelia picnic_friends picnic keep
+step farm visit town farmyard - -
+step fruit collect town farmyard picnic_fruit strawberry:2
+step bakery visit bakery bakery - -
+step sandwiches pack bakery bakery picnic_pack fruit_sandwich:2
+step companion with town playground amelia -
+step pond visit town pond - -
+step sharing share town pond pond_picnic strawberry:2,fruit_sandwich:2
+end
+
+adventure market_morning clara - - keep
+step farm visit town farmyard - -
+step apples collect town farmyard market_apples apple:2
+step carrots collect town farmyard market_carrots carrot:3
+step tomatoes collect town farmyard market_tomatoes tomato:1
+step sort sort market market market_sort apple:2,carrot:3,tomato:1
+step deliver deliver market market market_delivery apple:2,carrot:3,tomato:1
+end
+
+adventure butterfly_trail sophie - - keep
+step trail visit town nature_trail - -
+step orange observe town nature_trail trail_orange -
+step blue observe town nature_trail trail_blue -
+step yellow observe town nature_trail trail_yellow -
+end

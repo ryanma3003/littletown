@@ -13,8 +13,9 @@ const $ = (s) => document.querySelector(s);
 const RADIUS = 10;
 const FILES = [
   [DATA.props, 'assets/data/props.txt'], [DATA.npcs, 'assets/data/npcs.txt'], [DATA.recipes, 'assets/data/recipes.txt'],
+  [DATA.adventures, 'assets/data/adventures.txt'],
   [DATA.wardrobe, 'assets/data/wardrobe.txt'], [DATA.rewards, 'assets/data/rewards.txt'],
-  ...['town', 'home', 'bakery', 'school', 'clinic'].map((s) => [DATA.scene, `assets/data/scenes/${s}.txt`]),
+  ...['town', 'home', 'bakery', 'school', 'clinic', 'market', 'library', 'workshop'].map((s) => [DATA.scene, `assets/data/scenes/${s}.txt`]),
   [DATA.scene, 'dev/scenes/lab.txt'],
 ];
 

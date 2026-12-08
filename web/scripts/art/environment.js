@@ -1,5 +1,9 @@
+import { paintLaundryItem, paintNoteBar, paintSoil } from './minigames.js';
+import { paintCraftPiece } from './workshop.js';
 import { motionFrames, paintObjectMotion } from './object-motion.js';
-import { paintProduce } from './food.js';
+import { paintDish, paintProduce } from './food.js';
+import { paintHideMarker } from './friends.js';
+import { trailButterfly, trailFlower, trailLeaf } from './trail.js';
 import { bitmap, picture } from './raster.js';
 import { FRAMES, LAYOUT } from './atlas.js';
 /**
@@ -141,6 +145,9 @@ const THEMES = {
   home: { wall: PAL.wallHome, floor: G_WOOD, motif: 'hearts', carpet: PAL.carpet, carpetEdge: PAL.carpetEdge, tileAlt: mix(PAL.tile, PAL.tileLine, 0.45) },
   bakery: { wall: PAL.wallBakery, floor: G_TILE, motif: 'stripes', carpet: '#fbdcc0', carpetEdge: '#f3c59f', tileAlt: mix(PAL.tile, PAL.carpet, 0.45) },
   school: { wall: PAL.wallSchool, floor: G_WOOD, motif: 'rail', carpet: '#c9ddf6', carpetEdge: '#aecaf0', tileAlt: mix(PAL.tile, PAL.wallSchool, 0.8) },
+  workshop: { wall: '#e6d9b9', floor: G_WOOD, motif: 'rail', carpet: '#cedbc5', carpetEdge: '#a2b59b', tileAlt: '#e3d3bb' },
+  library: { wall: '#e8ddbf', floor: G_WOOD, motif: 'rail', carpet: '#c9d6e2', carpetEdge: '#aabacc', tileAlt: '#e0d4bf' },
+  market: { wall: '#e8e5bd', floor: G_TILE, motif: 'rail', carpet: '#f3dfaf', carpetEdge: '#c9aa75', tileAlt: '#e4d6b8' },
   clinic: { wall: PAL.wallClinic, floor: G_TILE, motif: 'paws', carpet: '#cfeedd', carpetEdge: '#b2e0c8', tileAlt: mix(PAL.tile, PAL.roofBlue, 0.35) },
 };
 THEMES.town = THEMES.home;
@@ -1140,6 +1147,81 @@ function lilypad(ctx) {
   for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU; ctx.beginPath(); ctx.ellipse(-4 + Math.cos(a) * 4, -27 + Math.sin(a) * 2.6, 3.6, 2.2, a, 0, TAU); fs(ctx, PAL.pink, 1); }
   dot(ctx, -4, -27, 2, PAL.yellow);
 }
+function picnicFruit(ctx, fruit) {
+  shadow(ctx, 0, -2, 22, 4);
+  rbox(ctx, -21, -20, 42, 17, 5, '#bb8a5d', 1.6);
+  for (const x of [-15, -2, 10]) {
+    ctx.save(); ctx.translate(x - 6, -29); paintProduce(ctx, fruit || 'strawberry', 21); ctx.restore();
+  }
+  rbox(ctx, -22, -13, 44, 9, 3, '#e0ae76', 1.4);
+  seg(ctx, -14, -9, 13, -9, 1, '#a67958');
+}
+
+function houseMarket(ctx) {
+  const frame = '#a27555', plaster = '#f6e5bc', green = '#84a985';
+  shadow(ctx, 0, -4, 119, 9);
+  rbox(ctx, -109, -144, 218, 139, 7, plaster, 2.8);
+  rbox(ctx, -109, -22, 218, 18, 4, '#d5ac79', 2);
+  rbox(ctx, -26, -87, 52, 83, 12, frame, 2.4);
+  rbox(ctx, -20, -79, 40, 73, 7, '#d8b37d', 1.8);
+  rbox(ctx, -14, -71, 28, 39, 6, '#a9cac3', 1.6);
+  seg(ctx, 0, -71, 0, -33, 1.5, frame);
+  dot(ctx, 11, -23, 2.6, '#8d6448');
+  for (const x of [-69, 69]) {
+    rbox(ctx, x - 26, -81, 52, 50, 5, '#9abfb5', 2.2);
+    seg(ctx, x, -80, x, -31, 2, frame);
+    seg(ctx, x - 24, -54, x + 24, -54, 2, frame);
+    rbox(ctx, x - 29, -34, 58, 7, 2, frame, 1.5);
+    ctx.save(); ctx.translate(x, -19); picnicFruit(ctx, x < 0 ? 'apple' : 'carrot'); ctx.restore();
+  }
+  poly(ctx, [-131,-110, -106,-157, 106,-157, 131,-110], '#ead3a5', 2.6);
+  for (let i = 0; i < 9; i += 2) {
+    poly(ctx, [-106 + i * 23.55,-156, -106 + (i + 1) * 23.55,-156,
+      -129 + (i + 1) * 28.67,-111, -129 + i * 28.67,-111], green, 0);
+  }
+  for (let i = 0; i < 9; i++) {
+    rbox(ctx, -130 + i * 29, -112, 28, 12, 5, i % 2 ? '#ead3a5' : green, 1.3);
+  }
+  rbox(ctx, -36, -185, 72, 36, 8, '#72977d', 2.5);
+  rbox(ctx, -31, -180, 62, 26, 6, '#fff0d2', 1.5);
+  ctx.save(); ctx.translate(-15, -183); paintProduce(ctx, 'apple', 31); ctx.restore();
+}
+
+function marketTable(ctx, crops) {
+  shadow(ctx, 0, 0, 65, 4);
+  for (const x of [-56, 49]) rbox(ctx, x, -31, 8, 29, 2, '#a77f5d', 1.4);
+  rbox(ctx, -66, -42, 132, 19, 5, '#d5aa75', 1.8);
+  rbox(ctx, -64, -29, 128, 8, 2, '#a77956', 1.1);
+  for (const [i, crop] of crops.entries()) {
+    const x = (i - 1) * 40;
+    ctx.save();
+    ctx.translate(x, -27);
+    ctx.scale(.88, 1);
+    picnicFruit(ctx, crop);
+    ctx.restore();
+  }
+}
+
+function marketDelivery(ctx) {
+  shadow(ctx, 0, -1, 46, 5);
+  rbox(ctx, -41, -36, 82, 33, 4, '#b88b66', 1.7);
+  rbox(ctx, -36, -27, 72, 18, 3, '#d2aa7c', 1.25);
+  for (const y of [-22, -16]) seg(ctx, -35, y, 35, y, 1, '#ae835f');
+  rbox(ctx, -46, -39, 92, 10, 3, '#eac795', 1.8);
+  ctx.save(); ctx.translate(7, -31); ctx.scale(.82, .73); harvestBasket(ctx, '', 0); ctx.restore();
+}
+
+function picnicPack(ctx) {
+  harvestBasket(ctx, '', 0);
+  rbox(ctx, -12, -20, 24, 13, 3, '#fff0c9', 1.15);
+  ctx.save(); ctx.translate(-9, -21); paintDish(ctx, 'board', ['bread', 'strawberry', 'banana'], ['cut'], 19, { plate: true }); ctx.restore();
+}
+
+function pondPicnic(ctx) {
+  ctx.save(); ctx.translate(1, 1); ctx.scale(.58, .31);
+  picnicBlanket(ctx); ctx.restore();
+}
+
 function picnicBlanket(ctx) {
   ctx.fillStyle = 'rgba(86,64,104,0.10)'; roundRect(ctx, -44, -88, 90, 86, 8); ctx.fill();
   rbox(ctx, -46, -92, 90, 86, 8, PAL.white, 2.2);
@@ -2042,7 +2124,267 @@ function fishingSpot(ctx) {
   dot(ctx, -6, -24.8, .83, '#fff8e5');
   seg(ctx, -15, -31, 15, -31, .6, '#e4e8d7');
 }
+function trailGate(ctx) {
+  shadow(ctx, 0, -5, 25, 5);
+  for (const x of [-19, 15]) rbox(ctx, x, -43, 5, 39, 2, '#ab805c', 1.7);
+  rbox(ctx, -26, -54, 52, 31, 6, '#e7c790', 2);
+  rbox(ctx, -22, -50, 44, 23, 4, '#fcf0ce', 1.1);
+  ctx.save(); ctx.translate(-12, -51); trailButterfly(ctx, 'orange', 24); ctx.restore();
+}
+
+function trailBridge(ctx) {
+  rbox(ctx, -53, -46, 106, 46, 4, '#c49a70', 2);
+  for (let x = -43; x < 53; x += 10) {
+    seg(ctx, x, -45, x, -1, 1.2, '#a47858');
+    seg(ctx, x + 2.5, -43, x + 2.5, -5, .7, '#dfba91');
+  }
+  for (const y of [-43, -5]) {
+    rbox(ctx, -54, y - 3, 108, 6, 2.5, '#936c4f', 1.3);
+    for (const x of [-44, -16, 16, 44]) rbox(ctx, x - 2, y - 4, 4, 8, 2, '#744f40', 1);
+  }
+}
+
+function trailFlowers(ctx, count = 3) {
+  shadow(ctx, 0, -3, 25, 4);
+  for (let i = 0; i < count; i++) {
+    const x = (i - 1) * 15;
+    ctx.save();
+    ctx.translate(x - 12, -29 - (i % 2) * 8);
+    trailFlower(ctx, 26);
+    ctx.restore();
+  }
+}
+
+function trailWings(ctx, id, frame) {
+  trailFlowers(ctx);
+  const phase = frame * Math.PI / 6;
+  ctx.save();
+  ctx.translate(-16 + Math.sin(phase) * 7, -53 + Math.cos(phase) * 3);
+  trailButterfly(ctx, id, 34, { frame });
+  ctx.restore();
+}
+
+function trailBird(ctx, variant, state, frame) {
+  shadow(ctx, 0, -5, 21, 4);
+  rbox(ctx, -5, -48, 7, 45, 3, '#aa805c', 1.8);
+  rbox(ctx, -19, -50, 37, 7, 3, '#c49a71', 1.6);
+  ctx.save();
+  ctx.translate(0, -3 + (frame === 2 ? -2 : frame === 3 ? -4 : 0));
+  poly(ctx, [-7,-51, -21,-47, -16,-54, -6,-58], '#534750', 1.4);
+  oval(ctx, -2, -56, 13, 8, '#d7b686', 1.45);
+  oval(ctx, -5, -57, 9, 5, '#574b52', 1.2);
+  seg(ctx, -11, -58, -3, -57, 2, '#e7bd59');
+  oval(ctx, 6, -64, 7, 7.3, '#fff0d2', 1.4);
+  oval(ctx, 8.3, -64.3, 5, 4.3, '#c66e58', 0);
+  poly(ctx, [12,-66, 18,-63, 12,-61], '#dec99a', 1.1);
+  dot(ctx, 8, -66.2, 1.2, '#3c3340');
+  ctx.restore();
+}
+
+function libraryBook(ctx, x, y, size, colour) {
+  ctx.save(); ctx.translate(x, y);
+  rbox(ctx, -size * .46, -size * .60, size * .92, size * 1.18, 3, colour, 1.5);
+  rbox(ctx, -size * .31, -size * .41, size * .58, size * .67, 2, '#f5e6bc', 1);
+  seg(ctx, -size * .28, size * .45, size * .37, size * .45, .8, '#fff0d2');
+  ctx.restore();
+}
+
+function houseLibrary(ctx) {
+  const wall = '#eaddbb', wood = '#9e735e', blue = '#8698b0';
+  shadow(ctx, 0, -3, 117, 8);
+  rbox(ctx, -112, -143, 224, 138, 6, wall, 2.5);
+  rbox(ctx, -112, -22, 224, 16, 4, '#c8a384', 1.8);
+  poly(ctx, [-130,-130, -103,-183, 96,-183, 130,-130], blue, 2.8);
+  for (const y of [-167, -149]) seg(ctx, -102 - (y + 167) * .49, y, 102 + (y + 167) * .49, y, 2, '#71859f');
+  rbox(ctx, -130, -137, 260, 10, 4, '#adb9cb', 2);
+  for (const x of [-70, 70]) {
+    rbox(ctx, x - 25, -99, 50, 66, 12, wood, 2);
+    rbox(ctx, x - 20, -94, 40, 56, 9, '#a4c4bc', 1.5);
+    seg(ctx, x, -94, x, -38, 1.5, wood);
+    seg(ctx, x - 19, -65, x + 20, -65, 1.5, wood);
+    for (const [dx, color] of [[-12, '#b47570'], [0, '#839e8b'], [12, '#dba773']]) {
+      libraryBook(ctx, x + dx, -50, 11, color);
+    }
+    rbox(ctx, x - 28, -37, 56, 7, 2, '#b78c73', 1.3);
+  }
+  door(ctx, 55, 108, blue);
+  rbox(ctx, -35, -8, 70, 9, 3, '#dac6ab', 2);
+  rbox(ctx, -24, -197, 48, 35, 6, '#f3e5c7', 2);
+  libraryBook(ctx, 0, -180, 17, '#a780a0');
+}
+
+function libraryShelf(ctx, width, height) {
+  const side = width / 2;
+  shadow(ctx, 0, -2, side, 3);
+  rbox(ctx, -side + 4, -height, width - 8, height - 2, 5, '#c49670', 1.8);
+  rbox(ctx, -side + 10, -height + 7, width - 20, height - 10, 3, '#92684f', 1.3);
+  const colours = ['#c98980', '#8ca997', '#92a8c2', '#d8af72', '#ad92b2'];
+  const rows = height > 90 ? 3 : 2;
+  for (let row = 0; row < rows; row++) {
+    const y = -12 - row * 33;
+    const count = Math.floor((width - 22) / 15);
+    for (let i = 0; i < count; i++) {
+      const size = 12 + (i + row) % 4;
+      libraryBook(ctx, (i - (count - 1) / 2) * 15, y - size * .6, size, colours[(i + row * 2) % colours.length]);
+    }
+    rbox(ctx, -side + 8, y, width - 16, 4, 1.5, '#e0b48d', 1);
+  }
+}
+
+function libraryCart(ctx) {
+  shadow(ctx, 0, 0, 39, 4);
+  for (const x of [-27, 27]) {
+    dot(ctx, x, -6, 4, '#6f646a');
+    rbox(ctx, x - 2, -38, 4, 28, 1.5, '#916e67', 1.2);
+  }
+  rbox(ctx, -37, -26, 74, 15, 3, '#b68d9f', 1.5);
+  rbox(ctx, -41, -41, 82, 6, 2, '#d8adb6', 1.4);
+  for (const [x, color] of [[-20, '#bc807e'], [0, '#85a58c'], [20, '#8b9ebe']]) {
+    libraryBook(ctx, x, -45, 11, color);
+  }
+}
+
+function libraryRug(ctx) {
+  rbox(ctx, -68, -91, 136, 89, 14, '#a4b7c9', 2);
+  rbox(ctx, -63, -86, 126, 79, 11, '#c2d1dc', 1.2);
+  for (const x of [-42, 0, 42]) for (const y of [-67, -28]) star(ctx, x, y, 6, '#eae7db', 1);
+}
+
+function houseWorkshop(ctx) {
+  const wood = '#b88b64', roof = '#809d8c';
+  shadow(ctx, 0, -2, 115, 6);
+  rbox(ctx, -110, -96, 220, 92, 7, '#e4c79e', 2.5);
+  for (const y of [-31, -53, -75]) seg(ctx, -108, y, 108, y, 1.3, '#bc9673');
+  poly(ctx, [-122, -92, -102, -128, 0, -158, 102, -128, 122, -92], roof, 2.9);
+  seg(ctx, -117, -97, 117, -97, 2, '#a7b6a0');
+  for (const x of [-73, 73]) {
+    rbox(ctx, x - 25, -81, 50, 56, 7, wood, 2);
+    rbox(ctx, x - 21, -77, 42, 45, 5, '#a7bfb7', 1.2);
+    seg(ctx, x - 20, -54, x + 20, -54, 1.5, wood);
+    seg(ctx, x, -77, x, -32, 1.5, wood);
+  }
+  door(ctx, 56, 88, roof);
+  rbox(ctx, -35, -7, 70, 8, 2, '#e3cba2', 1.8);
+  rbox(ctx, -28, -172, 56, 39, 6, '#f1dfb8', 2.1);
+  ctx.save(); ctx.translate(-24, -166); paintCraftPiece(ctx, 'hull', 48); ctx.restore();
+}
+
+function workshopBench(ctx) {
+  shadow(ctx, 0, -1, 65, 4);
+  for (const x of [-53, 46]) rbox(ctx, x, -32, 8, 29, 2, '#a88164', 1.5);
+  rbox(ctx, -61, -68, 122, 35, 5, '#cda77e', 1.6);
+  rbox(ctx, -63, -46, 126, 14, 4, '#e2b989', 1.6);
+  rbox(ctx, -65, -36, 130, 9, 3, '#bc8f69', 1.4);
+  for (const [part,x] of [['hull',-48],['mast',-15],['sail',18]]) {
+    ctx.save(); ctx.translate(x, -72); paintCraftPiece(ctx, part, 33); ctx.restore();
+  }
+}
+
+function workshopParts(ctx) {
+  shadow(ctx, 0, -2, 44, 4);
+  rbox(ctx, -43, -46, 86, 42, 5, '#c2a488', 1.8);
+  rbox(ctx, -39, -40, 78, 11, 3, '#9a755f', 1.1);
+  for (const [part,x] of [['arch',-35],['roof',-9],['wheels',16]]) {
+    ctx.save(); ctx.translate(x, -52); paintCraftPiece(ctx, part, 25); ctx.restore();
+  }
+  seg(ctx, -36, -22, 36, -22, 1, '#ab876c');
+}
+
+function boatLaunch(ctx) {
+  shadow(ctx, 8, -3, 19, 4);
+  rbox(ctx, 5, -43, 7, 39, 2, '#a88261', 1.5);
+  rbox(ctx, -15, -53, 44, 27, 6, '#dfc395', 1.95);
+  ctx.save(); ctx.translate(-12, -52); paintCraftPiece(ctx, 'hull', 35); ctx.restore();
+  seg(ctx, -3, -33, 17, -33, 1, '#879ca5');
+}
+
+function activitySign(ctx, kind) {
+  shadow(ctx, 0, -3, 19, 4);
+  rbox(ctx, -4, -26, 8, 23, 2, '#ae8965', 1.5);
+  const panel = { garden: '#dbe3b2', nature: '#d4e9ee', leader: '#f1d9b0' };
+  rbox(ctx, -21, -43, 42, 29, 6, panel[kind], 1.6);
+  ctx.save();
+  if (kind === 'garden') {
+    ctx.translate(-18, -47); paintSoil(ctx, 36, true);
+  } else if (kind === 'nature') {
+    ctx.translate(-14, -43); trailButterfly(ctx, 'orange', 28);
+  } else {
+    dot(ctx, 0, -35, 3.8, '#917065');
+    seg(ctx, 0, -28, 0, -23, 3, '#917065');
+    seg(ctx, -8, -32, 0, -26, 2.5, '#917065');
+    seg(ctx, 0, -26, 8, -32, 2.5, '#917065');
+    seg(ctx, -5, -18, 0, -23, 2.5, '#917065');
+    seg(ctx, 0, -23, 5, -18, 2.5, '#917065');
+  }
+  ctx.restore();
+}
+
+function activityMusic(ctx) {
+  shadow(ctx, 0, -3, 23, 5);
+  for (const x of [-20, 15]) rbox(ctx, x, -26, 5, 22, 2, '#ad8965', 1.5);
+  rbox(ctx, -25, -37, 50, 19, 5, '#e2c39e', 1.7);
+  for (const [i, id] of ['low', 'middle', 'high'].entries()) {
+    ctx.save();
+    ctx.translate(-15 + i * 12, -28);
+    ctx.rotate(-Math.PI / 2);
+    ctx.translate(-11, -11);
+    paintNoteBar(ctx, id, 22);
+    ctx.restore();
+  }
+  seg(ctx, 15, -24, 18, -32, 1.3, '#7b6660');
+  dot(ctx, 18, -32, 2.25, '#92727c');
+}
+
+function activityBasket(ctx, laundry) {
+  shadow(ctx, 0, -3, 23, 5);
+  rbox(ctx, -23, -27, 46, 22, 7, laundry ? '#a2bec5' : '#bd9468', 1.7);
+  rbox(ctx, -22, -30, 44, 12, 5, laundry ? '#6c909a' : '#8e6e51', 1.5);
+  ctx.save();
+  if (laundry) {
+    ctx.translate(-20, -42); paintLaundryItem(ctx, 'striped_shirt', 26);
+    ctx.translate(17, 2); paintLaundryItem(ctx, 'pink_towel', 21);
+  } else {
+    ctx.translate(-19, -35); paintProduce(ctx, 'apple', 23);
+    ctx.translate(16, -6); paintProduce(ctx, 'carrot', 25);
+  }
+  ctx.restore();
+  rbox(ctx, -23, -20, 46, 15, 5, laundry ? '#b7cfd2' : '#dbb98b', 1.6);
+  for (const x of [-13, -4, 5, 14]) seg(ctx, x, -16, x, -9, 1.3, laundry ? '#83a5af' : '#b69066');
+}
+
 const PROPS = {
+  mini_garden: P(46, 49, 45, c => activitySign(c, 'garden')),
+  mini_nature: P(46, 49, 45, c => activitySign(c, 'nature')),
+  mini_leader: P(46, 49, 45, c => activitySign(c, 'leader')),
+  mini_music: P(54, 50, 46, activityMusic),
+  mini_grocery: P(50, 47, 43, c => activityBasket(c, false)),
+  mini_laundry: P(50, 44, 40, c => activityBasket(c, true)),
+  house_workshop: P(248, 180, 176, houseWorkshop),
+  workshop_bench: P(140, 83, 79, workshopBench),
+  workshop_parts: P(96, 64, 60, workshopParts),
+  boat_launch: P(117, 74, 66, boatLaunch, 1, false, 86),
+  house_library: P(264, 203, 199, houseLibrary),
+  library_books: P(146, 89, 85, c => libraryShelf(c, 144, 82)),
+  library_bookcase: P(104, 119, 114, c => libraryShelf(c, 101, 109)),
+  library_cart: P(94, 56, 52, libraryCart),
+  library_rug: P(144, 99, 95, libraryRug, 1, true),
+  trail_gate: P(56, 61, 57, trailGate),
+  trail_bridge: P(110, 51, 47, trailBridge, 1, true),
+  trail_orange: P(60, 63, 59, (c, v, s, f) => trailWings(c, 'orange', f), 12),
+  trail_blue: P(60, 63, 59, (c, v, s, f) => trailWings(c, 'blue', f), 12),
+  trail_yellow: P(60, 63, 59, (c, v, s, f) => trailWings(c, 'yellow', f), 12),
+  trail_bird: P(52, 83, 79, trailBird, 10),
+  trail_flower: P(60, 48, 44, (c) => trailFlowers(c)),
+  trail_leaf: P(42, 22, 18, c => {
+    c.save(); c.translate(-9, -17); trailLeaf(c, 19); c.restore();
+  }),
+  house_market: P(268, 191, 188, houseMarket),
+  market_apples: P(48, 35, 31, (ctx) => picnicFruit(ctx, 'apple')),
+  market_carrots: P(48, 35, 31, (ctx) => picnicFruit(ctx, 'carrot')),
+  market_tomatoes: P(48, 35, 31, (ctx) => picnicFruit(ctx, 'tomato')),
+  market_sort: P(138, 64, 60, (ctx) => marketTable(ctx, ['apple', 'carrot', 'tomato'])),
+  market_display: P(138, 64, 60, (ctx) => marketTable(ctx, ['strawberry', 'cucumber', 'potato'])),
+  market_delivery: P(96, 66, 62, marketDelivery),
   house_home: P(254, 260, 251, houseHome),
   house_bakery: P(362, 243, 234, houseBakery),
   house_school: P(362, 312, 303, houseSchool),
@@ -2066,6 +2408,7 @@ const PROPS = {
   farm_plot: P(46, 37, 34, farmPlot),
   farm_yard: P(94, 60, 56, (c, v) => paintFarmYard(c, v || 'hen', 0, 0, 0, true)),
   fishing_spot: P(50, 49, 42, fishingSpot),
+  hiding_spot: P(48, 44, 40, paintHideMarker),
   veg_carrot: P(40, 38, 36, vegCarrot),
   veg_cabbage: P(44, 31, 29, vegCabbage),
   veg_tomato: P(40, 52, 50, vegTomato),
@@ -2074,6 +2417,9 @@ const PROPS = {
   duck: P(46, 41, 34, (c, v, s, f) => duck(c, f), 2, false, 22),
   lilypad: P(41, 37, 37, lilypad, 1, true, 20),
   picnic_blanket: P(96, 95, 95, picnicBlanket, 1, true, 49),
+  picnic_fruit: P(48, 35, 31, picnicFruit),
+  picnic_pack: P(52, 52, 48, picnicPack),
+  pond_picnic: P(58, 36, 30, pondPicnic),
   bed: P(106, 148, 145, (c, v, s) => bed(c, s)),
   wardrobe: P(120, 111, 107, (c, v, s) => wardrobe(c, s)),
   floor_toy: P(26, 24, 23, (ctx, toy) => {

@@ -89,7 +89,7 @@ docs/                      ARCHITECTURE.md, CHARACTERS.md (sprite spec), WORLD_S
 | a clothing item | `wardrobe.txt` + a layer painter in `art/characters.js` | none |
 | a language | `assets/localisation/<code>.json`, add the code to `LANGUAGES` in `scripts/i18n.js` | none |
 
-All text, including subtitles, instructions and accessibility labels, comes from the localisation files. The `_voice` map matches NPC speech by character ID and dialogue key, for example `emma.dlg.emma.greet.1`. Production builds cache the bilingual clips for offline use and decode them when played. General narration still uses browser speech when available. NPC dialogue and educational instructions also appear as text.
+All text, including subtitles, instructions and accessibility labels, comes from the localisation files. The `_voice` map matches NPC speech by character ID and dialogue key, for example `emma.dlg.emma.greet.1`. Production builds cache the bilingual clips for offline use and decode them when played. Recorded Phase 9 activity prompts and completion lines can be replayed in both languages. Other general narration uses an available local device voice. NPC dialogue and educational instructions also appear as text.
 
 ## Testing
 
@@ -99,7 +99,7 @@ All text, including subtitles, instructions and accessibility labels, comes from
 | Collision, scale and four-direction art lab | `/dev/lab.html` (overlays + "Run all" checks) |
 | Browser integration: WASM init, canvas rendering, keyboard, tap and pointer input, localisation coverage in en and id, audio before and after a gesture, IndexedDB round trip, corrupted-save rejection, offline cache | Serve `web/` and open `/dev/tests.html`. The offline check runs when served from a build. |
 | Approved art studio | Serve `web/` and open `/dev/art-studio.html` for turnarounds, animation, scale, props and the playable lab. |
-| Audio Review Studio | Serve `web/` and open `/dev/audio-review.html` for the Phase 8 comparisons. Open `/dev/audio-test.html` for all original sounds. See [the audit](AUDIO_AUDIT.md), [style guide](AUDIO_STYLE_GUIDE.md), [production manifest](web/dev/audio/metadata/production-manifest.json) and [licences](AUDIO_LICENSES.md). |
+| Audio Review Studio | Serve `web/` and open `/dev/audio-review.html` for the Phase 8 comparisons. Open `/dev/audio-review.html?stage=9K&voice=narrator` for the Phase 9K recordings or `/dev/audio-test.html` for the original sounds. See [the audit](AUDIO_AUDIT.md), [style guide](AUDIO_STYLE_GUIDE.md), [production manifest](web/dev/audio/metadata/production-manifest.json) and [licences](AUDIO_LICENSES.md). |
 | Recorded soundscapes | Production loads the [soundscape manifest](web/assets/audio/environment.json) for wildlife recordings, location beds and spatial sources. The parents' settings show recording credits. |
 | Art galleries | `/dev/gallery-env.html`, `gallery-characters.html`, `gallery-food.html`, `gallery-pictures.html` |
 | Performance | Parents' area → "Performance numbers" overlay: FPS, frame times, WASM and JS memory, cache sizes. The console command `__littleTown.cmd('bench npcs 100')` adds wandering NPCs for load tests. See `docs/PERFORMANCE.md`. |
@@ -160,3 +160,11 @@ Open **Mimi’s Garden** on the map, meet Grandpa Henry, grow and deliver a carr
 Choose **Farmyard** on the map to give a hen, a duck and a sheep their own feed and fresh water. Collect eggs from the hen’s nest and play the three-animal sound-matching activity. [Farmyard play guide](FARMING_SYSTEM.md#care-for-the-farm-animals)
 
 Choose **Willow Pond** on the map, talk to Oscar, and use the fish sign on the bank to cast a line. The Fish album in your book records each fish after you release it. [Willow Pond play guide](POND_SYSTEM.md)
+
+## Stage 9F friendship and cooperative play
+
+Choose **Playground** on the map to meet Noah and Amelia, or **Willow Pond** to meet Sophie. Invite a friend to walk with you, play together, and look for your shared memories in the book. [Friendship and playground guide](FRIENDSHIP_SYSTEM.md)
+
+## Stage 9G picnic adventure
+
+Talk to Amelia at the Playground to start **A Picnic with Friends**. Gather strawberries at the Farmyard, pack two fruit sandwiches at Benny’s Bakery, then share the basket at Willow Pond. [Adventure guide](ADVENTURE_SYSTEM.md)

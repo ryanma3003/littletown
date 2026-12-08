@@ -14,8 +14,12 @@ import { paintPortrait } from '../art/characters.js';
 import { openPuzzle } from './puzzle.js';
 import { openMap } from './map.js';
 import { openBook } from './book.js';
+import { openLibrary } from './library.js';
+import { openWorkshop } from './workshop.js';
 import { openHarvestGuide } from './farming.js';
 import { openPondGuide } from './pond.js';
+import { openFriendPlay, openFriendsGuide } from './friends.js';
+import { adventureState, openAdventureGuide } from './adventures.js';
 
 export function openDialogue(app, npcId, topic, variant) {
   const npc = app.npcByName(npcId);
@@ -63,6 +67,37 @@ export function openDialogue(app, npcId, topic, variant) {
   if (!visitor && npc.requestIcon && npc.requestIcon !== '-' && app.core.cmdLines('request state')[0]?.[1] === '-') {
     tools.prepend(h('button', { class: 'help-offer', onclick: offer }, npc.requestIcon, ' ', t('help.offer')));
   }
+  for (const [, id] of visitor ? [] : app.core.cmdLines(`adventure offer ${npcId}`)) {
+    const openOffer = () => {
+      const state = adventureState(app, id);
+      if (!state) return;
+      if (state.status === 'active' || state.status === 'done') {
+        after = { verb: 'adventure', arg: id };
+        end();
+        return;
+      }
+      const key = `adventure.${id}.invite`;
+      const accept = id === 'picnic' ? 'adventure.accept' : `adventure.${id}.accept`;
+      showLine(key, t(key));
+      next.hidden = true;
+      offerButton.hidden = true;
+      opts.replaceChildren(
+        h('button', { onclick: () => {
+          if (!app.cmd(`adventure start ${id}`).startsWith('ok')) {
+            line.textContent = t('adventure.active_other');
+            return;
+          }
+          after = { verb: 'adventure', arg: id };
+          end();
+        } }, icon('heart'), t(state.status === 'paused' ? 'adventure.resume' : accept)),
+        h('button', { onclick: () => { react = 'wave'; end(); } }, t('choice.later')),
+      );
+      opts.firstElementChild.focus({ preventScroll: true });
+    };
+    const offerButton = h('button', { class: 'adventure-offer', onclick: openOffer },
+      icon('book'), t(`adventure.${id}.title`));
+    tools.prepend(offerButton);
+  }
   const show = () => {
     const node = nodes[index];
     const text = t(node.t, [`npc.${npcId}`]);
@@ -82,6 +117,9 @@ export function openDialogue(app, npcId, topic, variant) {
       after = { verb, arg };
     }
     if (verb === 'pond' && (arg === 'guide' || app.cmd('pond adventure start').startsWith('ok'))) {
+      after = { verb, arg };
+    }
+    if (verb === 'friends' && app.cmd(arg === 'invite' ? 'friends invite' : `friends start ${arg}`).startsWith('ok')) {
       after = { verb, arg };
     }
     if (verb === 'react') react = arg;
@@ -125,8 +163,16 @@ export function openDialogue(app, npcId, topic, variant) {
         if (lines.length && lines[0][0] !== 'err') openPuzzle(app, after.arg, lines);
       } else if (after?.verb === 'farm') openHarvestGuide(app);
       else if (after?.verb === 'pond') openPondGuide(app);
+      else if (after?.verb === 'adventure') openAdventureGuide(app, after.arg);
+      else if (after?.verb === 'friends') {
+        if (after.arg === 'seek') openFriendsGuide(app);
+        else if (after.arg === 'invite') app.say(t('friends.joined', [`npc.${npcId}`]), { picture: `npc.${npcId}` });
+        else openFriendPlay(app);
+      }
       else if (after && after.arg === 'map') openMap(app);
       else if (after && after.arg === 'book') openBook(app);
+      else if (after?.verb === 'open' && after.arg === 'library') openLibrary(app);
+      else if (after?.verb === 'open' && after.arg === 'workshop') openWorkshop(app);
     },
   });
   show();

@@ -73,3 +73,7 @@ The [Phase 8 plan](PHASE_8_PLAN.md) and older README describe earlier snapshots.
 | Missing signals or blocked input | Test muted and reduced-motion play, pointers and keyboard, cancel/close, optional guidance and focus return. Measure frame time and input on desktop and lower-power mobile. Browser emulation is a baseline for comparison. |
 
 Later stages add implementation and limitations to the character, farming, fishing, friendship, companion, adventure and mini-game guides as each system becomes playable. Maintain the existing content schema, licences, save, performance, test and release documents alongside the corresponding changes.
+
+## Stage 9L validation status
+
+The packaged staging candidate is `0df648309684`. Desktop integration and the Follow Noah gesture checks passed on the packaged candidate. The preceding build passed historical save migration, interrupted updates, and offline launch. The browser endurance run reached 10, 30, and 60 minutes of active rendering. Its report documents the temporary frame-rate drop and the fixture timeouts during a background interruption. Physical iOS Safari and Android Chrome checks remain open. [Test report](docs/TEST_REPORT.md) · [Performance report](docs/PERFORMANCE_REPORT.md) · [Release checklist](docs/RELEASE_CHECKLIST.md)

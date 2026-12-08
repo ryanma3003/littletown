@@ -1,0 +1,26 @@
+scene market
+size 15 10
+ground
+|XXXXXXXXXXXXXXX|
+|XXXXXXXXXXXXXXX|
+|XtttttttttttttX|
+|XtttttttttttttX|
+|XtttttttttttttX|
+|XtttttttttttttX|
+|XtttttttttttttX|
+|XtttttttttttttX|
+|XtttttttttttttX|
+|XXXXXXXmXXXXXXX|
+end
+prop window 4 1
+prop window 10 1
+prop plant_pot 1 2
+prop plant_pot 13 2
+prop market_display 3 3
+prop market_display 10 3
+prop market_sort 2 5
+prop market_delivery 10 5
+prop plant_pot 1 8
+prop plant_pot 13 8
+
+prop mini_grocery 7 5

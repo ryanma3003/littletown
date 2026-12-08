@@ -23,6 +23,7 @@ prop window 11 1
 prop plant_pot 13 2
 prop counter 1 4
 prop display_case 9 4
+prop picnic_pack 7 5
 prop cafe_table 3 7
 prop cafe_table 7 7
 prop cafe_table 11 7

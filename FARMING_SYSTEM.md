@@ -39,3 +39,7 @@ The feed and water marks persist independently in the existing progress records.
 - Add an authored `farm_plot` instance with a unique stable variant ID. The definition contains the clickable footprint, solid and use zone. The painter redraws the same bed for each stage.
 - Farmer dialogue, plot audio and the current objective are bilingual. Recordings are local, stage review candidates and use Henry’s Stage 9B voice design.
 - Run the native checks and the browser suite, then play the normal map-to-plot, basket, delivery and kitchen routes. Check a save after watering and an offline reload. Try closing the kitchen after adding a carrot, then reopen and plate it.
+
+## Integration review
+
+The Stage 9L endurance route repeatedly prepares, grows, harvests and baskets a carrot. The Rust suite covers using a separately harvested carrot in a recipe and restoring saved farm state. [Test report](docs/TEST_REPORT.md)
