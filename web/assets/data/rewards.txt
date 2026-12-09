@@ -37,3 +37,10 @@ reward stickers 5 illustration town_morning
 reward stickers 10 illustration bakery_party
 reward stickers 15 illustration rainbow_school
 reward stickers 20 illustration picnic_friends
+
+# Optional final field names a clothing adventure in the wardrobe.
+reward harvest_veg 1 clothing field_hat little_farmer
+reward pond_fish 1 clothing reed_vest pond_explorer
+reward meals 2 clothing plum_apron junior_chef
+reward produce_given 1 clothing berry_scarf sharing_is_caring
+reward library-lantern 8 clothing lemon_raincoat rainy_day

@@ -2013,10 +2013,10 @@ function harvestBasket(ctx, variant, contents) {
   ctx.moveTo(-17, -17); ctx.bezierCurveTo(-17, -43, 17, -43, 17, -17);
   pen(ctx, 4, edge); ctx.stroke(); pen(ctx, 2, '#dfb780'); ctx.stroke();
   oval(ctx, 0, -17, 22, 7, '#815337', 1.5);
-  for (const [i, crop] of ['carrot','tomato','cabbage'].entries()) {
+  for (const [i, crop] of ['carrot','tomato','cabbage','apple'].entries()) {
     const count = (contents >> (2*i)) & 3;
     for (let j = 0; j < count; j++) {
-      ctx.save(); ctx.translate(-22 + 13*i + 3*j, -30 - 3*j);
+      ctx.save(); ctx.translate(-22 + (contents >= 64 ? 9 : 13)*i + 3*j, -30 - 3*j);
       paintProduce(ctx, crop, 18); ctx.restore();
     }
   }
@@ -2463,7 +2463,10 @@ const PROPS = {
 };
 export const PROP_ART = Object.fromEntries(Object.entries(PROPS).map(([k, p]) => [k, { w: p.w, h: p.h, ax: p.ax, ay: p.ay, flat: p.flat, ...FRAMES[k], frames: motionFrames[k] || p.frames }]));
 
+PROP_ART.apple_tree = PROP_ART.tree_round;
+
 export function paintProp(ctx, kind, variant, state, frame) {
+  if (kind === 'apple_tree') kind = 'tree_round';
   const p = PROPS[kind];
   if (!p) return;
   let id = 'prop.' + kind;

@@ -46,7 +46,7 @@ prop house_market 3 11
 prop house_workshop 9 11
 prop house_library 10 4
 prop tree_pine 1 1
-prop tree_round 10 2 apple
+prop apple_tree 10 2 apple
 prop tree_blossom 12 1
 prop tree_round 24 2
 prop tree_pine 26 4
@@ -59,7 +59,7 @@ prop tree_round 26 24
 prop tree_pine 27 28
 prop tree_round 38 28
 prop tree_blossom 37 20
-prop tree_round 34 24 apple
+prop apple_tree 34 24 apple
 prop tree_blossom 26 10
 prop bush 3 28 berry
 prop bush 15 6

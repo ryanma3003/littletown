@@ -157,6 +157,7 @@ impl WardrobeCatalog {
 }
 
 pub struct RewardRule {
+    pub quest: Option<String>,
     pub counter: String,
     pub threshold: u16,
     pub kind: RewardKind,
@@ -541,7 +542,11 @@ impl GameData {
             let threshold = num(t.next(), ln, "threshold")?;
             let kind = RewardKind::parse(word(t.next(), ln, "type")?).ok_or_else(|| format!("line {ln}: unknown type"))?;
             let id = word(t.next(), ln, "id")?.to_string();
-            rules.push(RewardRule { counter, threshold, kind, id });
+            let quest = t.next().map(str::to_owned);
+            if t.next().is_some() || (quest.is_some() && kind != RewardKind::Clothing) {
+                return Err(format!("line {ln}: invalid clothing adventure"));
+            }
+            rules.push(RewardRule { counter, threshold, kind, id, quest });
         }
         self.rewards = rules;
         Ok(())

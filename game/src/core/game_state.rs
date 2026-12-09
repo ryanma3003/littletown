@@ -121,6 +121,8 @@ pub struct Game {
     pub dirty: bool,
     /// Clinic pets cared for (bit per pet, reset by sleeping).
     pub healed: u8,
+    pub(crate) gift: Option<crate::activities::gifting::Gift>,
+    pub(crate) gift_serial: u32,
     pub talking_to: Option<usize>,
     /// Resident whose optional helping activity is selected.
     pub request_owner: Option<usize>,
@@ -171,6 +173,8 @@ impl Game {
             dirty: false,
             healed: 0,
             talking_to: None,
+            gift: None,
+            gift_serial: 0,
             request_owner: None,
             pending_goto: None,
             moved: false,
@@ -245,6 +249,7 @@ impl Game {
         let previous = self.scene_name();
         let destination = self.data.scenes[index].name.as_str();
         let keep_companion = matches!((previous, destination), ("town", "library") | ("library", "town"));
+        self.gift = None;
         self.reset_friends(keep_companion);
         self.farm_plot = None;
         self.farm_yard = None;
@@ -382,8 +387,13 @@ impl Game {
             dish.farm_carrot().map(|basketed| (farming::surface_id(&self.data, scene, prop), basketed))
         }).collect();
         let data = SaveData {
+            weather_tick: self.time.weather_tick,
+            day_millionths: (self.time.day_phase * 1_000_000.0) as u32,
             outfit, progress: self.progress.clone(), settings: self.settings.clone(),
             farm: self.farm.clone(),
+            loose_held: self.player.carrying.as_ref().and_then(|dish| match dish.container {
+                Container::LooseProduce(crop) => Some(crop), _ => None,
+            }),
             farm_held: self.player.carrying.as_ref().and_then(Dish::farm_carrot),
             farm_surfaces,
         };
@@ -393,6 +403,7 @@ impl Game {
     /// Load a save. On error nothing changes (JS then tries the backup, then defaults).
     pub fn import_save(&mut self, text: &str) -> Result<(), SaveError> {
         let d = save::read(text)?;
+        self.gift = None;
         self.reset_friends(false);
         self.progress = d.progress;
         self.farm = d.farm;
@@ -408,13 +419,21 @@ impl Game {
         if let Some(basketed) = d.farm_held {
             self.player.carrying = Some(Dish::new(Container::FarmCarrot(basketed)));
             emit!(self.events, "carry produce carrot - -");
-        } else if self.player.carrying.as_ref().is_some_and(|dish| dish.farm_carrot().is_some()) {
+        } else if let Some(crop) = d.loose_held {
+            self.player.carrying = Some(Dish::new(Container::LooseProduce(crop)));
+            emit!(self.events, "carry produce {} - -", crop);
+        } else if self.player.carrying.as_ref().is_some_and(|dish| matches!(dish.container, Container::FarmCarrot(_) | Container::LooseProduce(_))) {
             self.player.carrying = None;
             emit!(self.events, "carry empty");
         }
         self.request_owner = self.data.npcs.iter().position(|n| n.request.is_some()
             && self.progress.value(&format!("help_{}", n.id)) == 1);
+        self.time.day_phase = f64::from(d.day_millionths) / 1_000_000.0;
+        self.time.weather_tick = d.weather_tick;
         self.settings = d.settings;
+        if self.time.raining(self.settings.weather) {
+            self.water_exposed_plots();
+        }
         let mut outfit = Outfit::defaults(&self.data.wardrobe);
         for (slot, id) in &d.outfit {
             if let Some(slot) = Slot::parse(slot) {
@@ -427,12 +446,24 @@ impl Game {
                 }
             }
         }
+        // Earlier releases recorded these successful deliveries in the adventures.
+        let first_harvest = self.farm.adventure == crate::activities::farming::Adventure::Complete;
+        let market_harvest = self.progress.value("adv-market_morning-item-carrot") > 0
+            || self.progress.value("adv-market_morning-step-carrots") > 0;
+        if (first_harvest || market_harvest || self.farm.basket > 0 || d.farm_held.is_some()
+            || !d.farm_surfaces.is_empty()) && self.progress.value("harvest_veg") == 0 {
+            self.progress.set_value("harvest_veg", 1);
+        }
+        if (first_harvest || self.progress.value("adv-market_morning-step-deliver") > 0)
+            && self.progress.value("produce_given") == 0 {
+            self.progress.set_value("produce_given", 1);
+        }
+        // Check new milestones before validating the equipped slots from an older save.
+        let mut quiet = EventQueue::default();
+        self.progress.check(&self.data.rewards, &mut quiet);
         let progress = &self.progress;
         outfit.sanitize(&self.data.wardrobe, |id| progress.has(RewardKind::Clothing, id));
         self.outfit = outfit;
-        // Rewards added by a game update are granted quietly on load.
-        let mut quiet = EventQueue::default();
-        self.progress.check(&self.data.rewards, &mut quiet);
         self.apply_quality();
         // Rebuild the current scene so unlocked decorations / found items show correctly.
         let idx = self.scene.index;

@@ -621,6 +621,163 @@ await test('Changing shirts changes the player artwork in all four directions', 
   }
 });
 
+await test('A hat change preserves the starter garments through movement and activities', async () => {
+  const { ANIMS, paintPlayer, paintFishingPlayer, paintRidePose, paintSeatedPlayer, paintBallPartner } =
+    await import('../scripts/art/characters.js');
+  const { prepareArt } = await import('../scripts/art/raster.js');
+  const game = await freshCore();
+  const canvas = document.createElement('canvas');
+  canvas.width = 192;
+  canvas.height = 320;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const baseline = 204;
+  ctx.setTransform(2, 0, 0, 2, 96, baseline);
+  function garments(look, paint, seated) {
+    ctx.clearRect(-48, -102, 96, 160);
+    paint(look);
+    // Sample the lower torso, legs and shoes, below either hat. Seated poses anchor at the hips.
+    const pixels = ctx.getImageData(0, baseline - (seated ? 8 : 54), 192, 82).data;
+    assert(pixels.some((value, i) => i % 4 === 3 && value > 0), 'empty garment sample');
+    return pixels;
+  }
+  for (const body of ['boy', 'girl']) {
+    game.cmd('wardrobe preset ' + body);
+    const starter = Object.fromEntries(game.cmdLines('wardrobe get'));
+    game.cmd('wardrobe set hat cap_red');
+    const capped = Object.fromEntries(game.cmdLines('wardrobe get'));
+    const poses = [];
+    for (let dir = 0; dir < 4; dir++) {
+      ANIMS.forEach(({ frames }, anim) => {
+        for (let f = 0; f < frames; f++) poses.push([dir + '/' + anim + '/' + f,
+          look => paintPlayer(ctx, look, dir, anim, f, anim === 8 ? 'carrot' : null)]);
+      });
+    }
+    poses.push(['cast', look => paintFishingPlayer(ctx, look, 'casting', .5, 0)],
+      ['ball', look => paintBallPartner(ctx, 'player', look, 2, .5)],
+      ['seat', look => paintSeatedPlayer(ctx, look, 1), true],
+      ['slide', look => paintRidePose(ctx, look, 'slide', 10), true],
+      ['seesaw', look => paintRidePose(ctx, look, 'seesaw', 6), true]);
+    await prepareArt(() => { for (const [, paint] of poses) { paint(starter); paint(capped); } });
+    for (const [name, paint, seated] of poses) {
+      const before = garments(starter, paint, seated);
+      const after = garments(capped, paint, seated);
+      assert(before.every((value, i) => value === after[i]), body + ' changed garments in ' + name);
+    }
+  }
+});
+
+await test('Wardrobe additions equip, animate and survive save import on both children', async () => {
+  const { paintPlayer, paintOutfitIcon } = await import('../scripts/art/characters.js');
+  const { prepareArt } = await import('../scripts/art/raster.js');
+  const items = {
+    top: ['tee_daisy', 'garden_smock', 'pond_vest', 'bakery_apron', 'raincoat_coral', 'pyjama_top'],
+    bottom: ['field_trousers', 'pyjama_bottom'],
+    shoes: ['rain_boots', 'slippers'], hat: ['chef_hat'], accessory: ['garden_bandana'],
+  };
+  const game = await freshCore();
+  const restored = await freshCore();
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 196;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  function pixels(paint) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    paint();
+    ctx.restore();
+    return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  }
+  function player(look, dir, frame) {
+    return pixels(() => {
+      ctx.setTransform(2, 0, 0, 2, 64, 184);
+      paintPlayer(ctx, look, dir, 1, frame);
+    });
+  }
+  for (const body of ['boy', 'girl']) {
+    for (const [slot, ids] of Object.entries(items)) for (const id of ids) {
+      game.cmd('wardrobe preset ' + body);
+      const starter = Object.fromEntries(game.cmdLines('wardrobe get'));
+      assert(game.cmd('wardrobe set ' + slot + ' ' + id).trim() === 'ok', body + ' cannot equip ' + id);
+      const look = Object.fromEntries(game.cmdLines('wardrobe get'));
+      restored.importSave(game.exportSave());
+      assert(restored.cmd('wardrobe get') === game.cmd('wardrobe get'), id + ' lost on reload');
+      const icon = pixels(() => paintOutfitIcon(ctx, slot, id, 96));
+      assert(icon.some((v, i) => i % 4 === 3 && v > 0), id + ' has an empty wardrobe icon');
+      for (let dir = 0; dir < 4; dir++) {
+        await prepareArt(() => player(look, dir, 0));
+        const garmentFrames = new Set();
+        for (let frame = 0; frame < 4; frame++) {
+          const before = player(starter, dir, frame);
+          const after = player(look, dir, frame);
+          const changed = [];
+          for (let i = 0; i < after.length; i += 4) {
+            if (after[i] !== before[i] || after[i + 1] !== before[i + 1] ||
+                after[i + 2] !== before[i + 2] || after[i + 3] !== before[i + 3]) changed.push(i);
+          }
+          assert(changed.length > 0, body + '/' + id + ' invisible in direction ' + dir);
+          garmentFrames.add(changed.join(','));
+        }
+        assert(garmentFrames.size > 1, body + '/' + id + ' static in direction ' + dir);
+      }
+    }
+  }
+});
+
+await test('Rain-grown carrots can be gifted once and both outfits survive a nighttime reload', async () => {
+  for (const body of ['boy', 'girl']) {
+    const g = await freshCore();
+    const tap = (x, y) => {
+      g.input[IN.tapX] = x;
+      g.input[IN.tapY] = y;
+      g.input[IN.tap] = 1;
+      step(g, 180);
+    };
+    g.input[IN.viewW] = 900;
+    g.input[IN.viewH] = 640;
+    g.cmd('wardrobe preset ' + body);
+    g.cmd('wardrobe set top garden_smock');
+    g.cmd('wardrobe set shoes rain_boots');
+    const outfit = g.cmd('wardrobe get');
+    g.cmd('settings set day_minutes 1');
+    g.cmd('settings set weather rain');
+    step(g, 180, 250);
+    g.cmd('teleport town 17 22');
+    const bed = g.cmdLines('scene info').find(row => row[2] === 'farm_plot');
+    assert(g.input.byteLength > 0, 'scene change detached the input buffer');
+    g.events();
+    tap(+bed[3], +bed[4] - 12);
+    const opened = g.events() || [];
+    assert(opened.some(row => row[0] === 'open' && row[1] === 'farm'), JSON.stringify([bed, opened, g.cmd('state')]));
+    for (const action of ['prepare', 'carrot', 'check', 'harvest']) {
+      const result = g.cmd('farm plot ' + action);
+      assert(result.startsWith('plot '), body + ' farm ' + action + ' ' + result);
+    }
+    g.cmd('farm plot close');
+    g.cmd('teleport market 10 5');
+    const clara = +g.cmdLines('npcs').find(row => row[2] === 'clara')[1];
+    const n = step(g, 2);
+    for (let i = 0; i < n; i++) {
+      const [kind, id, x, y] = g.entries.subarray(i * ENTRY, i * ENTRY + 4);
+      if (kind === 3 && id === clara) { tap(x, y - 52); break; }
+    }
+    const offer = () => g.cmdLines('gift offer clara carrot')[0][1];
+    const cancelled = offer();
+    assert(g.cmd('gift cancel ' + cancelled).startsWith('ok'), body + ' cancel');
+    const token = offer();
+    assert(g.cmd('gift finish ' + token).startsWith('ok'), body + ' handoff');
+    assert(g.cmd('gift finish ' + token).startsWith('err'), body + ' duplicate handoff');
+    const restored = await freshCore();
+    assert(!restored.importSave(g.exportSave()), body + ' save');
+    step(restored, 1);
+    assert(restored.header[11] >= 0.72 && restored.header[12] === 1, body + ' weather or time lost');
+    assert(restored.cmd('wardrobe get') === outfit, body + ' changed outfit');
+    const progress = restored.cmd('progress');
+    assert(progress.includes('counter produce_given 1\n') && progress.includes('unlock clothing berry_scarf'),
+      body + ' missing gift credit');
+    assert(restored.cmd('state').includes('carrying 0'), body + ' duplicate carrot');
+  }
+});
+
 await test('Canvas renderer draws the scene', async () => {
   const canvas = document.querySelector('#world');
   const r = new Renderer(canvas);

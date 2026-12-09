@@ -6,6 +6,7 @@ pub mod farming;
 pub mod farm_care;
 pub mod fishing;
 pub mod friends;
+pub mod gifting;
 pub mod interactions;
 pub mod library;
 pub mod minigames;

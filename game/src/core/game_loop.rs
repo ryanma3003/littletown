@@ -72,6 +72,24 @@ impl Game {
         self.update_transition(dt);
         let blocking = self.ui_blocking();
 
+        if !blocking {
+            if self.settings.weather == crate::persistence::settings::Weather::Auto {
+                let was_raining = self.time.raining(self.settings.weather);
+                self.time.weather_tick = (self.time.weather_tick + 1) % super::time_manager::WEATHER_TICKS;
+                let raining = self.time.raining(self.settings.weather);
+                if raining != was_raining {
+                    if raining { self.water_exposed_plots(); }
+                    self.mark_dirty();
+                }
+            }
+            let duration = 60.0 * f64::from(self.settings.day_minutes);
+            self.time.day_phase = (self.time.day_phase + f64::from(dt) / duration).fract();
+            // Checkpoint occasionally. Menu and page-hide saves always capture the exact phase.
+            if self.time.ticks % 1800 == 0 {
+                self.mark_dirty();
+            }
+        }
+
         // --- player ---------------------------------------------------------
         self.player.mover.prev = self.player.mover.pos;
         let mut moving = false;
@@ -160,6 +178,8 @@ impl Game {
                 if self.transition.t >= FADE {
                     let tr = self.transition;
                     if tr.sleep {
+                        self.time.day_phase = 0.0;
+                        self.mark_dirty();
                         self.healed = 0;
                         emit!(self.events, "routine morning");
                         self.player.mover.teleport(tr.pos);
@@ -186,6 +206,7 @@ impl Game {
     fn update_npcs(&mut self, dt: f32, blocking: bool) {
         self.update_companion(dt, blocking);
         let following = self.following_friend();
+        let raining = self.scene_name() == "town" && self.time.raining(self.settings.weather);
         let scene_idx = self.scene.index;
         let player = self.player.mover.pos;
         for i in 0..self.npcs.len() {
@@ -206,6 +227,9 @@ impl Game {
                 npc.anim.set(Anim::Idle);
                 npc.anim.update(dt);
                 continue;
+            }
+            if !blocking && self.player.target != Some(Target::Npc(i)) {
+                behaviour::seek_cover(npc, &def.id, raining);
             }
             // Level of detail: far NPCs think four times a second instead of sixty.
             let mut step_dt = dt;
@@ -461,6 +485,7 @@ impl Game {
             dialogue::choose(&id, &ctx).name()
         };
         behaviour::begin_interaction(&mut self.npcs[i], self.player.mover.pos);
+        self.gift = None;
         self.talking_to = Some(i);
         emit!(self.events, "dialogue {} {} {}", id, topic, self.npcs[i].talks);
         self.npcs[i].talks = self.npcs[i].talks.wrapping_add(1);
@@ -599,6 +624,8 @@ impl Game {
             }
             Interaction::Harvest(crop) => {
                 if self.player.carrying.is_none() {
+                    if crop != "apple" { self.progress.bump("harvest_veg", &self.data.rewards, &mut self.events); }
+                    self.mark_dirty();
                     self.player.carrying = Some(Dish::new(Container::LooseProduce(crop)));
                     self.player.pose(Anim::CarryIdle, 0.25);
                     emit!(self.events, "carry produce {} - -", crop);
@@ -990,6 +1017,7 @@ mod tests {
         run(&mut g, 12.0);
         assert!(g.cafe.waiting(), "a customer arrived and sat down");
         let c = g.cafe.customers[0].clone();
+        g.progress.set_value("meals", 1); // One earlier meal towards Junior Chef.
         // cook something different from the order — still celebrated
         g.kitchen.start(&g.data.recipes, Some(c.order));
         g.kitchen.add(g.data.recipes.ingredient("honey").unwrap());
@@ -1001,6 +1029,7 @@ mod tests {
         let ev = g.events.as_str().to_string();
         assert!(ev.contains("served") && ev.contains(" new "), "{ev}");
         assert!(ev.contains("reward sticker cupcake"), "{ev}");
+        assert!(ev.contains("reward clothing plum_apron"), "{ev}");
         assert!(g.player.carrying.is_none());
         run(&mut g, 15.0);
         assert!(g.cafe.customers.iter().all(|cc| cc.npc != c.npc || cc.phase != crate::activities::serving::Phase::Eating));
@@ -1034,17 +1063,61 @@ mod tests {
     }
 
     #[test]
+    fn residents_reach_rain_cover_and_resume_their_routines() {
+        let mut g = test_game();
+        let town = g.data.scene_index("town").unwrap();
+        g.enter_scene(town, Vec2::tile_center(15, 2), Dir::Down);
+        g.settings.set("weather", "rain");
+        run(&mut g, 18.0);
+        for npc in g.npcs.iter().filter(|n| n.scene == Some(town)) {
+            let target = npc.shelter.unwrap();
+            assert!(npc.mover.pos.tile() == target.tile(), "{} at {:?} wanted {:?}",
+                g.data.npcs[npc.def].id, npc.mover.pos.tile(), target.tile());
+        }
+        g.settings.set("weather", "clear");
+        run(&mut g, 1.0);
+        assert!(g.npcs.iter().all(|n| n.shelter.is_none()));
+    }
+
+    #[test]
+    fn day_clock_pauses_wraps_and_restores() {
+        let mut g = test_game();
+        assert_eq!(g.settings.day_minutes, 30);
+        assert!(!g.settings.set("day_minutes", "0"));
+        run(&mut g, 1.0);
+        assert!((g.time.day_phase - 1.0 / 1800.0).abs() < 0.00001);
+        g.input[IN_UI] = 1.0;
+        let paused = g.time.day_phase;
+        run(&mut g, 1.0);
+        assert_eq!(g.time.day_phase, paused);
+        g.input[IN_UI] = 0.0;
+        assert!(g.settings.set("day_minutes", "10"));
+        g.time.day_phase = 0.999;
+        let mut save = String::new();
+        g.export_save(&mut save);
+        let mut restored = test_game();
+        restored.import_save(&save).unwrap();
+        assert_eq!(restored.settings.day_minutes, 10);
+        assert!((restored.time.day_phase - 0.999).abs() < 0.000001);
+        run(&mut restored, 1.0);
+        assert!((restored.time.day_phase - 0.0006667).abs() < 0.00003);
+    }
+
+    #[test]
     fn sleeping_resets_clinic_pets_and_says_good_morning() {
         let mut g = test_game();
         g.healed = 0b1111;
+        g.time.day_phase = 0.85;
         let bed = g.scene.props.iter().position(|p| g.data.props[p.kind].id == "bed").unwrap();
         g.use_target(Target::Prop(bed));
         run(&mut g, SLEEP_SECONDS - 0.5);
         assert_eq!(g.healed, 0b1111);
         assert_eq!(g.scene.props[bed].state, 1);
+        assert_eq!(g.time.day_phase, 0.85);
         assert!(!g.events.as_str().contains("routine morning"));
         run(&mut g, 1.2);
         assert_eq!(g.scene.props[bed].state, 0);
+        assert!(g.time.day_phase < 0.001);
         assert!(!g.transition.active());
         assert_eq!(g.healed, 0);
         assert!(g.events.as_str().contains("routine morning"));
@@ -1133,6 +1206,7 @@ mod tests {
         assert_eq!(pond(&mut game, "state"), "err unavailable\n");
         assert!(pond(&mut game, "album").contains("adventure active 0"));
 
+        assert!(!game.progress.has(RewardKind::Clothing, "reed_vest"));
         game.go_to_target(Target::Prop(spot));
         run(&mut game, 4.0);
         pond(&mut game, "rod");
@@ -1153,6 +1227,7 @@ mod tests {
             run(&mut game, 2.0);
             pond(&mut game, "again");
         }
+        assert!(game.progress.has(RewardKind::Clothing, "reed_vest"));
         assert!(pond(&mut game, "album").contains("adventure complete 2"));
         let mut save = String::new();
         game.export_save(&mut save);

@@ -52,6 +52,23 @@ item backpack bag_star reward
 item accessory scarf_teal start
 item accessory bow_pink start
 item accessory cape_hero reward
+item top tee_daisy start
+item top garden_smock start
+item top pond_vest start
+item top bakery_apron start
+item top raincoat_coral start
+item top pyjama_top start
+item bottom field_trousers start
+item bottom pyjama_bottom start
+item shoes rain_boots start
+item shoes slippers start
+item hat chef_hat start
+item accessory garden_bandana start
+item hat field_hat reward
+item top reed_vest reward
+item top plum_apron reward
+item accessory berry_scarf reward
+item top lemon_raincoat reward
 default skin skin2
 default hairstyle short
 default haircolor brown

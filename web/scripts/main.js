@@ -73,7 +73,6 @@ class App {
     this.motionPreference.addEventListener('change', () => this.applyMotion());
     this.npcs = [];
     this.recipes = [];
-    this.outfit = null;
     this.dialogueData = {};
     this.npcSpeech = null;
     this.scene = '';
@@ -198,11 +197,10 @@ class App {
     return r;
   }
 
+  get outfit() { return this.renderer.outfit; }
+
   refreshOutfit() {
-    const o = {};
-    for (const [slot, id] of this.core.cmdLines('wardrobe get')) o[slot] = id;
-    this.outfit = o;
-    this.renderer.setOutfit(o);
+    this.renderer.setOutfit(Object.freeze(Object.fromEntries(this.core.cmdLines('wardrobe get'))));
   }
 
   refreshRecipes() {
@@ -219,7 +217,7 @@ class App {
   // --- loop --------------------------------------------------------------------------------
 
   start() {
-    if (this.running) return;
+    if (this.running || document.hidden) return;
     this.running = true;
     this.lastTime = performance.now();
     const loop = (now) => {
@@ -247,13 +245,34 @@ class App {
     this.flushEvents();
     this.updateNpcSpeech(t1);
     if (this.playing) {
-      this.soundscape.update(this.core.header[6], this.core.header[7], TILE);
+      const h = this.core.header;
+      const raining = h[12] === 1;
+      this.soundscape.update(h[6], h[7], TILE, h[11], raining);
+      this.updateRainSuggestion(raining, h[3]);
       this.animationAudio.update(this.core, this.renderer.scene, n);
     }
     this.renderer.draw(this.core, n, dt);
     if (this.hud) this.hud.update(this.core.header);
     const t2 = performance.now();
     this.trackPerf(dt, t1 - t0, t2 - t1, n);
+  }
+
+  updateRainSuggestion(raining, fading) {
+    if (!raining) this.rainSuggested = false;
+    if (!raining || this.scene !== 'town') {
+      if (this.subtitleKey === 'weather.suggest') {
+        clearTimeout(this.subtitleTimer);
+        $('#subtitle').hidden = true;
+        this.subtitleKey = null;
+      }
+      return;
+    }
+    if (this.rainSuggested || this.overlays.open || fading || !this.outfit || !$('#subtitle').hidden) return;
+    this.rainSuggested = true;
+    if (!['raincoat_coral', 'lemon_raincoat'].includes(this.outfit.top)
+        && this.outfit.shoes !== 'rain_boots') {
+      this.say(t('weather.suggest'), { key: 'weather.suggest' });
+    }
   }
 
   trackPerf(dt, sim, draw, n) {
@@ -490,6 +509,7 @@ class App {
 
   /** Show a subtitle and (if narration is on) read it aloud. */
   say(text, { picture, key, speaker, params, above = false } = {}) {
+    this.subtitleKey = key;
     const box = $('#subtitle');
     box.classList.toggle('subtitle-above', above);
     box.querySelector('p').textContent = text;
@@ -501,7 +521,7 @@ class App {
     void box.offsetWidth;
     box.style.animation = '';
     clearTimeout(this.subtitleTimer);
-    this.subtitleTimer = setTimeout(() => { box.hidden = true; }, 2200 + text.length * 60);
+    this.subtitleTimer = setTimeout(() => { box.hidden = true; this.subtitleKey = null; }, 2200 + text.length * 60);
     if (speaker) this.narrateNpc(speaker, key);
     else this.narrate(text, key, undefined, params);
   }

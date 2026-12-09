@@ -74,6 +74,26 @@ pub fn surface_id(data: &GameData, scene: usize, prop: usize) -> String {
 }
 
 impl Game {
+    /// Rain reaches the town beds even when the player is in a building.
+    pub(crate) fn water_exposed_plots(&mut self) {
+        let Some(town) = self.data.scene_index("town") else { return };
+        let mut changed = false;
+        for (i, prop) in self.data.scenes[town].props.iter().enumerate() {
+            if self.data.props[prop.kind].interact != Interaction::FarmPlot { continue; }
+            if let Some(stage) = self.farm.plots.get_mut(&prop.variant) {
+                if matches!(*stage, Plot::Seed | Plot::Sprout) {
+                    *stage = Plot::Growing;
+                    if self.scene.index == town { self.scene.props[i].state = *stage as u8; }
+                    changed = true;
+                }
+            }
+        }
+        if changed {
+            self.mark_dirty();
+            emit!(self.events, "farm changed");
+        }
+    }
+
     pub(crate) fn use_farm_plot(&mut self, index: usize) {
         self.farm_plot = Some(index);
         emit!(self.events, "open farm");
@@ -130,6 +150,8 @@ impl Game {
         }
         let next = match (current, action) {
             (Plot::Soil, "prepare") => Plot::Prepared,
+            (Plot::Prepared, "carrot") if self.scene_name() == "town"
+                && self.time.raining(self.settings.weather) => Plot::Growing,
             (Plot::Prepared, "carrot") => Plot::Seed,
             (Plot::Seed, "water") => Plot::Sprout,
             (Plot::Sprout, "tend") => Plot::Growing,
@@ -143,6 +165,7 @@ impl Game {
                 self.player.pose(Anim::CarryIdle, 0.25);
                 emit!(self.events, "carry produce carrot - -");
                 emit!(self.events, "foley produce");
+                self.progress.bump("harvest_veg", &self.data.rewards, &mut self.events);
                 Plot::Soil
             }
             _ => {
@@ -200,6 +223,7 @@ impl Game {
             return false;
         }
         self.farm.adventure = Adventure::Complete;
+        self.progress.bump("produce_given", &self.data.rewards, &mut self.events);
         self.player.carrying = None;
         self.progress.grant(RewardKind::Recipe, "veggie_soup", &self.data.rewards, &mut self.events);
         self.npcs[npc].react(Anim::Happy, 1.2);
@@ -253,6 +277,37 @@ mod tests {
     }
 
     #[test]
+    fn rain_waters_seeds_once_even_while_indoors_and_survives_reload() {
+        let mut g = test_game();
+        select_plot(&mut g);
+        grow(&mut g, &["prepare", "carrot"]);
+        assert_eq!(g.farm.plot("sunshine_west"), Plot::Seed);
+        g.farm.plots.insert("sunshine_east".into(), Plot::Sprout);
+        g.start_at_home();
+        g.time.weather_tick = 4 * 60 * 60 - 1;
+        g.input[crate::core::game_state::IN_UI] = 1.0;
+        g.step(crate::core::time_manager::STEP);
+        assert_eq!(g.farm.plot("sunshine_west"), Plot::Seed);
+        g.input[crate::core::game_state::IN_UI] = 0.0;
+        g.step(crate::core::time_manager::STEP);
+        assert_eq!(g.farm.plot("sunshine_west"), Plot::Growing);
+        assert_eq!(g.farm.plot("sunshine_east"), Plot::Growing);
+        let mut save = String::new();
+        g.export_save(&mut save);
+        let mut loaded = test_game();
+        loaded.import_save(&save).unwrap();
+        assert!(loaded.time.raining(loaded.settings.weather));
+        select_plot(&mut loaded);
+        assert_eq!(cmd(&mut loaded, "farm plot state"), "plot growing\n");
+        grow(&mut loaded, &["check", "harvest", "prepare", "carrot"]);
+        assert_eq!(loaded.farm.plot("sunshine_west"), Plot::Growing);
+        loaded.time.weather_tick = crate::core::time_manager::WEATHER_TICKS - 1;
+        loaded.step(crate::core::time_manager::STEP);
+        assert!(!loaded.time.raining(loaded.settings.weather));
+        assert_eq!(loaded.farm.plot("sunshine_west"), Plot::Growing);
+    }
+
+    #[test]
     fn harvest_resumes_after_reload_and_real_carrots_deliver_once_and_cook() {
         let mut game = test_game();
         select_plot(&mut game);
@@ -275,7 +330,9 @@ mod tests {
         assert_eq!(cmd(&mut game, "farm plot harvest"), "err hands_full\n");
         assert!(!game.deliver_first_harvest(henry));
         game.player.carrying = None;
+        assert!(!game.progress.has(RewardKind::Clothing, "field_hat"));
         grow(&mut game, &["harvest"]);
+        assert!(game.progress.has(RewardKind::Clothing, "field_hat"));
         assert_eq!(cmd(&mut game, "farm plot harvest"), "err step\n");
         assert!(!game.deliver_first_harvest(henry));
         let basket = game.scene.props.iter().position(|p| game.data.props[p.kind].interact == Interaction::Basket).unwrap();
@@ -285,6 +342,7 @@ mod tests {
         game.use_target(Target::Prop(basket));
         game.use_target(Target::Npc(henry));
         assert_eq!(game.farm.adventure, Adventure::Complete);
+        assert!(game.progress.has(RewardKind::Clothing, "berry_scarf"));
         assert!(!game.deliver_first_harvest(henry));
         assert!(game.recipe_unlocked(game.data.recipes.recipe("veggie_soup").unwrap()));
 

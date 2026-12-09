@@ -35,6 +35,9 @@ export class GameCore {
       this.buffer = this.memory.buffer;
       this.input = new Float32Array(this.buffer, this.ex.lt_input_ptr(), 16);
       this.header = new Float32Array(this.buffer, this.ex.lt_header_ptr(), 16);
+      if (this.entries) {
+        this.entries = new Float32Array(this.buffer, this.ex.lt_entries_ptr(), this.header[0] * ENTRY);
+      }
     }
   }
 
@@ -46,6 +49,9 @@ export class GameCore {
   }
 
   read(len) {
+    // Commands, event drains and saves can grow memory between frames. Refresh
+    // before the next input write, including for commands with an empty reply.
+    if (this.buffer && this.buffer !== this.memory.buffer) this.views();
     if (!len) return '';
     return this.dec.decode(new Uint8Array(this.memory.buffer, this.ex.lt_out_ptr(), len));
   }
@@ -90,6 +96,7 @@ export class GameCore {
   /** null on success, else an error name. */
   importSave(text) {
     const r = this.ex.lt_save_import(this.write(text));
+    this.views();
     return r === 0 ? null : (this.read(this.lastErrorLen()) || 'error');
   }
 

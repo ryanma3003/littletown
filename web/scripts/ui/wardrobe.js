@@ -102,9 +102,17 @@ export function characterPreview(app, { outfit = () => app.outfit, autoTurn = fa
  */
 export function outfitPicker(app, { groups, onChange }) {
   const items = app.core.cmdLines('wardrobe list').map(([slot, id, unlocked]) => ({ slot, id, unlocked: unlocked === '1' }));
+  const goals = new Map(app.core.cmdLines('wardrobe goals').map(([id, counter, count, need, earned, quest]) => {
+    const named = quest !== '-';
+    const title = named ? t('wardrobe.quest.' + quest) : t('item.' + id);
+    const instruction = t('wardrobe.goal.' + (named ? quest : counter), [need]);
+    return [id, { named, title, instruction, count, need, earned: earned === '1' }];
+  }));
+  const adventures = { id: 'quests' };
   let group = groups[0];
   const tabs = h('div', { class: 'tabs', role: 'tablist' });
   const grid = h('div', { class: 'grid' });
+  const hint = h('p', { class: 'wardrobe-goal-hint', role: 'status', hidden: true });
   const firstOf = (s) => (items.find((i) => i.slot === s) || {}).id;
   // The tab picture is what is worn in the group now (or its first item when nothing is).
   const tabPicture = (g) => {
@@ -114,26 +122,43 @@ export function outfitPicker(app, { groups, onChange }) {
   };
 
   const renderTabs = () => {
-    tabs.replaceChildren(...groups.map((g) => h('button', {
+    tabs.replaceChildren(...[adventures, ...groups].map((g) => h('button', {
       class: g === group ? 'on' : '',
       role: 'tab',
       'aria-selected': String(g === group),
-      'aria-label': t(`slot.${g.id}`),
+      'aria-label': g === adventures ? t('wardrobe.quests') : t(`slot.${g.id}`),
       onclick: () => { group = g; app.audio.sfx('tap'); render(); grid.scrollTop = 0; },
-    }, pic(76, (c) => paintPicture(c, tabPicture(g), 76)))));
+    }, g === adventures ? icon('gift') : pic(76, (c) => paintPicture(c, tabPicture(g), 76)))));
   };
 
   const itemButton = (it) => {
     const on = app.outfit[it.slot] === it.id;
+    const name = t(it.id === 'none' ? 'wardrobe.none' : 'item.' + it.id);
+    const goal = goals.get(it.id);
+    const description = goal && !it.unlocked ? [name, goal.named && goal.title, goal.instruction].filter(Boolean).join('. ') : name;
     return h('button', {
       class: (on ? 'on' : '') + (it.unlocked ? '' : ' locked'),
       'aria-pressed': String(on),
-      'aria-label': it.unlocked ? t(it.id === 'none' ? 'wardrobe.none' : `item.${it.id}`) : t('wardrobe.locked'),
+      'aria-label': description,
       onclick: () => choose(it),
     }, pic(100, (c) => paintPicture(c, `outfit.${it.slot}.${it.id}`, 100)), it.unlocked ? null : h('span', { class: 'lock' }, icon('gift')));
   };
 
   const renderGrid = () => {
+    if (group === adventures) {
+      grid.replaceChildren(...items.filter(it => goals.get(it.id)?.named).map(it => {
+        const goal = goals.get(it.id);
+        const name = t('item.' + it.id);
+        const status = goal.earned ? t('wardrobe.earned') : goal.need > 1
+          ? t('wardrobe.count', [goal.count, goal.need]) : '';
+        return h('button', { type: 'button', class: 'clothing-goal',
+          onclick: () => app.narrate([goal.title, goal.instruction, name, status].filter(Boolean).join('. ')) },
+          pic(76, c => paintPicture(c, `outfit.${it.slot}.${it.id}`, 76)),
+          h('span', {}, h('strong', {}, goal.title), h('span', {}, goal.instruction),
+            h('small', {}, [name, status].filter(Boolean).join(' · '))));
+      }));
+      return;
+    }
     const multi = group.slots.length > 1;
     grid.replaceChildren(...group.slots.flatMap((slot) => {
       const list = items.filter((i) => i.slot === slot);
@@ -143,24 +168,27 @@ export function outfitPicker(app, { groups, onChange }) {
     }));
   };
 
-  const render = () => { renderTabs(); renderGrid(); };
+  const render = () => { hint.hidden = true; renderTabs(); renderGrid(); };
 
   const choose = (it) => {
     if (!it.unlocked) {
       app.audio.sfx('tryagain');
-      app.say(t('wardrobe.locked'), { key: 'wardrobe.locked' });
+      const goal = goals.get(it.id);
+      const message = goal ? [goal.title, goal.instruction].join('. ') : t('wardrobe.locked');
+      hint.textContent = message;
+      hint.hidden = false;
+      app.narrate(message);
       return;
     }
     const r = app.cmd(`wardrobe set ${it.slot} ${it.id}`);
     if (!r.startsWith('ok')) return;
-    app.refreshOutfit();
     render();
     app.soundscape.foley('cloth');
     if (onChange) onChange(it);
   };
 
   render();
-  return { el: h('div', { class: 'side' }, tabs, grid), render };
+  return { el: h('div', { class: 'side' }, tabs, grid, hint), render };
 }
 
 const WARDROBE_GROUPS = ['top', 'bottom', 'dress', 'shoes', 'hat', 'glasses', 'backpack', 'accessory', 'hairstyle', 'haircolor', 'body', 'skin', 'eyes', 'expression']

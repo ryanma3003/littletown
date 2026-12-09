@@ -91,6 +91,7 @@ impl Game {
         }
         self.progress.set_value(book.key, stage + 1);
         if stage + 1 == DONE {
+            self.progress.check(&self.data.rewards, &mut self.events);
             if let Some(friend) = self.following_friend() {
                 let id = self.data.npcs[self.npcs[friend].def].id.clone();
                 self.record_shared_memory(&id, "storytime");

@@ -51,7 +51,6 @@ export function openCreator(app, { onDone }) {
         'aria-label': t(`item.${body}`),
         onclick: () => {
           if (!app.cmd(`wardrobe preset ${body}`).startsWith('ok')) return;
-          app.refreshOutfit();
           app.soundscape.foley('cloth');
           dressUp();
         },

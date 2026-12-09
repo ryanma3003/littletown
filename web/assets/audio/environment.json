@@ -1,5 +1,20 @@
 {
   "assets": {
+    "ambience.rain.bed": {
+      "label": "Rain falling outdoors",
+      "file": "assets/audio/ambience/rain.mp3",
+      "creator": "ジダネ",
+      "source": "https://commons.wikimedia.org/wiki/File:Rain.ogg",
+      "license": "Public Domain",
+      "licenseURL": "https://commons.wikimedia.org/wiki/File:Rain.ogg#Licensing",
+      "original": "Rain.ogg",
+      "volume": 0.75,
+      "loop": true,
+      "duration": 9,
+      "excerptStart": 0.25,
+      "excerptLength": 9.5,
+      "downloadedOn": "2026-12-09"
+    },
     "animals.hen.cluck": {
       "label": "Hen clucking",
       "file": "assets/audio/animals/hen/cluck.mp3",
@@ -1594,6 +1609,8 @@
     ]
   },
   "beds": {
+    "rain": "ambience.rain.bed",
+    "night": "ambience.playground.bed",
     "town": "ambience.town.bed",
     "garden": "ambience.garden.bed",
     "playground": "ambience.playground.bed",
@@ -1609,6 +1626,8 @@
     "nature_trail": "ambience.garden.bed"
   },
   "accents": {
+    "rain": [],
+    "night": ["animals.frog.croak", "ambience.garden.leaves"],
     "farmyard": ["animals.hen.cluck", "animals.duck.quack-1", "animals.sheep.bleat-1"],
     "pond": ["animals.frog.croak", "animals.duck.quack-2"],
     "nature_trail": ["animals.bird.goldfinch-1", "animals.bird.goldfinch-4", "ambience.garden.leaves"],

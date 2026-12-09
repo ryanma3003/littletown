@@ -224,6 +224,7 @@ impl Game {
                 let updated = album | fish.unwrap().bit();
                 if updated != album {
                     self.progress.set_value(ALBUM, updated);
+                    self.progress.check(&self.data.rewards, &mut self.events);
                     self.mark_dirty();
                 }
                 if updated == ALL_FISH && self.pond_adventure() == "active" {

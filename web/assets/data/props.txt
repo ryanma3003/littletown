@@ -38,6 +38,10 @@ kind house_clinic    7 3 enter:clinic
 kind tree_round      1 1 -
   visual -91 -198 91 9
   solid circle 0 -4 10
+kind apple_tree      1 1 harvest:apple
+  visual -91 -198 91 9
+  solid circle 0 -4 10
+  use circle 0 -4 32
 kind tree_pine       1 1 -
   visual -36 -93 36 8
   solid circle 0 -4 9
@@ -265,7 +269,7 @@ kind hiding_spot 1 1 hiding_spot
   use rect -34 -46 34 21
 
 kind picnic_fruit 1 1 adventure_collect
-  visual -24 -31 24 5
+  visual -24 -31 24 4
   use rect -34 -33 34 25
 
 kind picnic_pack 1 1 adventure_pack
@@ -273,7 +277,7 @@ kind picnic_pack 1 1 adventure_pack
   use rect -36 -44 36 24
 
 kind pond_picnic 1 1 adventure_share
-  visual -28 -30 28 6
+  visual -29 -30 29 6
   use rect -39 -40 39 25
 
 # Little Town Market

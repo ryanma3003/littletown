@@ -1,7 +1,9 @@
+import { drawImpacts, drawRain } from './rain.js';
+import { lightProp, nightLight, nightSky, tintWorld } from './daylight.js';
 import { paintFloatingBoat } from '../art/workshop.js';
 import { rideSeat, seesawAngle } from '../art/object-motion.js';
 import { LAYOUT } from '../art/atlas.js';
-import { bitmap, decodedBytes, releaseSceneArt, trackArt } from '../art/raster.js';
+import { decodedBytes, releaseSceneArt, trackArt } from '../art/raster.js';
 // Canvas 2D renderer for the 2.5D town.
 //
 // Layers, back to front:
@@ -15,7 +17,7 @@ import { bitmap, decodedBytes, releaseSceneArt, trackArt } from '../art/raster.j
 // The camera transform snaps to whole device pixels so cached sprites never shimmer.
 
 import { TILE, PROP_ART, paintGround, paintProp, paintFarmYard, COLLECT_ART, paintCollectible, paintBackdrop } from '../art/environment.js';
-import { CHAR_BOUNDS, NPC_BOUNDS, paintSeatedPlayer, paintRidePose, paintPlayer, usesPlayerSheet, paintNpc, carryPoint, headTop } from '../art/characters.js';
+import { CHAR_BOUNDS, NPC_BOUNDS, paintSeatedPlayer, paintRidePose, paintPlayer, paintNpc, carryPoint, headTop } from '../art/characters.js';
 import { paintDish } from '../art/food.js';
 import { SpriteCache, makeCanvas } from './sprites.js';
 import { ENTRY } from './wasm.js';
@@ -80,6 +82,9 @@ export class Renderer {
     this.sprites.budget = (this.low ? 20 : 40) * 1024 * 1024;
     this.sprites.setResolution(Math.round(res * 4) / 4);
     this.groundRes = Math.min(this.scale, this.low ? 1 : 2);
+    // All ground canvases have the same dimensions until the next resize.
+    const side = Math.ceil((CHUNK_W + 2 * SEAM) * this.groundRes);
+    this.chunkLimit = Math.floor((this.low ? 8 : 18) * 1024 * 1024 / (side * side * 4));
     this.chunks.clear();
     this.backdrop = null;
   }
@@ -192,13 +197,18 @@ export class Renderer {
         ctx.drawImage(this.chunk(cx, cy).canvas, cx * CHUNK_W - SEAM, cy * CHUNK_W - SEAM, CHUNK_W + 2 * SEAM, CHUNK_W + 2 * SEAM);
       }
     }
-    // Release chunks that have not been on screen for a while (keeps memory flat in big scenes).
-    if (this.chunks.size > 24) {
-      for (const [k, c] of this.chunks) if (c.used < this.frameNo - 120) this.chunks.delete(k);
+    // Keep the visible set even on ultrawide screens. Evict only on cache overflow.
+    const limit = Math.max(this.chunkLimit, (cx1 - cx0 + 1) * (cy1 - cy0 + 1));
+    if (this.chunks.size > limit) {
+      const oldest = [...this.chunks].sort((a, b) => a[1].used - b[1].used);
+      for (const [key, chunk] of oldest) {
+        if (this.chunks.size <= limit || chunk.used === this.frameNo) break;
+        this.chunks.delete(key);
+      }
     }
   }
 
-  drawBackdrop(ctx, viewW) {
+  drawBackdrop(ctx, viewW, night, raining) {
     const s = this.scene;
     if (!s.backdrop) return;
     const h = s.backdrop * TILE;
@@ -216,6 +226,7 @@ export class Renderer {
     const py = -h + Math.min(0, this.cam.y) * (this.low ? 0 : -0.1);
     ctx.drawImage(this.backdrop, px, py, w, h);
     if (viewW > w) ctx.drawImage(this.backdrop, px + w, py, w, h);
+    nightSky(ctx, this.cam, viewW, py, h, night, raining);
   }
 
   // --- sprites -------------------------------------------------------------------------------
@@ -271,8 +282,12 @@ export class Renderer {
     ctx.setTransform(this.scale, 0, 0, this.scale, -this.cam.x * this.scale, -this.cam.y * this.scale);
     ctx.imageSmoothingEnabled = true;
 
-    if (this.cam.y < 0) this.drawBackdrop(ctx, view.w);
+    const night = s.name === 'town' ? nightLight(h[11]) : 0;
+    const raining = s.name === 'town' && h[12] === 1;
+    if (this.cam.y < 0) this.drawBackdrop(ctx, view.w, night, raining);
     this.drawGround(ctx, this.cam.x, this.cam.y, this.cam.x + view.w, this.cam.y + view.h);
+
+    if (raining) drawImpacts(ctx, this, view);
 
     let highlight = null;
     for (let i = 0; i < n; i++) {
@@ -302,6 +317,7 @@ export class Renderer {
             paintFloatingBoat(ctx, anim, frame, this.reduceMotion);
             ctx.restore();
           }
+          if (night) lightProp(ctx, p.kind, x, y, night);
           if (p.dish) this.blit(ctx, this.dishSprite(p.dish, 35), x, y - art.ay * 0.65);
           ctx.globalAlpha = 1;
           if (flags & FLAG_HIGHLIGHT) {
@@ -318,12 +334,7 @@ export class Renderer {
             const prop=s.props[id], box=LAYOUT['prop.'+prop.kind];
             const [sx,sy]=rideSeat(prop.kind,frame);
             const seatX=prop.x+box[0]+sx*box[2]/128, seatY=prop.y+box[1]+sy*box[3]/128;
-            if (prop.kind === 'waiting_chairs' || prop.kind === 'sofa' || prop.kind === 'bench') {
-              const pose = frame % 2;
-              const sprite = this.charSprite(`pl|${this.outfitKey}|cushion|${pose}`,
-                { w: 64, h: 94, ax: 32, ay: 72 }, c => paintSeatedPlayer(c, this.outfit, pose));
-              this.blit(ctx, sprite, seatX, seatY);
-            } else if (prop.kind === 'slide' || prop.kind === 'seesaw') {
+            if (prop.kind === 'slide' || prop.kind === 'seesaw') {
               const phase = prop.kind === 'slide' ? Math.min(frame, 21) : frame % 24;
               const rider = this.charSprite(`pl|${this.outfitKey}|${prop.kind}|${phase}`,
                 { w: 90, h: 100, ax: 40, ay: 70 },
@@ -334,17 +345,10 @@ export class Renderer {
               this.blit(ctx, rider, 0, 0);
               ctx.restore();
             } else {
-              const body=this.outfit.body==='girl'?'girl':'boy';
-              const rider=usesPlayerSheet(this.outfit) && bitmap('player.'+body+'.ride');
-              if(rider){
-                const scale=72/603;
-                ctx.drawImage(rider,seatX-152*scale,seatY-411*scale,304*scale,614*scale);
-              }
-              if (!usesPlayerSheet(this.outfit)) {
-                const seated = this.charSprite(`pl|${this.outfitKey}|seat`, CHAR_BOUNDS,
-                  c => paintPlayer(c, this.outfit, 0, 10, 0));
-                this.blit(ctx, seated, seatX, seatY + 21);
-              }
+              const pose = frame % 2;
+              const sprite = this.charSprite(`pl|${this.outfitKey}|cushion|${pose}`,
+                { w: 64, h: 94, ax: 32, ay: 72 }, c => paintSeatedPlayer(c, this.outfit, pose));
+              this.blit(ctx, sprite, seatX, seatY);
             }
             if ((flags & FLAG_CARRY) && this.carry) this.blit(ctx,this.dishSprite(this.carry,35),seatX,seatY-10);
             break;
@@ -391,8 +395,12 @@ export class Renderer {
         case 6: this.drawBubble(ctx, id, x, y, anim, frame); break;
       }
     }
+    if (s.name === 'town') {
+      if (!raining && !this.low && !this.reduceMotion) this.drawCloudShadows(ctx, view);
+      tintWorld(ctx, this.cam, view, h[11], night);
+      if (raining) drawRain(ctx, this, view);
+    }
     if (highlight) this.drawPointer(ctx, highlight.x, highlight.y);
-    if (s.name === 'town' && !this.low && !this.reduceMotion) this.drawCloudShadows(ctx, view);
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (h[3] > 0) {

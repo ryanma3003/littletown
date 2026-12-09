@@ -18,6 +18,14 @@ pub enum Quality {
     Low,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Weather {
+    #[default]
+    Auto,
+    Clear,
+    Rain,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Settings {
     /// BCP-47 primary language code (`en`, `id`, …).
@@ -41,6 +49,8 @@ pub struct Settings {
     pub narration: bool,
     pub large_text: bool,
     pub difficulty: Level,
+    pub day_minutes: u8,
+    pub weather: Weather,
 }
 
 impl Default for Settings {
@@ -65,6 +75,8 @@ impl Default for Settings {
             narration: true,
             large_text: false,
             difficulty: Level::Little,
+            day_minutes: 30,
+            weather: Weather::Auto,
         }
     }
 }
@@ -121,6 +133,18 @@ impl Settings {
                     _ => return false,
                 }
             }
+            "weather" => {
+                self.weather = match value {
+                    "auto" => Weather::Auto,
+                    "clear" => Weather::Clear,
+                    "rain" => Weather::Rain,
+                    _ => return false,
+                };
+            }
+            "day_minutes" => match value.parse::<u8>() {
+                Ok(minutes @ 1..=120) => self.day_minutes = minutes,
+                _ => return false,
+            },
             "difficulty" => {
                 self.difficulty = match value.parse::<u8>().ok().and_then(Level::from_u8) {
                     Some(l) => l,
@@ -133,6 +157,13 @@ impl Settings {
     }
 
     pub fn describe(&self, out: &mut String) {
+        let _ = writeln!(out, "day_minutes {}", self.day_minutes);
+        let weather = match self.weather {
+            Weather::Auto => "auto",
+            Weather::Clear => "clear",
+            Weather::Rain => "rain",
+        };
+        let _ = writeln!(out, "weather {weather}");
         let b = |v: bool| if v { 1 } else { 0 };
         let _ = writeln!(out, "lang {}", self.lang);
         let _ = writeln!(out, "master {}", self.master);

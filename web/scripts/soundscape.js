@@ -1,3 +1,4 @@
+import { timeOfDay } from './engine/daylight.js';
 // Plays authored location beds, animal calls and local environmental sources with the game's context.
 const FADE = 0.85;
 const EFFECT_CACHE = 2 * 1024 * 1024;
@@ -55,7 +56,7 @@ export class Soundscape {
     this.scene = scene;
   }
 
-  update(x, y, tile) {
+  update(x, y, tile, phase = 0.3, raining = false) {
     if (!this.data || !this.scene || !this.audio.ready) return;
     const { ctx } = this.audio;
     const now = ctx.currentTime;
@@ -63,6 +64,8 @@ export class Soundscape {
     this.updateAt = now + UPDATE_SECONDS;
 
     let zone = this.scene.name;
+    if (zone === 'town' && raining) zone = 'rain';
+    if (zone === 'town' && timeOfDay(phase) === 'night') zone = 'night';
     if (zone === 'town') {
       for (const place of this.scene.places) {
         const radius = this.data.zones[place.name];

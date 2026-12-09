@@ -13,6 +13,7 @@ import { paintPicture } from '../art/index.js';
 import { paintPortrait } from '../art/characters.js';
 import { openPuzzle } from './puzzle.js';
 import { openMap } from './map.js';
+import { openGifting } from './gifting.js';
 import { openBook } from './book.js';
 import { openLibrary } from './library.js';
 import { openWorkshop } from './workshop.js';
@@ -54,6 +55,10 @@ export function openDialogue(app, npcId, topic, variant) {
     iconButton('voice', 'puzzle.replay', speak),
     iconButton('close', 'ui.close', () => end()));
   bubble.append(tools, h('small', { class: 'voice-credit', 'data-i18n': 'npc.voice_credit' }));
+  if (!visitor && app.core.cmdLines('gift list ' + npcId)[0]?.[0] === 'eligible') {
+    tools.prepend(h('button', { class: 'gift-offer', onclick: () => openGifting(app, npcId) },
+      icon('gift'), t('gift.offer')));
+  }
   const offer = () => {
     const prompt = t(`help.${npcId}`);
     showLine(`help.${npcId}`, npc.requestIcon + ' ' + prompt);

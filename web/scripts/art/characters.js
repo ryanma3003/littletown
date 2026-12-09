@@ -86,14 +86,14 @@ export const PLAYER_OPTIONS = {
   expression: ['smile', 'grin', 'calm'],
 };
 export const CLOTHING = {
-  top: ['tee_sun', 'tee_stripe', 'hoodie_mint', 'shirt_star'],
-  bottom: ['jeans_blue', 'shorts_red', 'skirt_pink', 'skirt_tutu'],
+  top: ['tee_sun', 'tee_stripe', 'hoodie_mint', 'shirt_star', 'tee_daisy', 'garden_smock', 'pond_vest', 'bakery_apron', 'raincoat_coral', 'pyjama_top', 'reed_vest', 'plum_apron', 'lemon_raincoat'],
+  bottom: ['jeans_blue', 'shorts_red', 'skirt_pink', 'skirt_tutu', 'field_trousers', 'pyjama_bottom'],
   dress: ['dress_sun', 'dress_dots'],
-  shoes: ['sneakers_white', 'boots_yellow', 'sandals'],
-  hat: ['hat_sun', 'cap_red', 'beanie_purple', 'crown_flower'],
+  shoes: ['sneakers_white', 'boots_yellow', 'sandals', 'rain_boots', 'slippers'],
+  hat: ['hat_sun', 'cap_red', 'beanie_purple', 'crown_flower', 'chef_hat', 'field_hat'],
   glasses: ['glasses_round', 'sunglasses_star'],
   backpack: ['bag_bear', 'bag_star'],
-  accessory: ['scarf_teal', 'bow_pink', 'cape_hero'],
+  accessory: ['scarf_teal', 'bow_pink', 'cape_hero', 'garden_bandana', 'berry_scarf'],
 };
 export const DEFAULT_OUTFIT = {
   body: 'boy', skin: 'skin2', hairstyle: 'short', haircolor: 'brown', eyes: 'round', expression: 'smile',
@@ -812,12 +812,13 @@ function paintShoe(ctx, R, i, kind, skin, col) {
       }
       break;
     }
+    case 'rain_boots':
     case 'boots_yellow': {
-      const c = D(col || '#f7d859'), bw = b.legW + 2.6 * s, top = f.y - 10.5 * s;
+      const c = D(kind === 'rain_boots' ? '#579eac' : col || '#f7d859'), bw = b.legW + 2.6 * s, top = f.y - 10.5 * s;
       const bx = f.x - bw / 2 + (side ? 0.3 * s : 0);
       blob(ctx, () => rr(ctx, bx, top, bw, f.y - fh - top + 1.5 * s, 2.4 * s), c, { shade: 1.2 * s, hl: 0.8 * s });
       blob(ctx, foot, c, { shade: 1.2 * s, hl: 0, pattern: sole(dark(c, 0.18)) });
-      blob(ctx, () => rr(ctx, bx - 0.6 * s, top - 0.5 * s, bw + 1.2 * s, 2.6 * s, 1.3 * s), light(c, 0.3), { shade: 0, hl: 0, lw: 1.6 });
+      blob(ctx, () => rr(ctx, bx - 0.6 * s, top - 0.5 * s, bw + 1.2 * s, 2.6 * s, 1.3 * s), kind === 'rain_boots' ? D('#ffd480') : light(c, 0.3), { shade: 0, hl: 0, lw: 1.6 });
       break;
     }
     case 'sandals': {
@@ -830,6 +831,11 @@ function paintShoe(ctx, R, i, kind, skin, col) {
       ctx.stroke();
       break;
     }
+    case 'slippers':
+      blob(ctx, foot, D('#cea7d7'), { shade: s, pattern: sole(D('#efdae6')) });
+      blob(ctx, () => ell(ctx, cx - (side ? rx * .32 : 0), cy - ry * .62, rx * .64, ry * .46),
+        D('#fff0dc'), { lw: s, hl: 0 });
+      break;
     case 'flats': blob(ctx, foot, D(col || '#b88560'), { shade: 1 * s, hl: 0.8 * s }); break;
     case 'paw': {
       blob(ctx, foot, D(col || skin), { shade: 1 * s, hl: 0 });
@@ -845,7 +851,7 @@ function paintShoe(ctx, R, i, kind, skin, col) {
 }
 
 // ---------------------------------------------------------------- garments (shared with NPCs)
-function paintPants(ctx, R, color, { frac = 1, stop = null, cuff = false } = {}) {
+function paintPants(ctx, R, color, { frac = 1, stop = null, cuff = false, stars = false } = {}) {
   const s = R.s, w = R.b.legW + 1.8 * s;
   for (const i of [0, 1]) {
     const pts = legPts(R, i), len = polyLen(pts);
@@ -867,6 +873,10 @@ function paintPants(ctx, R, color, { frac = 1, stop = null, cuff = false } = {})
       continue;
     }
     limb(ctx, polyPath(ctx, cutRange(pts, 0, t)), w, c);
+    if (stars) {
+      const knee = R.legs[i].knee || lerp(pts[0], pts[1], .5);
+      blob(ctx, () => starPath(ctx, knee.x, knee.y, 1.8 * s, .8 * s), '#fff1c0', { lw: .5 * s, hl: 0 });
+    }
     if (cuff) limb(ctx, polyPath(ctx, cutRange(pts, Math.max(0, t - (2.4 * s) / len), t)), w + 0.8 * s, light(c, 0.28));
   }
   paintPantsWaist(ctx, R, color);
@@ -910,17 +920,29 @@ function torsoDeco(ctx, R, kind, s) {
     for (let i = 0; i < 8; i++) { const a = (i * TAU) / 8; ctx.moveTo(cx + Math.cos(a) * 3.6 * s * k, cy + Math.sin(a) * 3.6 * s); ctx.lineTo(cx + Math.cos(a) * 5 * s * k, cy + Math.sin(a) * 5 * s); }
     ctx.stroke(); ctx.restore();
     blob(ctx, () => ell(ctx, cx, cy, 2.8 * s * k, 2.8 * s), '#f7a35c', { shade: 0, hl: 0, lw: 1.2 });
+  } else if (kind === 'daisy') {
+    flower(ctx, cx, cy, 2.3 * s, '#fff9e8');
   } else if (kind === 'star') {
     blob(ctx, () => starPath(ctx, cx, cy, 4 * s, 1.8 * s), PAL.yellow, { shade: 0, hl: 0, lw: 1.3 });
   }
 }
 
 const TOP_SPEC = {
+  tee_daisy: { color: '#eebf98', sleeve: { len: .44 }, deco: 'daisy' },
+  garden_smock: { color: '#92b494', sleeve: { len: .57, cuff: true }, pockets: '#e7cc98', hem: 4 },
+  pond_vest: { color: '#e2bf88', sleeve: { len: .70, color: '#b9d7dc' }, pockets: '#af8d62', buttons: true },
+  bakery_apron: { color: '#c78790', sleeve: { len: .55, cuff: true }, apron: '#ffffff' },
+  raincoat_coral: { color: '#ed9477', sleeve: { len: .94, cuff: true }, hood: true, buttons: true, hem: 5 },
+  pyjama_top: { color: '#afa9d6', sleeve: { len: .9, cuff: true }, collar: true, deco: 'star' },
   tee_sun: { color: '#fde28e', sleeve: { len: 0.45 }, deco: 'sun' },
   tee_stripe: { color: '#ffffff', stripe: '#8dbbee', sleeve: { len: 0.45, color: '#8dbbee' } },
   hoodie_mint: { color: '#a6dcc4', sleeve: { len: 0.86, cuff: true }, hood: true, hem: 2 },
   shirt_star: { color: '#d3bdf0', sleeve: { len: 0.48 }, collar: true, deco: 'star' },
 };
+// Earned colourways use the same articulated garment and sleeve patterns.
+TOP_SPEC.reed_vest = { ...TOP_SPEC.pond_vest, color: '#8da583', pockets: '#c2cc9f' };
+TOP_SPEC.plum_apron = { ...TOP_SPEC.bakery_apron, color: '#9881af', apron: '#eddce9' };
+TOP_SPEC.lemon_raincoat = { ...TOP_SPEC.raincoat_coral, color: '#edcf74' };
 function topSleeve(sp) { return sp.sleeve ? { color: sp.color, ...sp.sleeve } : null; }
 function hood(ctx, R, color) {
   const s = R.s, x = R.torsoX, y = R.shoulderY;
@@ -945,7 +967,19 @@ function paintTopGarment(ctx, R, sp) {
     pattern: sp.stripe ? () => { ctx.fillStyle = sp.stripe; for (let yy = y + 1.5 * s; yy < hem + 2; yy += 5 * s) ctx.fillRect(x - 30, yy, 60, 2.5 * s); } : null,
   });
   if (sp.deco) torsoDeco(ctx, R, sp.deco, s);
-  if (sp.hood && !R.up && !R.side && !R.icon) {
+  if (sp.apron) paintApron(ctx, R, sp.apron);
+  if (sp.pockets && !R.up) {
+    for (const offset of R.side ? [.2] : [-.25, .25]) {
+      const px = x + R.torsoW * offset;
+      blob(ctx, () => rr(ctx, px - 2.4 * s, hem - 6 * s, 4.8 * s, 4.2 * s, s), sp.pockets, { lw: s, hl: 0 });
+    }
+  }
+  if (sp.buttons && !R.up) {
+    const edge = x + (R.side ? R.torsoW * .32 : 0);
+    line(ctx, () => { ctx.moveTo(edge, y + s); ctx.lineTo(edge, hem - s); }, dark(sp.color, .18), s);
+    for (const dy of [4, 9, 14]) blob(ctx, () => circ(ctx, edge + s, y + dy * s, s), '#fae6bb', { lw: .65 * s, hl: 0 });
+  }
+  if (sp.hood && !sp.buttons && !R.up && !R.side && !R.icon) {
     for (const g of [-1, 1]) {
       line(ctx, () => { ctx.moveTo(x + g * 2.5 * s, y + 1 * s); ctx.lineTo(x + g * 2.7 * s, y + 7 * s); }, '#ffffff', 1.2 * s);
       blob(ctx, () => circ(ctx, x + g * 2.7 * s, y + 7.5 * s, 1 * s), '#ffffff', { shade: 0, hl: 0, lw: 1 });
@@ -960,6 +994,8 @@ function paintTopGarment(ctx, R, sp) {
 }
 
 const BOTTOM_SPEC = {
+  field_trousers: { kind: 'pants', color: '#a08266', stop: 5.8, cuff: true },
+  pyjama_bottom: { kind: 'pants', color: '#afa9d6', stop: 4.8, cuff: true, stars: true },
   jeans_blue: { kind: 'pants', color: '#8db3e8', stop: 4.5, cuff: true },
   shorts_red: { kind: 'pants', color: '#f39190', frac: 0.5, cuff: true },
   skirt_pink: { kind: 'skirt', color: '#f8b6d0' },
@@ -1216,6 +1252,8 @@ function paintHair(ctx, R, L, phase) {
 function paintHatItem(ctx, R, id, L) {
   const { x: hx, y: hy, r } = R.head, s = R.s;
   const ox = R.side ? 0.05 * r : 0;
+  if (id === 'field_hat') return explorerHat(ctx, R);
+  if (id === 'chef_hat') return chefHat(ctx, R);
   if (id === 'hat_sun') {
     const straw = '#f6dca0', by = hy - 0.5 * r, cw = 0.7 * r, ct = hy - 1.3 * r;
     blob(ctx, () => ell(ctx, hx + ox, by, 1.55 * r, R.side ? 0.3 * r : 0.42 * r), straw, { shade: 1.4 * s });
@@ -1440,7 +1478,9 @@ export function layerHands(ctx, R, item, L) {
   armPass(ctx, R, 'over', L.skin, sp ? topSleeve(sp) : null);
 }
 export function layerAccessory(ctx, R, item, L) {
-  if (item === 'scarf_teal') paintScarf(ctx, R, '#5ec2b5', '#e4f8f2');
+  if (item === 'berry_scarf') paintScarf(ctx, R, '#b86880', '#f5c9b8');
+  else if (item === 'garden_bandana') bandana(ctx, R);
+  else if (item === 'scarf_teal') paintScarf(ctx, R, '#5ec2b5', '#e4f8f2');
   else if (item === 'bow_pink' && !farSideBow(R)) paintBow(ctx, R, L.hat !== 'none');
   else if (item === 'cape_hero') paintCape(ctx, R, R.up ? 'up' : 'front');
 }
@@ -1515,31 +1555,12 @@ function paintPlayerRig(ctx, L, R, opt = {}) {
 /** Base-body build for a look (boy / girl). */
 export const buildFor = (L) => BODY_BUILDS[L.body] || CHILD;
 
-function playerSheet(body, dir, anim) {
-  const motion = anim === 1 || anim === 8 ? 'walk' : 'idle';
-  return bitmap(`player.${body === 'girl' ? 'girl' : 'boy'}.${motion}.${DIRS[dir]}`);
-}
-
-function drawCharacterFrame(ctx, image, index, count, x, y, w, h) {
-  const width = image.width / count;
-  ctx.drawImage(image, index * width, 0, width, image.height, x, y, w, h);
-}
-
-// The approved strips contain one baked outfit per body. Other combinations
-// are composed from the existing directional clothing and character layers.
+// Starting wardrobe combinations used by the developer art previews.
 export const sheetLooks = {
   boy: { ...DEFAULT_OUTFIT, bottom: 'shorts_red' },
   girl: { ...DEFAULT_OUTFIT, body: 'girl', hairstyle: 'pigtails', haircolor: 'dark',
     eyes: 'sparkle', top: 'tee_stripe', bottom: 'skirt_pink', accessory: 'bow_pink' },
 };
-const outfitSlots = Object.keys(DEFAULT_OUTFIT);
-
-export function usesPlayerSheet(outfit) {
-  if (!outfit) return true;
-  const preset = sheetLooks[outfit.body];
-  return !!preset && outfitSlots.every(slot => outfit[slot] === preset[slot]);
-}
-
 const storyBuild=mkBuild({s:.81, headR:12.4, headY:-56, shoulderY:-42, hipY:-23,
   torsoW:14.6,hipW:16.5,legGap:3.15,legW:4.4,armW:3.9,armLen:17.8,handR:2.2,footW:7,footH:4.1});
 
@@ -1559,30 +1580,21 @@ function storyPose(outfit,dir,anim,frame){
 }
 
 export function paintPlayer(ctx, outfit, dir, anim, frame, crop = null) {
-  const locomotion=anim===0 || anim===1;
-  if (!usesPlayerSheet(outfit) || !locomotion) {
-    const {L,R}=storyPose(outfit,dir,anim,frame);
-    if (crop) {
-      R.crop = crop;
-      R.cropCenter = { x: R.side ? 11 : 0, y: R.shoulderY + 11 };
-      for (const [i, arm] of R.arms.entries()) {
-        arm.hand = { x: R.cropCenter.x + (i ? 1 : -1) * (R.side ? 3 : 6), y: R.cropCenter.y + 3 };
-        // In profile the upper arm hangs down before the forearm reaches the grip.
-        arm.el = R.side
-          ? { x: arm.sh.x + (arm.hand.x - arm.sh.x) * .22, y: arm.hand.y + 1.5 * R.s }
-          : elbowFor(arm.sh, arm.hand, R.b.armLen, { x: i ? 1 : -1, y: 1 });
-        arm.layer = R.up || (R.side && !i) ? 'back' : 'over';
-      }
+  // Activity equipment and animation alter the pose. Every garment follows its equipped slot.
+  const {L,R}=storyPose(outfit,dir,anim,frame);
+  if (crop) {
+    R.crop = crop;
+    R.cropCenter = { x: R.side ? 11 : 0, y: R.shoulderY + 11 };
+    for (const [i, arm] of R.arms.entries()) {
+      arm.hand = { x: R.cropCenter.x + (i ? 1 : -1) * (R.side ? 3 : 6), y: R.cropCenter.y + 3 };
+      // In profile the upper arm hangs down before the forearm reaches the grip.
+      arm.el = R.side
+        ? { x: arm.sh.x + (arm.hand.x - arm.sh.x) * .22, y: arm.hand.y + 1.5 * R.s }
+        : elbowFor(arm.sh, arm.hand, R.b.armLen, { x: i ? 1 : -1, y: 1 });
+      arm.layer = R.up || (R.side && !i) ? 'back' : 'over';
     }
-    paintPlayerRig(ctx,L,R,{noShadow:true,approved:true});
-    return;
   }
-  const image = playerSheet(outfit?.body, dir, anim);
-  if (!image) return;
-  const count = anim === 1 || anim === 8 ? 4 : 2;
-  const scale = 72 / 603;
-  drawCharacterFrame(ctx, image, frame % count, count,
-    -148 * scale, -603 * scale, 296 * scale, 613 * scale);
+  paintPlayerRig(ctx,L,R,{noShadow:true,approved:true});
 }
 
 /** Paint the child at the west bank and return the rod tip in local coordinates. */
@@ -1599,14 +1611,16 @@ export function paintFishingPlayer(ctx, outfit, stage, progress, clock) {
   const angle = showing ? -.54
     : stage === 'casting' ? -.43 - 1.07 * swing + .27 * progress
     : stage === 'ready' ? -.43 : stage === 'reeling' ? -.23 - .15 * crank : -.16 + .018 * Math.sin(clock * 2.7);
-  const near = R.arms[1], far = R.arms[0];
+  const [far, near] = R.arms;
   near.hand = { x: (showing ? 14 : 12) + 3.5 * release + 1.5 * crank - 2 * swing,
     y: R.shoulderY + 15 - 6 * swing + 5.5 * release - 2 * crank };
-  far.hand = { x: near.hand.x - 5 + .8 * crank, y: near.hand.y + 3 + 2 * crank };
-  for (const [i, arm] of R.arms.entries()) {
-    arm.el = { x: arm.sh.x + (arm.hand.x - arm.sh.x) * .32, y: arm.hand.y + (i ? 3 : 2) };
-    arm.layer = i ? 'over' : 'front';
-  }
+  near.el = { x: near.sh.x + (near.hand.x - near.sh.x) * .32, y: near.hand.y + 3 };
+  near.layer = 'over';
+
+  // In profile, the free arm stays behind the torso while the near hand leads the cast.
+  far.hand = { x: R.torsoX, y: R.shoulderY + (16 - 2 * swing) * R.s };
+  far.el = { x: far.sh.x - 1.5 * R.s, y: R.shoulderY + 11 * R.s };
+  far.layer = 'back';
   R.head.x += 1.4 * release;
   R.head.y += 2.4 * release;
   if (showing) {
@@ -1998,8 +2012,9 @@ function binocOnChest(ctx, R) {
   if (!R.side) line(ctx, () => { ctx.moveTo(x - 4.5 * s, R.shoulderY + 0.5 * s); ctx.lineTo(x - 2.5 * s, y); ctx.moveTo(x + 4.5 * s, R.shoulderY + 0.5 * s); ctx.lineTo(x + 2.5 * s, y); }, '#a8845e', 1.2 * s);
   for (const g of R.side ? [0] : [-1, 1]) blob(ctx, () => rr(ctx, x + g * 2.2 * s - 2 * s, y - 2 * s, 4 * s, 5.5 * s, 1.5 * s), dk, { shade: 0.6 * s, hl: 0, lw: 1.5 });
 }
-function apron(ctx, R) {
-  const s = R.s, x = R.torsoX, y = R.shoulderY, tw = R.torsoW, white = '#ffffff';
+function apron(ctx, R) { paintApron(ctx, R, '#ffffff'); }
+function paintApron(ctx, R, white) {
+  const s = R.s, x = R.torsoX, y = R.shoulderY, tw = R.torsoW;
   if (R.up) {
     line(ctx, () => { ctx.moveTo(x - tw * 0.38, y + 1 * s); ctx.lineTo(x + tw * 0.38, R.waistY); ctx.moveTo(x + tw * 0.38, y + 1 * s); ctx.lineTo(x - tw * 0.38, R.waistY); }, white, 2 * s);
     limb(ctx, () => { ctx.moveTo(x - R.hipW / 2 - 0.5 * s, R.waistY); ctx.lineTo(x + R.hipW / 2 + 0.5 * s, R.waistY); }, 2 * s, white, 1.4);
@@ -2888,11 +2903,6 @@ export function headTop(id) {
 
 // ---------------------------------------------------------------- portraits and icons
 export function paintPortrait(ctx, id, size, outfit, anim = 0, frame = 0) {
-  if (!NPC_DEFS[id] && usesPlayerSheet(outfit)) {
-    const image = playerSheet(outfit?.body, 0, 0);
-    if (image) ctx.drawImage(image, 0, 0, image.width / 2, image.height * .48, 0, 0, size, size);
-    return;
-  }
   if (!NPC_DEFS[id]) {
     ctx.save();ctx.beginPath();ctx.rect(0,0,size,size);ctx.clip();
     const scale=size/36;
@@ -2955,7 +2965,9 @@ export function paintOutfitIcon(ctx, slot, id, size) {
     case 'glasses': paintGlassesItem(ctx, R, id); break;
     case 'backpack': paintBackpackItem(ctx, R, id, 'top'); break;
     case 'accessory':
-      if (id === 'scarf_teal') paintScarf(ctx, R, '#5ec2b5', '#e4f8f2');
+      if (id === 'berry_scarf') paintScarf(ctx, R, '#b86880', '#f5c9b8');
+      else if (id === 'garden_bandana') bandana(ctx, R);
+      else if (id === 'scarf_teal') paintScarf(ctx, R, '#5ec2b5', '#e4f8f2');
       else if (id === 'bow_pink') paintBow(ctx, R, false);
       else paintCape(ctx, R, 'up');
       break;

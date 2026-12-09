@@ -466,6 +466,9 @@ impl Game {
             .saturating_add(1)
             .min(item.quantity);
         self.progress.set_value(&item.key, count);
+        if kind == StepKind::Collect && matches!(item.id.as_str(), "carrot" | "tomato" | "cabbage") {
+            self.progress.bump("harvest_veg", &self.data.rewards, &mut self.events);
+        }
         emit!(self.events, "sfx collect");
         emit!(
             self.events,
@@ -540,6 +543,7 @@ impl Game {
         for item in &step.items {
             self.progress.set_value(&item.key, self.progress.value(&item.key) - item.quantity);
         }
+        self.progress.bump("produce_given", &self.data.rewards, &mut self.events);
         self.player.pose(Anim::Happy, 1.8);
         emit!(self.events, "sfx cheer");
         self.complete_adventure_step(index, i);
@@ -949,7 +953,9 @@ mod tests {
         assert_eq!(command(&mut game, "adventure guide market_morning"), "ok\n");
         advance(&mut game, 8);
         assert!(game.events.as_str().contains("open adventure_deliver market_morning"));
+        assert!(!game.progress.has(RewardKind::Clothing, "berry_scarf"));
         assert_eq!(deliver(&mut game), "ok\n");
+        assert!(game.progress.has(RewardKind::Clothing, "berry_scarf"));
         assert_eq!(deliver(&mut game), "err unavailable\n");
         assert!(command(&mut game, "adventure state market_morning").contains("market_morning done"));
         assert_eq!(game.progress.value("basket_carrot"), 0);

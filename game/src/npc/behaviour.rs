@@ -39,6 +39,34 @@ pub enum Outcome {
 const NOTICE_COOLDOWN: f32 = 14.0;
 const TALK_COOLDOWN: f32 = 8.0;
 
+/// Walkable spots beside tree canopies and awnings on the town map.
+/// Keep doorways free and give neighbouring residents distinct destinations.
+pub fn seek_cover(npc: &mut Npc, id: &str, raining: bool) {
+    if npc.state == State::Interact || npc.bench || npc.shelter.is_some() == raining {
+        return;
+    }
+    npc.shelter = if raining {
+        let (x, y) = match id {
+            "mimi" => (25, 24),
+            "leo" => (14, 20),
+            "grandpa_henry" => (13, 21),
+            "luna" => (26, 11),
+            "sophie" => (27, 10),
+            "oscar" => (26, 9),
+            "oliver" => (33, 20),
+            "max" => (12, 20),
+            "noah" => (12, 16),
+            "amelia" => (13, 17),
+            _ => return,
+        };
+        Some(Vec2::tile_center(x, y))
+    } else {
+        None
+    };
+    npc.mover.clear_path();
+    npc.state = State::ReturnToActivity;
+}
+
 pub fn update<G: Grid>(npc: &mut Npc, def: &NpcDef, ctx: &mut Ctx<G>, dt: f32) -> Outcome {
     npc.tick_timers(dt);
     let d = npc.mover.pos.dist(ctx.player);
@@ -52,7 +80,7 @@ pub fn update<G: Grid>(npc: &mut Npc, def: &NpcDef, ctx: &mut Ctx<G>, dt: f32) -
             npc.timer -= dt;
             if can_notice {
                 outcome = notice(npc);
-            } else if npc.timer <= 0.0 {
+            } else if npc.shelter.is_none() && npc.timer <= 0.0 {
                 if def.wander > 0 && start_station_walk(npc, def, ctx) {
                     npc.state = State::Wander;
                 } else {
@@ -75,7 +103,8 @@ pub fn update<G: Grid>(npc: &mut Npc, def: &NpcDef, ctx: &mut Ctx<G>, dt: f32) -
                 outcome = notice(npc);
             } else {
                 if npc.state == State::ReturnToActivity && !npc.mover.has_path() {
-                    if npc.mover.pos.dist(npc.home) < 4.0 || !ctx.nav.find(ctx.grid, npc.mover.pos, npc.home, &mut npc.mover.path) {
+                    let destination = npc.shelter.unwrap_or(npc.home);
+                    if npc.mover.pos.dist(destination) < 4.0 || !ctx.nav.find(ctx.grid, npc.mover.pos, destination, &mut npc.mover.path) {
                         arrive_home(npc, def, ctx.rng);
                     } else {
                         npc.mover.path_i = 0;

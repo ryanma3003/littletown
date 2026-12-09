@@ -43,8 +43,8 @@ pub enum Interaction {
 pub const HOME_TOYS: [&str; 3] = ["ball", "teddy", "bus"];
 pub const ALL_TOYS: u16 = (1 << HOME_TOYS.len()) - 1;
 
-pub const BASKET_CROPS: [(&str, &str); 3] = [
-    ("carrot", "basket_carrot"), ("tomato", "basket_tomato"), ("cabbage", "basket_cabbage"),
+pub const BASKET_CROPS: [(&str, &str); 4] = [
+    ("carrot", "basket_carrot"), ("tomato", "basket_tomato"), ("cabbage", "basket_cabbage"), ("apple", "basket_apple"),
 ];
 
 /// Small everyday activities that play out directly in the world.
@@ -126,7 +126,7 @@ impl Interaction {
                 _ => return None,
             }),
             "harvest" => Interaction::Harvest(match arg {
-                "carrot" => "carrot", "tomato" => "tomato", "cabbage" => "cabbage", _ => return None,
+                "apple" => "apple", "carrot" => "carrot", "tomato" => "tomato", "cabbage" => "cabbage", _ => return None,
             }),
             "inspect" => Interaction::Inspect,
             "surface" => Interaction::Surface,

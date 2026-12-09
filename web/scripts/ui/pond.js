@@ -49,7 +49,7 @@ export function openFishing(app) {
 
   function paint(progress, clock, still) {
     ctx.save(); ctx.scale(2, 2);
-    paintFishingScene(ctx, app.renderer.outfit, state.stage, state.fish, progress, clock, still);
+    paintFishingScene(ctx, app.outfit, state.stage, state.fish, progress, clock, still);
     ctx.restore();
   }
 

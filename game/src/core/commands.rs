@@ -35,6 +35,9 @@ impl Game {
             ("settings", "get") => self.settings.describe(out),
             ("settings", "set") => {
                 if self.settings.set(b, c) {
+                    if b == "weather" && self.time.raining(self.settings.weather) {
+                        self.water_exposed_plots();
+                    }
                     self.apply_quality();
                     self.mark_dirty();
                     out.push_str("ok\n");
@@ -43,6 +46,14 @@ impl Game {
                 }
             }
             ("wardrobe", "get") => self.outfit.describe(&self.data.wardrobe, out),
+            ("wardrobe", "goals") => {
+                for rule in self.data.rewards.iter().filter(|r| r.kind == RewardKind::Clothing) {
+                    let earned = self.progress.has(rule.kind, &rule.id);
+                    let count = self.progress.value(&rule.counter).min(rule.threshold);
+                    let _ = writeln!(out, "{} {} {} {} {} {}", rule.id, rule.counter, count,
+                        rule.threshold, u8::from(earned), rule.quest.as_deref().unwrap_or("-"));
+                }
+            }
             ("wardrobe", "list") => {
                 for it in &self.data.wardrobe.items {
                     let unlocked = it.start || self.progress.has(RewardKind::Clothing, &it.id);
@@ -199,6 +210,7 @@ impl Game {
                 }
             }
             ("cook", _) => self.cook_command(a, b, out),
+            ("gift", _) => self.gift_command(a, b, c, out),
             ("farm", _) => self.farm_command(a, b, out),
             ("farm_care", _) => self.farm_care_command(a, b, out),
             ("pond", _) => self.pond_command(a, b, out),
@@ -230,6 +242,7 @@ impl Game {
                         behaviour::end_interaction(n, react);
                     }
                 }
+                self.gift = None;
                 self.talking_to = None;
                 out.push_str("ok\n");
             }
@@ -491,6 +504,35 @@ mod tests {
         let mut out = String::new();
         g.command(c, &mut out);
         out
+    }
+
+    #[test]
+    fn clothing_adventures_restore_earned_items_without_equipping_them() {
+        let mut g = test_game();
+        cmd(&mut g, "wardrobe preset girl");
+        cmd(&mut g, "wardrobe set hat cap_red");
+        let original = cmd(&mut g, "wardrobe get");
+        assert_eq!(cmd(&mut g, "wardrobe set hat field_hat"), "err locked\n");
+        // Existing save evidence predates the wearable rewards.
+        g.farm.adventure = crate::activities::farming::Adventure::Complete;
+        for (key, value) in [("meals", 2), ("pond_fish", 2), ("library-lantern", 8)] {
+            g.progress.set_value(key, value);
+        }
+        let mut save = String::new();
+        g.export_save(&mut save);
+        let mut loaded = test_game();
+        loaded.import_save(&save).unwrap();
+        let goals = cmd(&mut loaded, "wardrobe goals");
+        let quests: Vec<_> = goals.lines().filter(|l| !l.ends_with(" -")).collect();
+        assert_eq!(quests.len(), 5);
+        assert!(quests.iter().all(|l| l.split_whitespace().nth(4) == Some("1")));
+        assert_eq!(cmd(&mut loaded, "wardrobe get"), original);
+        assert!(!loaded.events.as_str().contains("reward clothing"));
+        assert_eq!(cmd(&mut loaded, "wardrobe set top lemon_raincoat"), "ok\n");
+        loaded.progress.set_value("library-lantern", 0); // Story can be reread.
+        loaded.export_save(&mut save);
+        g.import_save(&save).unwrap();
+        assert!(cmd(&mut g, "wardrobe get").contains("top lemon_raincoat"));
     }
 
     #[test]

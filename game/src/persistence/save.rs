@@ -48,7 +48,10 @@ pub struct SaveData {
     pub outfit: Vec<(String, String)>,
     pub progress: Progress,
     pub settings: Settings,
+    pub day_millionths: u32,
+    pub weather_tick: u32,
     pub farm: Farm,
+    pub loose_held: Option<&'static str>,
     pub farm_held: Option<bool>,
     pub farm_surfaces: BTreeMap<String, bool>,
 }
@@ -64,6 +67,8 @@ pub fn fnv1a(bytes: &[u8]) -> u32 {
 
 pub fn write(data: &SaveData, out: &mut String) {
     let mut body = String::with_capacity(1024);
+    let _ = writeln!(body, "day_clock {}", data.day_millionths);
+    let _ = writeln!(body, "weather_tick {}", data.weather_tick);
     for (slot, id) in &data.outfit {
         let _ = writeln!(body, "outfit {slot} {id}");
     }
@@ -86,6 +91,7 @@ pub fn write(data: &SaveData, out: &mut String) {
     }
     let _ = writeln!(body, "farm_basket {}", data.farm.basket);
     let _ = writeln!(body, "farm_adventure {}", data.farm.adventure.name());
+    if let Some(crop) = data.loose_held { let _ = writeln!(body, "produce_hand {crop}"); }
     if let Some(basketed) = data.farm_held {
         let _ = writeln!(body, "farm_hand {}", u8::from(basketed));
     }
@@ -139,6 +145,14 @@ pub fn read(text: &str) -> Result<SaveData, SaveError> {
         let (Some(verb), Some(a)) = (t.next(), t.next()) else { continue };
         let b = t.next();
         match (verb, b) {
+            ("weather_tick", None) => {
+                if let Ok(tick) = a.parse::<u32>() {
+                    if tick < crate::core::time_manager::WEATHER_TICKS { d.weather_tick = tick; }
+                }
+            }
+            ("day_clock", None) => {
+                if let Ok(phase @ 0..=999_999) = a.parse::<u32>() { d.day_millionths = phase; }
+            }
             ("outfit", Some(id)) if token_ok(a) && token_ok(id) => d.outfit.push((a.into(), id.into())),
             ("counter", Some(v)) if token_ok(a) => {
                 if let Ok(v) = v.parse::<u16>() {
@@ -166,6 +180,9 @@ pub fn read(text: &str) -> Result<SaveData, SaveError> {
                     "complete" => Adventure::Complete,
                     _ => Adventure::Optional,
                 };
+            }
+            ("produce_hand", None) if version >= 2 => {
+                d.loose_held = crate::activities::interactions::BASKET_CROPS.iter().find(|(crop, _)| *crop == a).map(|entry| entry.0);
             }
             ("farm_hand", None) if version >= 2 => d.farm_held = farm_flag(a),
             ("farm_surface", Some(flag)) if version >= 2 && token_ok(a) => {
@@ -212,6 +229,30 @@ mod tests {
         d.progress.met.push("benny".into());
         d.settings.set("lang", "id");
         d
+    }
+
+    #[test]
+    fn missing_or_invalid_weather_defaults_to_an_automatic_clear_start() {
+        for weather in ["", "weather_tick -1\n", "weather_tick 23400\n", "setting weather fog\n"] {
+            let body = format!("counter meals 3\n{weather}");
+            let text = format!("{MAGIC} {VERSION}\nsum {:08x}\n{body}", fnv1a(body.as_bytes()));
+            let save = read(&text).unwrap();
+            assert_eq!(save.weather_tick, 0);
+            assert_eq!(save.settings.weather, crate::persistence::settings::Weather::Auto);
+            assert_eq!(save.progress.value("meals"), 3);
+        }
+    }
+
+    #[test]
+    fn missing_or_invalid_clock_starts_in_the_morning() {
+        for clock in ["", "day_clock -1\n", "day_clock 1000000\n", "day_clock nan\n"] {
+            let body = format!("counter meals 3\n{clock}setting day_minutes 0\n");
+            let text = format!("{MAGIC} {VERSION}\nsum {:08x}\n{body}", fnv1a(body.as_bytes()));
+            let save = read(&text).unwrap();
+            assert_eq!(save.day_millionths, 0);
+            assert_eq!(save.settings.day_minutes, 30);
+            assert_eq!(save.progress.counters, vec![("meals".into(), 3)]);
+        }
     }
 
     #[test]

@@ -63,6 +63,7 @@ pub struct Npc {
     /// Scene the NPC currently stands in (None = inactive pooled visitor).
     pub scene: Option<usize>,
     pub home: Vec2,
+    pub shelter: Option<Vec2>,
     pub mover: Mover,
     pub anim: AnimState,
     pub state: State,
@@ -85,6 +86,7 @@ impl Npc {
             def,
             scene,
             home,
+            shelter: None,
             mover: Mover::new(home, NPC_SPEED),
             anim: AnimState::default(),
             state: State::Idle,

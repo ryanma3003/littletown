@@ -6,15 +6,31 @@ pub const STEP: f32 = 1.0 / 60.0;
 /// so the world never "fast-forwards".
 const MAX_FRAME: f32 = 0.25;
 
+// Independent of the day length. A sleep transition only resets the day clock.
+const CLEAR_TICKS: u32 = 4 * 60 * 60;
+pub const WEATHER_TICKS: u32 = CLEAR_TICKS + 150 * 60;
+
 #[derive(Debug, Default)]
 pub struct TimeManager {
     acc: f32,
     /// Total simulated seconds.
     pub sim_time: f64,
     pub ticks: u64,
+    /// Fraction of the current day, starting at morning.
+    pub day_phase: f64,
+    pub weather_tick: u32,
 }
 
 impl TimeManager {
+    pub fn raining(&self, mode: crate::persistence::settings::Weather) -> bool {
+        use crate::persistence::settings::Weather;
+        match mode {
+            Weather::Auto => self.weather_tick >= CLEAR_TICKS,
+            Weather::Rain => true,
+            Weather::Clear => false,
+        }
+    }
+
     /// Add real elapsed time; returns how many fixed steps to run now.
     pub fn advance(&mut self, dt_seconds: f32) -> u32 {
         let dt = if dt_seconds.is_finite() { dt_seconds.clamp(0.0, MAX_FRAME) } else { 0.0 };

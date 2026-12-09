@@ -1,3 +1,4 @@
+import { timeOfDay } from '../engine/daylight.js';
 // In-game HUD: menu (top-left), place name, map + sticker book (top-right), the big
 // "hand" button (bottom-right) that glows when something can be used, and the dish being carried.
 
@@ -99,7 +100,16 @@ export class Hud {
   }
 
   setScene(name) {
-    this.loc.textContent = t(`place.${name}`);
+    this.place = name;
+    this.phase = null;
+    this.updateLocation(this.app.core.header[11]);
+  }
+
+  updateLocation(value) {
+    const phase = timeOfDay(value);
+    if (!this.place || phase === this.phase) return;
+    this.phase = phase;
+    this.loc.textContent = t(`place.${this.place}`) + ' · ' + t(`day.${phase}`);
   }
 
   setCarry(desc) {
@@ -110,6 +120,7 @@ export class Hud {
 
   /** Called every frame with the render header; touches the DOM only when the hint changes. */
   update(header) {
+    this.updateLocation(header[11]);
     const hint = header[5] | 0;
     if (hint === this.hint) return;
     this.hint = hint;

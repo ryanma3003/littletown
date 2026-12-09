@@ -260,7 +260,8 @@ impl Game {
         h[8] = (time % 100_000.0) as f32;
         h[9] = if self.player.carrying.is_some() { 1.0 } else { -1.0 };
         h[10] = alpha;
-        h[11] = 0.0;
+        h[11] = self.time.day_phase as f32;
+        h[12] = u8::from(self.time.raining(self.settings.weather)) as f32;
         self.entries.len()
     }
 }
